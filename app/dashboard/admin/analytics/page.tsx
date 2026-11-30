@@ -5,6 +5,7 @@ import Link from "next/link"
 import ApiClient from "@/lib/api-client"
 import { AdminShell } from "@/components/admin/admin-shell"
 import { AnalyticsTabs } from "@/components/admin/analytics-tabs"
+import { EmailEventsSummary } from "@/components/admin/email-events-summary"
 import { fetchPlatformLocations, type PlatformLocationOverview } from "@/lib/analytics/location-analytics"
 import { fetchPlatformDemographics, type DemographicsOverview } from "@/lib/analytics/demographics"
 import {
@@ -353,6 +354,8 @@ export default function AdminAnalytics() {
             )}
           </AdminSection>
         </div>
+
+        <EmailEventsSummary />
 
         {/* Statuses carry meaning, so they use the reserved status vocabulary, not series colours. */}
         <AdminSection title="Users by status" description={`${totalStatusUsers.toLocaleString()} accounts`}>

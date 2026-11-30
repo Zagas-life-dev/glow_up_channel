@@ -29,6 +29,7 @@ export interface DeliverabilityRates {
   bounceRate: number
   spamRate: number
   openRate: number
+  clickRate: number
 }
 
 export type DeliverabilityStatus = "ok" | "tripped" | "no_data"

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import { AdminShell } from "@/components/admin/admin-shell"
+import { EmailEventTiles } from "@/components/admin/email-events-summary"
 import { AnalyticsTabs } from "@/components/admin/analytics-tabs"
 import { AdminSection, AdminSkeletonStats, AdminStat, AdminStatGrid } from "@/components/admin/ui"
 import { fetchDeliverability, pct, type DeliverabilityReport } from "@/lib/email/deliverability"
@@ -117,6 +118,10 @@ export default function EmailDeliverabilityPage() {
           <>
             <StatusBanner data={data} />
 
+            <AdminSection title="Webhook events" description={`Last ${h.windowDays} days, from Resend: delivered, opened, clicked, bounced, marked as spam, suppressed.`}>
+              <EmailEventTiles health={h} />
+            </AdminSection>
+
             <AdminSection title={`Last ${h.windowDays} days`} description="Bounce rate = bounced / (delivered + bounced). Spam rate = complaints / delivered.">
               <AdminStatGrid>
                 <AdminStat
@@ -140,7 +145,7 @@ export default function EmailDeliverabilityPage() {
                 />
               </AdminStatGrid>
               <p className="mt-3 text-xs text-muted-foreground">
-                Opens: {h.totals.opened ? pct(h.openRate) : "not tracked (open tracking is off in Resend)"}. Gmail reports spam
+                Opens and clicks only arrive when open and click tracking are switched on for the sending domain in Resend. Gmail reports spam
                 complaints only in aggregate (Postmaster Tools), so the spam rate here undercounts Gmail readers.
               </p>
             </AdminSection>
@@ -153,6 +158,8 @@ export default function EmailDeliverabilityPage() {
                       <th className="px-3 py-2 text-left font-medium">Week of</th>
                       <th className="px-3 py-2 text-right font-medium">Sent</th>
                       <th className="px-3 py-2 text-right font-medium">Delivered</th>
+                      <th className="px-3 py-2 text-right font-medium">Opened</th>
+                      <th className="px-3 py-2 text-right font-medium">Clicked</th>
                       <th className="px-3 py-2 text-right font-medium">Bounced</th>
                       <th className="px-3 py-2 text-right font-medium">Complaints</th>
                       <th className="px-3 py-2 text-right font-medium">Bounce rate</th>
@@ -165,6 +172,8 @@ export default function EmailDeliverabilityPage() {
                         <td className="px-3 py-2">{w.week}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{w.sent.toLocaleString()}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{w.delivered.toLocaleString()}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{w.opened.toLocaleString()}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{w.clicked.toLocaleString()}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{w.bounced}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{w.complained}</td>
                         <RateCell rate={w.bounceRate} limit={h.limits.bounceRate} />
@@ -187,6 +196,10 @@ export default function EmailDeliverabilityPage() {
                         <th className="px-3 py-2 text-left font-medium">Day</th>
                         <th className="px-3 py-2 text-right font-medium">Sent</th>
                         <th className="px-3 py-2 text-right font-medium">Delivered</th>
+                        <th className="px-3 py-2 text-right font-medium">Opened</th>
+                        <th className="px-3 py-2 text-right font-medium">Clicked</th>
+                      <th className="px-3 py-2 text-right font-medium">Opened</th>
+                      <th className="px-3 py-2 text-right font-medium">Clicked</th>
                         <th className="px-3 py-2 text-right font-medium">Bounced</th>
                         <th className="px-3 py-2 text-right font-medium">Complaints</th>
                         <th className="px-3 py-2 text-right font-medium">Bounce rate</th>
@@ -199,6 +212,8 @@ export default function EmailDeliverabilityPage() {
                           <td className="px-3 py-2">{d.day}</td>
                           <td className="px-3 py-2 text-right tabular-nums">{d.sent.toLocaleString()}</td>
                           <td className="px-3 py-2 text-right tabular-nums">{d.delivered.toLocaleString()}</td>
+                          <td className="px-3 py-2 text-right tabular-nums">{d.opened.toLocaleString()}</td>
+                          <td className="px-3 py-2 text-right tabular-nums">{d.clicked.toLocaleString()}</td>
                           <td className="px-3 py-2 text-right tabular-nums">{d.bounced}</td>
                           <td className="px-3 py-2 text-right tabular-nums">{d.complained}</td>
                           <RateCell rate={d.bounceRate} limit={h.limits.bounceRate} />
