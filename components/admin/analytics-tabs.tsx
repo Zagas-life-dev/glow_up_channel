@@ -11,6 +11,7 @@ const TABS = [
   { href: "/dashboard/admin/analytics/demographics", label: "Demographics" },
   { href: "/dashboard/admin/analytics/stories", label: "Stories" },
   { href: "/dashboard/admin/analytics/digest-test", label: "Digest test" },
+  { href: "/dashboard/admin/analytics/email", label: "Email" },
 ]
 
 /** Links between the admin analytics pages, so each one is reachable from the others. */
