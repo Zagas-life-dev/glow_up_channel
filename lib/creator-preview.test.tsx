@@ -11,26 +11,19 @@ import { CreatorPreviewGate } from "@/components/creator/creator-preview-gate"
 
 afterEach(cleanup)
 
-describe("creator features are staff-only for now", () => {
-  it("only admin and super_admin pass while STAFF_ONLY is on", () => {
-    expect(STAFF_ONLY).toBe(true)
-    expect(canSeeCreatorFeatures("admin")).toBe(true)
-    expect(canSeeCreatorFeatures("super_admin")).toBe(true)
-    for (const role of ["user", "opportunity_seeker", "provider", "monitor", "founder_batch", "", null, undefined]) {
-      expect(canSeeCreatorFeatures(role)).toBe(false)
+describe("creator features are public", () => {
+  it("every role passes now that STAFF_ONLY is off", () => {
+    expect(STAFF_ONLY).toBe(false)
+    for (const role of ["admin", "super_admin", "user", "opportunity_seeker", "provider", "monitor", "founder_batch", "", null, undefined]) {
+      expect(canSeeCreatorFeatures(role)).toBe(true)
     }
   })
 
-  it("the page gate shows the page to staff and 'Coming soon' to everyone else", () => {
-    auth.value = { user: { role: "super_admin" }, isLoading: false }
-    const { unmount } = render(<CreatorPreviewGate><p>Secret dashboard</p></CreatorPreviewGate>)
-    expect(screen.getByText("Secret dashboard")).toBeTruthy()
-    unmount()
-
+  it("the page gate shows the page to everyone", () => {
     auth.value = { user: { role: "user" }, isLoading: false }
     render(<CreatorPreviewGate><p>Secret dashboard</p></CreatorPreviewGate>)
-    expect(screen.queryByText("Secret dashboard")).toBeNull()
-    expect(screen.getByText("Coming soon")).toBeTruthy()
+    expect(screen.getByText("Secret dashboard")).toBeTruthy()
+    expect(screen.queryByText("Coming soon")).toBeNull()
   })
 
   it("shows nothing while sign-in is loading, so nobody sees a flash", () => {
@@ -58,9 +51,9 @@ describe('Creator dashboard link: only once you are in the program', () => {
     expect(program.getMyProgram).toHaveBeenCalledTimes(1)
   })
 
-  it('never asks for users who cannot see creator features yet', async () => {
+  it('never asks while signed out', async () => {
     program.getMyProgram.mockClear()
-    auth.value = { user: { role: 'user', _id: 'u-plain' } as never, isLoading: false }
+    auth.value = { user: null, isLoading: false }
     const { result } = renderHook(() => useCreatorProgramStatus())
     expect(result.current).toBeNull()
     expect(program.getMyProgram).not.toHaveBeenCalled()

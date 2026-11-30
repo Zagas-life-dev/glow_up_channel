@@ -528,7 +528,7 @@ function CreatorDashboardPageInner() {
   )
 }
 
-/** Staff preview: admins and super admins only for now (lib/creator-preview.ts). */
+/** Gated by lib/creator-preview.ts (public since 30 Nov 2026). */
 export default function CreatorDashboardPage() {
   return (
     <CreatorPreviewGate>

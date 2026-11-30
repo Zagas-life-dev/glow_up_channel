@@ -5,7 +5,11 @@
  * dashboard and earnings, subscribe to creators, the Subscriptions tab, playlist bells,
  * the inbox, group playlists, the program invite popup).
  *
- * While STAFF_ONLY is true, only admin and super_admin accounts see any of it, so they
+ * STAFF_ONLY is false: everyone sees it, and program status (invited / member) decides
+ * who gets the dashboard link and invite. Set it back to true to hide it again for all
+ * but admin and super_admin.
+ *
+ * (Old note) While STAFF_ONLY is true, only admin and super_admin accounts see any of it, so they
  * can try it on the live site first. Everyone else sees the platform as it was.
  * To open it to everyone, set STAFF_ONLY to false; nothing else needs to change.
  *
@@ -18,7 +22,8 @@ import { useAuth } from "@/lib/auth-context"
 import { isAdminOrSuperAdmin } from "@/lib/roles"
 import { getMyProgram } from "@/lib/creator"
 
-export const STAFF_ONLY = true
+// Off since 30 Nov 2026: the Creators Program is public; qualification decides the rest.
+export const STAFF_ONLY = false
 
 export function canSeeCreatorFeatures(role: string | null | undefined): boolean {
   return !STAFF_ONLY || isAdminOrSuperAdmin(role)
