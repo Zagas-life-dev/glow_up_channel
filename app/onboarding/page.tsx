@@ -32,6 +32,7 @@ import CommunitiesStep from '@/components/onboarding/communities-step'
 import IndustryStep from '@/components/onboarding/industry-step'
 import SkillsStep from '@/components/onboarding/skills-step'
 import AspirationsStep from '@/components/onboarding/aspirations-step'
+import HeardFromStep from '@/components/onboarding/heard-from-step'
 
 const steps = [
   { id: 'location', component: LocationStep },
@@ -42,6 +43,7 @@ const steps = [
   { id: 'industry', component: IndustryStep },
   { id: 'skills', component: SkillsStep },
   { id: 'aspirations', component: AspirationsStep },
+  { id: 'heard-from', component: HeardFromStep },
 ] as const
 
 export default function OnboardingPage() {

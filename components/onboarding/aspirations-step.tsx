@@ -39,13 +39,13 @@ const AspirationsStep = forwardRef<any, Props>(({ onSubmit, initialData, onValid
 
   return (
     <div>
-      <StepHeader title={'What do you want out of this?'} description={'The last question. This shapes what we push to you, not just what we show.'} />
+      <StepHeader title={'What do you want out of this?'} description={'This shapes what we push to you, not just what we show.'} />
 
       <div className="space-y-5">
         <OptionGrid options={OPTIONS} selected={selected} onToggle={toggle} columns={1} />
 
         <StepPayoff value={selected.length ? String(selected.length) : undefined}>
-          {selected.length ? 'goals set. You can change any of this later in Settings.' : 'Pick at least one to continue.'}
+          {selected.length ? 'goals set. One more question after this.' : 'Pick at least one to continue.'}
         </StepPayoff>
       </div>
     </div>

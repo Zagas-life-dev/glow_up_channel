@@ -82,9 +82,18 @@ export function transformOnboardingData(formData: any) {
     communities: Array.isArray(formData.communities) ? formData.communities : [],
     // Collected on its own step now, stored E.164 (dial code + national digits, no trunk zero).
     phoneNumber: formData.phoneNumber || undefined,
-    aspirations: (formData.aspirations || []).map((aspiration: string) => 
+    aspirations: (formData.aspirations || []).map((aspiration: string) =>
       aspirationsMap[aspiration] || aspiration
-    )
+    ),
+    // "Where did you hear about UP?" — last step. Only sent from onboarding; the backend keeps
+    // the saved answer when other screens save the profile without it.
+    heardFrom: formData.heardFrom?.source
+      ? {
+          source: formData.heardFrom.source,
+          link: formData.heardFrom.link || undefined,
+          detail: formData.heardFrom.detail || undefined,
+        }
+      : undefined
   };
 }
 
@@ -101,6 +110,7 @@ export function validateOnboardingData(data: any): { isValid: boolean; errors: s
   if (!data.industrySectors || data.industrySectors.length === 0) errors.push('At least one industry sector is required');
   if (!data.educationLevel) errors.push('Education level is required');
   if (!data.aspirations || data.aspirations.length === 0) errors.push('At least one aspiration is required');
+  if (!data.heardFrom?.source) errors.push('Where you heard about UP is required');
 
   return {
     isValid: errors.length === 0,

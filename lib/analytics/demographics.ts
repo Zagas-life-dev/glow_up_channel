@@ -53,6 +53,8 @@ export interface DemographicsOverview {
   sectors: DemographicBreakdown
   interests: DemographicBreakdown
   communities: DemographicBreakdown
+  /** "Where did you hear about UP?" — missing on responses from an older backend. */
+  heardFrom?: DemographicBreakdown
 }
 
 export async function fetchPlatformDemographics(query: { days?: number; country?: string | null } = {}): Promise<DemographicsOverview> {

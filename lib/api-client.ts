@@ -67,6 +67,8 @@ export interface UserProfile {
   institution?: string;
   skills: string[];
   aspirations: string[];
+  /** "Where did you hear about UP?" — answered once at onboarding (keys in lib/heard-from.ts). */
+  heardFrom?: { source: string; link?: string | null; detail?: string | null; answeredAt?: string } | null;
   onboardingCompleted: boolean;
   completionPercentage: number;
   createdAt: string;

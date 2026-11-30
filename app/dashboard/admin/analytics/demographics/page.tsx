@@ -231,6 +231,15 @@ export default function AdminDemographics() {
           multi
         />
 
+        <Dimension
+          title="Heard about UP from"
+          description="Answered at the end of onboarding. Older accounts were never asked."
+          data={data?.heardFrom}
+          metric={metric}
+          loading={loading}
+          totalUsers={users}
+        />
+
         {data ? (
           <p className="text-xs text-muted-foreground">
             Groups with fewer than {data.minCell} people are combined as Other, and countries that small can't be

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { useAuth } from "@/lib/auth-context"
 import { usePage } from "@/contexts/page-context"
 import ApiClient from "@/lib/api-client"
+import { heardFromLabel } from "@/lib/heard-from"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -55,6 +56,7 @@ interface UserDetails {
     industrySectors?: string[]
     skills?: string[]
     aspirations?: string[]
+    heardFrom?: { source: string; link?: string | null; detail?: string | null } | null
     completionPercentage?: number
     onboardingCompleted?: boolean
   }
@@ -369,6 +371,30 @@ export default function UserDetailsPage() {
                       </div>
                     )}
                     
+                    {profile.heardFrom?.source && (
+                      <div>
+                        <label className="text-sm font-medium text-foreground">Heard about UP from</label>
+                        <p className="text-sm text-foreground mt-1">
+                          {heardFromLabel(profile.heardFrom.source)}
+                          {profile.heardFrom.detail ? ` — ${profile.heardFrom.detail}` : ''}
+                        </p>
+                        {profile.heardFrom.link ? (
+                          /^https?:\/\//i.test(profile.heardFrom.link) ? (
+                            <a
+                              href={profile.heardFrom.link}
+                              target="_blank"
+                              rel="noopener noreferrer nofollow"
+                              className="mt-0.5 block break-all text-sm text-primary underline"
+                            >
+                              {profile.heardFrom.link}
+                            </a>
+                          ) : (
+                            <p className="mt-0.5 break-all text-sm text-muted-foreground">{profile.heardFrom.link}</p>
+                          )
+                        ) : null}
+                      </div>
+                    )}
+
                     {profile.completionPercentage !== undefined && (
                       <div>
                         <label className="text-sm font-medium text-foreground">Profile Completion</label>
