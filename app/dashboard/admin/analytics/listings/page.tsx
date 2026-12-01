@@ -12,7 +12,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { AdminShell } from "@/components/admin/admin-shell"
 import { AnalyticsTabs } from "@/components/admin/analytics-tabs"
-import { AdminSection, AdminStat, AdminStatGrid, AdminEmpty, AdminSkeletonRows } from "@/components/admin/ui"
+import { AdminSection, AdminEmpty, AdminSkeletonRows } from "@/components/admin/ui"
+import { ListingOverviewPanel } from "@/components/admin/listing-overview"
 import { AttachListingDialog, type AttachTargetListing } from "@/components/admin/attach-listing-dialog"
 import { ListingAnalyticsCard, ListingAnalyticsSummary } from "@/components/analytics/listing-analytics"
 import { Button } from "@/components/ui/button"
@@ -29,19 +30,12 @@ import {
   fetchListingAnalytics,
   fetchUnattachedListings,
   formatCount,
-  formatRate,
   type ListingAnalyticsRow,
   type ListingAnalyticsTotals,
   type ListingContentType,
 } from "@/lib/analytics/listing-analytics"
 import { fetchAttachableProviders, type AttachableProvider } from "@/lib/analytics/provider-attachment"
-import {
-  RiSearchLine,
-  RiEyeLine,
-  RiBookmarkLine,
-  RiSendPlaneLine,
-  RiUserSharedLine,
-} from "react-icons/ri"
+import { RiSearchLine, RiUserSharedLine } from "react-icons/ri"
 import { toast } from "sonner"
 
 type TypeFilter = ListingContentType | "all"
@@ -113,25 +107,19 @@ export default function AdminListingAnalytics() {
   return (
     <AdminShell
       title="Listing analytics"
-      description="Views, saves and the application funnel for every listing — and who each one belongs to."
+      description="Platform-wide views, people, reach and engagement over time — then each listing's numbers and who it belongs to."
       onRefresh={load}
       refreshing={loading}
       width="wide"
     >
       <div className="space-y-5">
         <AnalyticsTabs />
-        <AdminStatGrid>
-          <AdminStat label="Views" value={formatCount(totals.engagement.views)} icon={RiEyeLine} hint={`${formatCount(totals.engagement.uniqueViewers)} distinct people`} />
-          <AdminStat label="Saves" value={formatCount(totals.engagement.saves)} icon={RiBookmarkLine} hint={`${formatRate(totals.rates.saveRate)} of views`} />
-          <AdminStat label="Applied" value={formatCount(totals.funnel.applied)} icon={RiSendPlaneLine} hint={`${formatRate(totals.rates.submitRate)} of apply clicks`} emphasis="positive" />
-          <AdminStat
-            label="Unattached"
-            value={formatCount(unattachedCount)}
-            icon={RiUserSharedLine}
-            hint="No provider dashboard shows these"
-            emphasis={unattachedCount > 0 ? "attention" : "none"}
-          />
-        </AdminStatGrid>
+
+        {/* Platform-wide numbers over a time window, across every listing. The
+            table below is capped at the newest 200, so its totals are not these. */}
+        <ListingOverviewPanel />
+
+        <h2 className="pt-4 font-display text-lg font-bold text-foreground">Each listing</h2>
 
         {/* Filters in one row above the results, per the dashboard convention. */}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -189,8 +177,8 @@ export default function AdminListingAnalytics() {
 
         {truncated ? (
           <p className="rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground">
-            Showing the {formatCount(truncated.shown)} newest of {formatCount(truncated.matched)} matching listings.
-            Every figure above covers only those — narrow the filters for a total you can rely on.
+            Showing the {formatCount(truncated.shown)} newest of {formatCount(truncated.matched)} matching listings, and
+            the lifetime figures below cover only those. The platform-wide numbers are at the top of this page.
           </p>
         ) : null}
 
@@ -222,8 +210,8 @@ export default function AdminListingAnalytics() {
           <>
             {scope !== "unattached" ? (
               <AdminSection
-                title="Across everything in scope"
-                description={`${formatCount(totals.listings)} listings · ${formatCount(totals.liveListings)} live`}
+                title={truncated ? `Lifetime totals for these ${formatCount(totals.listings)} listings` : "Lifetime totals for these listings"}
+                description={`${formatCount(totals.listings)} listings · ${formatCount(totals.liveListings)} live · ${formatCount(unattachedCount)} with no provider`}
               >
                 <ListingAnalyticsSummary totals={totals} />
               </AdminSection>
