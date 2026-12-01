@@ -233,7 +233,7 @@ export default function AdminDemographics() {
 
         <Dimension
           title="Heard about UP from"
-          description="Answered at the end of onboarding. Older accounts were never asked."
+          description="Answered at the end of onboarding. Older accounts were never asked. Exact counts and links are on the Sources tab."
           data={data?.heardFrom}
           metric={metric}
           loading={loading}
