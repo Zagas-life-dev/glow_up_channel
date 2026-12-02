@@ -1,5 +1,6 @@
 "use client"
 
+import { SeasonalCoverTrim } from "@/components/seasonal/seasonal-cover-trim"
 import { RiPlayList2Fill } from "react-icons/ri"
 import { cn } from "@/lib/utils"
 
@@ -109,6 +110,8 @@ export function PlaylistCover({
         {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary already sizes and formats it */}
         <img src={imageUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         <div className={cn("absolute inset-0 ring-1 ring-inset ring-black/10 dark:ring-white/10", rounded)} />
+        {/* Wrapped for the season (present, cobweb, crescent, heart...). */}
+        <SeasonalCoverTrim />
       </div>
     )
   }
@@ -148,6 +151,7 @@ export function PlaylistCover({
         className="absolute left-[16%] top-[62%] h-[30%] w-[40%] rounded-[18%]"
         style={{ background: fills[2], transform: `rotate(${-3 + tilt}deg)` }}
       />
+      <SeasonalCoverTrim />
     </div>
   )
 }

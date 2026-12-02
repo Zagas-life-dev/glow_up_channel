@@ -24,13 +24,16 @@
 
 import { useEffect, useState } from "react"
 
-export type Interruption = "gift" | "extreme" | "location-confirm" | "location-consent" | "install" | "push" | "digest"
+export type Interruption = "advent" | "gift" | "extreme" | "location-confirm" | "location-consent" | "install" | "push" | "digest"
 
 const KEY = "up-interruption-slot"
 
 /** Who may take the slot from whom, while the holder has not been seen through. */
 const TAKES_OVER: Partial<Record<Interruption, Interruption[]>> = {
   gift: ["extreme"],
+  // During the advent calendar (13-24 Dec) the calendar is the day's first
+  // pop-up: it opens on the first visit each day and outranks the rest.
+  advent: ["gift", "extreme", "location-confirm", "location-consent", "install", "push", "digest"],
   // The notification prompt follows the install prompt on the same visit. It
   // only asks once install has closed or stood down (push-prompt-banner.tsx).
   push: ["install"],

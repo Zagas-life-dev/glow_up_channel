@@ -18,6 +18,7 @@ export const DAILY = [
   ["08:30", "groupDeadlineNudges"], // 09:30: group members who have not applied, 2 days out
   ["09:00", "savedNudge"], // 10:00: saved, not applied yet, closing in 6-14 days
   ["09:00", "emailTrickle"], // 10:00: campaign emails, best users first
+  ["09:15", "adventEmail"], // 10:15: advent email wave (13-31 Dec only; the job no-ops otherwise)
   ["10:00", "funReminders"], // 11:00
   ["10:00", "onboarding"], // 11:00
   ["11:00", "havenVisitedReminder"], // 12:00
@@ -31,6 +32,7 @@ export const DAILY = [
 export const HOURLY = [
   [5, "flushOutbox"], // quiet-hours outbox: 07:00 reaches a new timezone every hour
   [10, "dailyPicks"], // 09:00 local for whoever it is 09:00 for
+  [12, "adventPush"], // advent door, 10:00 local (13-24 Dec only; the job no-ops otherwise)
   [10, "newMatches"], // listings that went live in the last hour
   [20, "weeklyDigest"], // Sunday 18:00 local
   [15, "buildStories"], // 23:15 local: tomorrow's stories built ahead, so the morning open is a read

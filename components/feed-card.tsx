@@ -19,7 +19,10 @@ import {
   RiListOrdered,
   RiShareLine,
   RiShareFill,
+  RiEyeLine,
+  RiCursorLine,
 } from 'react-icons/ri'
+import { MONITOR_CAPABLE_ROLES } from '@/lib/roles'
 import { useAuth } from '@/lib/auth-context'
 import { promptGuestSignUp } from '@/components/sign-up-better-experience-popup'
 import ApiClient from '@/lib/api-client'
@@ -215,7 +218,9 @@ function FeedAction({
 }
 
 export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCardProps) {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
+  // Clicks are shown to admins and monitors only.
+  const canSeeClicks = MONITOR_CAPABLE_ROLES.includes(String(user?.role ?? ''))
   const [isLiked, setIsLiked] = useState(false)
   // Offline is read-only: like, save and add-to-playlist all write to the API
   // with nothing queued for replay. Share survives because it is the OS share
@@ -697,9 +702,25 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
   }
   // Every click was also a sighting, so "seen" never shows below "clicks", even on
   // listings whose clicks predate seen counting.
+  // Icons, not words, to keep the meta line short. Seen is public; clicks are
+  // staff-only (admins and monitors). Neither number feeds ranking.
   const seenCount = Math.max(impressionCount, viewCount)
-  if (seenCount > 0) metaParts.push(<span key="seen">{seenCount.toLocaleString()} seen</span>)
-  if (viewCount > 0) metaParts.push(<span key="clicks">{viewCount.toLocaleString()} {viewCount === 1 ? 'click' : 'clicks'}</span>)
+  if (seenCount > 0) {
+    metaParts.push(
+      <span key="seen" className="inline-flex items-center gap-1 tabular-nums" title="Seen" aria-label={`${seenCount.toLocaleString()} seen`}>
+        <RiEyeLine className="h-3.5 w-3.5" aria-hidden />
+        {seenCount.toLocaleString()}
+      </span>
+    )
+  }
+  if (canSeeClicks && viewCount > 0) {
+    metaParts.push(
+      <span key="clicks" className="inline-flex items-center gap-1 tabular-nums" title="Clicks (staff only)" aria-label={`${viewCount.toLocaleString()} clicks`}>
+        <RiCursorLine className="h-3.5 w-3.5" aria-hidden />
+        {viewCount.toLocaleString()}
+      </span>
+    )
+  }
 
   const kindMeta = UP_KIND[contentKind] || UP_KIND.opportunity
   /**

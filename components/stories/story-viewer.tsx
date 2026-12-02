@@ -13,6 +13,8 @@
  * as engagement (`story_engaged`); opening and leaving on slide one does not.
  */
 
+import { useSeason } from "@/components/seasonal/season-context"
+import { StorySeasonFrame, StorySeasonString } from "@/components/seasonal/story-season-frame"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -109,7 +111,8 @@ function Tutorial({ onDone }: { onDone: () => void }) {
  * shows the next one sliding in, not a jump.
  */
 function StoryCover({ story, first, side }: { story: Story; first: number; side: -1 | 1 }) {
-  const look = storySlide(story)
+  const { season } = useSeason()
+  const look = storySlide(story, season)
   const item = story.items[first]
   return (
     <div
@@ -181,7 +184,8 @@ export function StoryViewer({
   const isEnd = frame >= story.items.length
   const item = isEnd ? undefined : story.items[frame]
   const paused = held || tutorial
-  const look = storySlide(story)
+  const { season } = useSeason()
+  const look = storySlide(story, season)
   const countdown = useCountdown(item)
 
   /* ---------------------------------------------------------- session + events */
@@ -615,6 +619,8 @@ export function StoryViewer({
         ref={paneRef}
         className={cn("absolute inset-0 flex flex-col overflow-hidden will-change-transform sm:rounded-[28px]", look.bg)}
       >
+        {/* Seasonal frame round the edge (never over the text). */}
+        <StorySeasonFrame />
         {/* Progress: one segment per listing, then the end card. */}
         <div className="relative z-20 flex gap-1 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           {segments.map((id, i) => (
@@ -667,6 +673,8 @@ export function StoryViewer({
           onPointerCancel={onPointerCancel}
           onContextMenu={(e) => e.preventDefault()}
         >
+          {/* Seasonal string in the top padding, above the slide content. */}
+          <StorySeasonString />
           {item ? (
             // Only the image may shrink: text that shrinks spills onto the next line
             // of the slide. Short phones get fewer title and blurb lines instead.

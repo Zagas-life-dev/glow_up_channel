@@ -10,6 +10,7 @@
 
 import ApiClient from "@/lib/api-client"
 import type {
+  AdventCalendar,
   Gift,
   GiftAnnouncement,
   GiftDraft,
@@ -147,6 +148,25 @@ export async function downloadGift(id: string, fallbackName: string): Promise<vo
   }
 }
 
+// ------------------------------------------------------------------ advent
+
+/**
+ * The advent calendar. Works signed out (guests get locked doors, never a
+ * gift), so it falls back to a plain fetch when there is no session. Null on
+ * any failure: the gift box simply stays hidden.
+ */
+export async function fetchAdventCalendar(): Promise<AdventCalendar | null> {
+  try {
+    const url = `${API_BASE_URL}/api/gifts/advent`
+    const response = ApiClient.isAuthenticated()
+      ? await ApiClient.makeAuthenticatedRequest(url)
+      : await fetch(url, { credentials: "omit" })
+    return await unwrap<AdventCalendar>(response)
+  } catch {
+    return null
+  }
+}
+
 // ------------------------------------------------------------- announcement
 
 /** Poll for the newest unacknowledged gift. Null on any failure — never throws. */
@@ -241,6 +261,8 @@ function draftToFormData(draft: Partial<GiftDraft>): FormData {
   if (draft.tags !== undefined) form.append("tags", JSON.stringify(draft.tags))
   if (draft.isActive !== undefined) form.append("isActive", String(draft.isActive))
   if (draft.allowDownload !== undefined) form.append("allowDownload", String(draft.allowDownload))
+  // "" clears the door; the backend reads an absent field as "leave alone".
+  if (draft.adventDay !== undefined) form.append("adventDay", draft.adventDay ? String(draft.adventDay) : "")
   if (draft.linkUrl) form.append("linkUrl", draft.linkUrl)
   // Sent as a pair — the backend reads a gift as a listing gift only when both
   // arrive, so a half-filled picker can never overwrite the current delivery.

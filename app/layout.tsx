@@ -1,4 +1,5 @@
 import type React from "react"
+import { Suspense } from "react"
 import type { Metadata, Viewport } from "next/types"
 import { Unbounded, Plus_Jakarta_Sans } from "next/font/google"
 import "./globals.css"
@@ -33,6 +34,10 @@ import { JsonLd } from "@/components/seo/json-ld"
 import { buildSiteJsonLd } from "@/lib/seo/structured-data"
 import { APPLE_SPLASH_SCREENS } from "@/lib/pwa/apple-splash.generated"
 import ThemeColorSync from "@/components/theme-color-sync"
+import { SeasonProvider } from "@/components/seasonal/season-context"
+import SeasonalEffects from "@/components/seasonal/seasonal-effects"
+import { SeasonalCorner } from "@/components/seasonal/seasonal-decor"
+import AdventGiftBox from "@/components/seasonal/advent-calendar"
 
 /**
  * The two brand typefaces of the landing redesign (docs/main-html) — Unbounded
@@ -171,6 +176,8 @@ export default function RootLayout({
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <ThemeColorSync />
+          {/* Christmas / Halloween / Easter dress-up, switched on by the calendar (lib/seasons.ts). */}
+          <SeasonProvider>
           <LocaleProvider>
             <ViewingCountryProvider>
               <AuthProvider>
@@ -206,6 +213,12 @@ export default function RootLayout({
                                 branch AppLayout took. */}
                             <GiftPopup />
                             <ProgramInvitePopup />
+                            {/* Advent calendar, 13 Dec - 31 Jan: the gift box
+                                peeking over the right edge. Inside AuthProvider
+                                because doors open per member. */}
+                            <Suspense fallback={null}>
+                              <AdventGiftBox />
+                            </Suspense>
                             {/* Ordered after GiftPopup so that when both would
                                 render, the gift paints on top; the announcement
                                 also returns null of its own accord while a gift
@@ -233,6 +246,9 @@ export default function RootLayout({
               </AuthProvider>
             </ViewingCountryProvider>
           </LocaleProvider>
+          <SeasonalEffects />
+          <SeasonalCorner />
+          </SeasonProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -12,6 +12,7 @@
 import { RiArrowLeftLine } from "react-icons/ri"
 import { useGoBack } from "@/lib/navigation/in-app-history"
 import { cn } from "@/lib/utils"
+import { SeasonalHeroDecor } from "@/components/seasonal/seasonal-hero-decor"
 import type { StatTile } from "@/lib/content-detail/format"
 
 /**
@@ -57,6 +58,9 @@ export function DetailHero({
       {/* Card-stack motif */}
       <span aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-[130px] w-[180px] -rotate-[8deg] rounded-up-xl bg-up-orange lg:-right-[30px] lg:-top-10 lg:h-[170px] lg:w-[240px] lg:rounded-[24px]" />
       <span aria-hidden className="pointer-events-none absolute -top-8 right-10 z-[1] h-[70px] w-[90px] rotate-[7deg] rounded-up-lg bg-up-lime lg:right-20 lg:h-[90px] lg:w-[120px] lg:rounded-up-xl" />
+
+      {/* Christmas / Halloween / Easter dressing, in season only. */}
+      <SeasonalHeroDecor />
 
       {/* The app shell already applies the top safe-area inset, so this only
           needs its own breathing room. */}

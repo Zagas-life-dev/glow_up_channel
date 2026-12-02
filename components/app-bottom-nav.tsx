@@ -21,6 +21,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useGoBack } from "@/hooks/use-go-back"
 import { useNavAudience } from "@/hooks/use-nav-audience"
+import { SeasonalLogoTopper, SeasonalNavTrim } from "@/components/seasonal/seasonal-decor"
 
 type NavIcon = ComponentType<SVGProps<SVGSVGElement>>
 
@@ -85,6 +86,9 @@ export default function AppBottomNav() {
     return pathname?.startsWith(path)
   }
 
+  const activeIndex = items.findIndex((item) => isActive(item))
+  const topperIndex = activeIndex >= 0 ? activeIndex : items.length - 1
+
   if (
     pathname?.startsWith("/login") ||
     pathname?.startsWith("/signup") ||
@@ -99,9 +103,14 @@ export default function AppBottomNav() {
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card font-sans lg:hidden"
       aria-label="Main navigation"
     >
+      {/* Christmas lights / Easter eggs along the top edge (components/seasonal/). */}
+      <SeasonalNavTrim />
       <div className="mx-auto flex max-w-lg items-stretch px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
-        {items.map((item) => {
+        {items.map((item, index) => {
           const active = isActive(item)
+          // The seasonal hat/ears sit on the active tab; with none active (a guest
+          // on most pages) they go on the last tab so mobile still gets one.
+          const wearsTopper = topperIndex === index
           const Icon = active && item.kind === "link" && item.activeIcon ? item.activeIcon : item.icon
 
           const inner = (
@@ -111,7 +120,7 @@ export default function AppBottomNav() {
               <span
                 aria-hidden
                 className={cn(
-                  "flex h-[30px] w-[52px] items-center justify-center rounded-full transition-colors",
+                  "relative flex h-[30px] w-[52px] items-center justify-center rounded-full transition-colors",
                   active ? "bg-up-solid" : "bg-transparent",
                 )}
               >
@@ -122,6 +131,8 @@ export default function AppBottomNav() {
                   )}
                   aria-hidden
                 />
+                {/* Santa hat / bunny ears on the active tab, in season. */}
+                {wearsTopper && <SeasonalLogoTopper size="sm" />}
               </span>
               <span
                 className={cn(

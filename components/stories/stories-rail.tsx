@@ -41,7 +41,7 @@ function Ring({ story, onOpen }: { story: Story; onOpen: () => void }) {
             "relative grid h-[66px] w-[66px] place-items-center rounded-full p-[3px] transition-transform duration-200 group-active:scale-95",
             story.seen
               ? "bg-up-sep"
-              : "bg-[conic-gradient(from_210deg,#FF6A00,#FF8A3D,#D6FF3F,#FF6A00)]",
+              : "story-ring bg-[conic-gradient(from_210deg,#FF6A00,#FF8A3D,#D6FF3F,#FF6A00)]",
             story.urgent && !story.seen && "motion-safe:animate-[story-pulse_1.8s_ease-in-out_infinite]",
           )}
         >

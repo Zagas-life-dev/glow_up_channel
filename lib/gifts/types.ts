@@ -74,6 +74,10 @@ export interface Gift {
   /** Cover art for the popup and the gift card. */
   image: string | null
   tags: string[]
+  /** Advent calendar door (1-12), or null on an ordinary gift. */
+  adventDay?: number | null
+  /** The December the door belongs to. */
+  adventYear?: number | null
   isActive: boolean
   metrics: GiftMetrics
   createdAt: string
@@ -141,6 +145,39 @@ export interface GiftDraft {
   isActive?: boolean
   /** Let members download the original file. Ignored on a link gift. */
   allowDownload?: boolean
+  /** Advent door 1-12; null clears it. Undefined leaves it alone. */
+  adventDay?: number | null
+}
+
+/** One door of the advent calendar, as GET /api/gifts/advent returns it. */
+export interface AdventDoor {
+  day: number
+  /** The December date it opens (13-24). */
+  date: number
+  unlockAt: string
+  /** Its date has arrived (00:00 Lagos). */
+  unlocked: boolean
+  hasGift: boolean
+  /** This viewer may open it now: signed in, unlocked (or admin), not expired. */
+  canOpen: boolean
+  opened: boolean
+  /** Catch-up is over and this viewer never opened it. */
+  expired: boolean
+  /** An admin looking behind a door that is still locked for everyone else. */
+  adminPreview: boolean
+  gift: Gift | null
+}
+
+export interface AdventCalendar {
+  year: number
+  startsAt: string
+  closesAt: string
+  now: string
+  isAdmin: boolean
+  signedIn: boolean
+  closed: boolean
+  openCount: number
+  days: AdventDoor[]
 }
 
 /**

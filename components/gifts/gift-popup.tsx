@@ -13,7 +13,11 @@
  *   X           — closes, keeping the gift in the list with its NEW badge
  */
 
-import { useCallback, useEffect, useRef } from "react"
+import { PopupSnow } from "@/components/seasonal/popup-snow"
+import { HolidayFlyby } from "@/components/seasonal/holiday-flyby"
+import { UpMascot } from "@/components/seasonal/up-mascot"
+import { useSeason } from "@/components/seasonal/season-context"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { RiCloseLine, RiGiftFill, RiArrowRightLine } from "react-icons/ri"
 import { Button } from "@/components/ui/button"
@@ -21,7 +25,8 @@ import { useAuth } from "@/lib/auth-context"
 import { useOptionalGifts } from "@/contexts/gift-context"
 import { useLocale } from "@/lib/i18n/context"
 import { giftsHref } from "@/lib/gifts/routes"
-import { GIFT_LISTING_LABELS } from "@/lib/gifts/types"
+import { GIFT_LISTING_LABELS, type Gift } from "@/lib/gifts/types"
+import { GIFT_POPUP_EVENT } from "@/lib/gifts/popup-bus"
 import { KindChip, toUpKind } from "@/components/up/kind"
 import { useInterruption } from "@/lib/interruptions"
 
@@ -47,20 +52,65 @@ async function celebrate() {
   }
 }
 
+/**
+ * Local development only: `?giftPreview=1` opens this popup with a sample gift,
+ * so its look (snow, Santa's sleigh in season, confetti) can be checked without
+ * publishing a real gift to every member. Next.js replaces NODE_ENV at build
+ * time, so a production build drops this entirely.
+ */
+const PREVIEW_GIFT: Gift = {
+  _id: "preview-gift",
+  title: "Free CV template pack",
+  description: "Five recruiter-tested CV templates you can edit in minutes. A little gift from UP to start your applications strong.",
+  category: "template",
+  giftType: "link",
+  linkUrl: "https://example.com",
+  listing: null,
+  fileType: null,
+  fileSize: null,
+  pageCount: null,
+  fileName: null,
+  allowDownload: false,
+  image: null,
+  tags: [],
+  isActive: true,
+  metrics: { viewCount: 0, openCount: 0, likeCount: 0, saveCount: 0, playlistAddCount: 0, downloadCount: 0 },
+  createdAt: new Date(0).toISOString(),
+  updatedAt: new Date(0).toISOString(),
+  liked: false,
+  saved: false,
+  openedAt: null,
+  isNew: true,
+}
+
 export default function GiftPopup() {
   const router = useRouter()
   const { user } = useAuth()
   const { t } = useLocale()
   const gifts = useOptionalGifts()
+  const { season } = useSeason()
   const closeRef = useRef<HTMLButtonElement | null>(null)
   const celebratedFor = useRef<string | null>(null)
+
+  // A gift handed to the popup directly: an advent door the reader just
+  // opened (openGiftPopup), or the local-only preview (see PREVIEW_GIFT).
+  // Either skips the one-popup-per-visit gate: the reader asked for it.
+  const [preview, setPreview] = useState<Gift | null>(null)
+  useEffect(() => {
+    const onOpen = (e: Event) => setPreview((e as CustomEvent<Gift>).detail)
+    window.addEventListener(GIFT_POPUP_EVENT, onOpen)
+    if (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).get("giftPreview") === "1") {
+      setPreview(PREVIEW_GIFT)
+    }
+    return () => window.removeEventListener(GIFT_POPUP_EVENT, onOpen)
+  }, [])
 
   const waiting = gifts?.announced ?? null
   // One unrequested pop-up per visit; an unseen gift stays announced for the next.
   const allowed = useInterruption("gift", Boolean(waiting))
-  const announced = allowed ? waiting : null
-  const newCount = gifts?.newCount ?? 0
-  const dismiss = gifts?.dismiss
+  const announced = preview ?? (allowed ? waiting : null)
+  const newCount = preview ? 1 : (gifts?.newCount ?? 0)
+  const dismiss = preview ? () => setPreview(null) : gifts?.dismiss
 
   // One burst per gift, not per render.
   useEffect(() => {
@@ -93,6 +143,8 @@ export default function GiftPopup() {
 
   const handleView = useCallback(() => {
     if (!announced) return
+    // Samples (local preview, mock advent doors) have no page to open.
+    if (announced._id.startsWith("preview-")) return dismiss?.()
     const id = announced._id
     dismiss?.()
     router.push(`/gifts/${id}`)
@@ -126,6 +178,10 @@ export default function GiftPopup() {
       >
         <span aria-hidden className="absolute -right-10 -top-12 h-[140px] w-[190px] -rotate-[8deg] rounded-[24px] bg-up-orange" />
         <span aria-hidden className="absolute -top-6 right-14 h-[76px] w-[100px] rotate-[7deg] rounded-[18px] bg-up-lime" />
+        {/* Snowfall (confetti at Halloween, petals at Easter), in season only. */}
+        <PopupSnow className="z-[5]" />
+        {/* The dressed mascot crossing the popup (sleigh, bunny, broom...). */}
+        <HolidayFlyby />
 
         <button
           ref={closeRef}
@@ -142,12 +198,15 @@ export default function GiftPopup() {
           <div className="relative h-44 w-full overflow-hidden sm:h-48">
             <img src={announced.image} alt="" className="h-full w-full object-cover" draggable={false} />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-up-navy to-transparent to-70% dark:from-up-lead" />
+            {season && <UpMascot season={season} className="up-corner-swap absolute bottom-0 right-16 z-[4] h-24" />}
           </div>
         ) : (
           <div className="relative h-24 sm:h-28">
             <span className="absolute bottom-0 left-5 grid h-14 w-14 place-items-center rounded-[18px] bg-up-orange text-up-navy sm:left-6">
               <RiGiftFill className="h-7 w-7" aria-hidden />
             </span>
+            {/* The mascot, dressed for the holiday, waving from the corner. */}
+            {season && <UpMascot season={season} className="up-corner-swap absolute -bottom-2 right-16 z-[4] h-24 sm:h-28" />}
           </div>
         )}
 

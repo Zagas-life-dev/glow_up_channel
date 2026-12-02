@@ -150,6 +150,8 @@ export default function AdminGiftsPage() {
   const [filePreview, setFilePreview] = useState<string | null>(null)
   /** Off by default: a gift reads in the app unless someone opts it out. */
   const [allowDownload, setAllowDownload] = useState(false)
+  /** Advent calendar door (1-12) or "none" for an ordinary, announced gift. */
+  const [adventDay, setAdventDay] = useState<string>("none")
 
   // The listing picker.
   const [selectedListing, setSelectedListing] = useState<GiftListingRef | null>(null)
@@ -283,6 +285,7 @@ export default function AdminGiftsPage() {
     setCoverImage(null)
     setRemoveCover(false)
     setAllowDownload(gift.allowDownload)
+    setAdventDay(gift.adventDay ? String(gift.adventDay) : "none")
     // Start the picker on whatever this gift already points at, so opening the
     // form and saving changes nothing.
     setSelectedListing(gift.listing)
@@ -296,6 +299,7 @@ export default function AdminGiftsPage() {
   const startCreate = useCallback(() => {
     setEditing(null)
     setForm(EMPTY_FORM)
+    setAdventDay("none")
     setFile(null)
     setCoverImage(null)
     setRemoveCover(false)
@@ -393,6 +397,7 @@ export default function AdminGiftsPage() {
       // happened to be showing before the mode changed.
       allowDownload: mode === "file" && allowDownload,
       coverImage,
+      adventDay: adventDay === "none" ? null : Number(adventDay),
     }
 
     try {
@@ -401,7 +406,11 @@ export default function AdminGiftsPage() {
         toast.success("Gift updated — members were not re-notified")
       } else {
         await createGift(draft)
-        toast.success("Gift published — every member will be notified")
+        toast.success(
+          draft.adventDay
+            ? `Saved as advent door ${draft.adventDay}. It opens on ${12 + draft.adventDay} December`
+            : "Gift published — every member will be notified",
+        )
       }
       closeForm()
       await load()
@@ -519,6 +528,31 @@ export default function AdminGiftsPage() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <Label htmlFor="gift-advent">Advent calendar door</Label>
+              <Select value={adventDay} onValueChange={setAdventDay}>
+                <SelectTrigger id="gift-advent" className="mt-1.5">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Not an advent gift (announce to everyone now)</SelectItem>
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((day) => {
+                    const taken = gifts.find((g) => g.adventDay === day && g._id !== editing?._id)
+                    return (
+                      <SelectItem key={day} value={String(day)} disabled={!!taken}>
+                        Door {day}: {12 + day} December{taken ? ` (taken: ${taken.title})` : ""}
+                      </SelectItem>
+                    )
+                  })}
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {adventDay === "none"
+                  ? "Ordinary gifts pop up for every member as soon as they are published."
+                  : `Hidden until ${12 + Number(adventDay)} December at midnight (Lagos), then it opens behind door ${adventDay}. No popup. Members get a push that morning. Unopened by 31 January, it disappears.`}
+              </p>
             </div>
 
             <div>
@@ -968,6 +1002,11 @@ export default function AdminGiftsPage() {
                 <p className="truncate text-sm font-semibold text-foreground">{gift.title}</p>
                 <p className="truncate text-xs text-muted-foreground">{gift.description}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                  {gift.adventDay ? (
+                    <span className="rounded-full bg-up-orange-tint px-2 py-0.5 font-semibold text-up-orange-ink">
+                      Advent door {gift.adventDay} · {12 + gift.adventDay} Dec
+                    </span>
+                  ) : null}
                   <span className="capitalize">{gift.category}</span>
                   {gift.listing ? (
                     <span className="inline-flex items-center gap-1">

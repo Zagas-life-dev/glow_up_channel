@@ -1,5 +1,6 @@
 import type { IconType } from "react-icons"
 import {
+  RiSnowyLine,
   RiDashboardLine,
   RiFileTextLine,
   RiAddCircleLine,
@@ -58,6 +59,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "Duplicates", href: "/dashboard/admin/duplicates", icon: RiFileCopy2Line },
       { label: "Create content", href: "/dashboard/admin/create-content", icon: RiAddCircleLine },
       { label: "Gifts", href: "/dashboard/admin/gifts", icon: RiGiftLine },
+      { label: "Seasonal designs", href: "/dashboard/admin/seasons", icon: RiSnowyLine },
       { label: "Past posts", href: "/dashboard/admin/past-posts", icon: RiArchiveLine },
       { label: "Tagging", href: "/dashboard/admin/tagging", icon: RiPriceTag3Line },
       { label: "Local tagger", href: "/dashboard/admin/tagging/local", icon: RiComputerLine },

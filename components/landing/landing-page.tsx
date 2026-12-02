@@ -43,6 +43,7 @@ import { cn } from '@/lib/utils'
 // Shared with the server-rendered FAQPage JSON-LD in `app/page.tsx`.
 import { FAQS } from '@/lib/seo/faq'
 import { UpLogo } from '@/components/up/up-logo'
+import { SeasonalLights, SeasonalLogoTopper } from '@/components/seasonal/seasonal-decor'
 
 /* ─────────────────────────── §0 Brand foundation ─────────────────────────── */
 
@@ -582,13 +583,17 @@ export default function LandingPage() {
   return (
     <div
       style={BRAND_VARS}
+      // Its header carries the seasonal hat + lights; the mobile corner ornament would sit on the menu button.
+      data-no-season-corner=""
       className="font-up-body min-h-screen bg-[var(--paper)] text-[var(--ink)]"
     >
       {/* ── Nav ── */}
-      <header className="w-full bg-[var(--ink)] text-[var(--paper)]">
+      <header className="relative w-full bg-[var(--ink)] text-[var(--paper)]">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-6 py-5 lg:px-10 lg:py-[26px]">
-          <Link href="/" className="flex items-center">
+          <Link href="/" className="relative flex items-center">
             <UpLogo tone="orange" height={30} className="h-[26px] w-auto lg:h-[30px]" />
+            {/* Santa hat / witch hat / bunny ears in season (components/seasonal/). */}
+            <SeasonalLogoTopper />
           </Link>
 
           <nav className="hidden items-center gap-9 lg:flex">
@@ -638,6 +643,7 @@ export default function LandingPage() {
             </button>
           </div>
         </div>
+        <SeasonalLights count={14} className="z-[1]" />
       </header>
 
       {/* ── Mobile drawer: not in the artboards, see the effect above ── */}
