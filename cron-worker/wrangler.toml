@@ -4,7 +4,7 @@ compatibility_date = "2026-06-01"
 
 [vars]
 # Express backend on Cloud Run. Change here if the service URL moves.
-EXPRESS_URL = "https://latest-glowup-channel-wwgopnyrjq-ew.a.run.app"
+EXPRESS_URL = "https://up-backend-291868110938.europe-west1.run.app"
 VAPID_SUBJECT = "mailto:support@mail.glowupchannel.com"
 
 # One trigger, every 5 minutes. The Worker decides which jobs are due (see JOBS in
