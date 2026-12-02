@@ -61,6 +61,7 @@ import {
   MoreVertical,
   CheckCircle2,
   Users,
+  MousePointerClick,
 } from 'lucide-react'
 import { canPublishContent } from '@/lib/roles'
 import { ListingAnalyticsCard, ListingAnalyticsSummary } from '@/components/analytics/listing-analytics'
@@ -77,12 +78,23 @@ interface ProviderStats {
   totalEvents: number
   totalJobs: number
   totalResources: number
+  /** Listing page opens, shown as "Clicks". */
   totalViews: number
+  /** Feed cards on screen 2s+, shown as "Seen". Never below clicks. */
+  totalSeen: number
   totalRegistrations: number
   totalLikes: number
   totalSaves: number
   pendingApprovals: number
   activePostings: number
+}
+
+/**
+ * "Seen" for one listing: feed cards on screen 2s+. Every click was also a sighting,
+ * and seen was only counted from 2 Dec 2026, so it is floored at clicks.
+ */
+function seenOf(item: { metrics?: { viewCount?: number; impressionCount?: number } }): number {
+  return Math.max(item.metrics?.impressionCount || 0, item.metrics?.viewCount || 0)
 }
 
 interface PostedItem {
@@ -97,6 +109,7 @@ interface PostedItem {
   updatedAt: string
   metrics?: {
     viewCount?: number
+    impressionCount?: number
     likeCount?: number
     saveCount?: number
     registrationCount?: number
@@ -202,9 +215,13 @@ function ContentRow({
                 <span className="truncate">{getLocationString(item.location)}</span>
               </span>
             ) : null}
-            <span className="inline-flex items-center gap-1 tabular-nums">
+            <span className="inline-flex items-center gap-1 tabular-nums" title="Seen: on someone's screen 2s+ in a feed">
               <Eye className="h-3 w-3" />
-              {item.metrics?.viewCount || 0}
+              {seenOf(item)} seen
+            </span>
+            <span className="inline-flex items-center gap-1 tabular-nums" title="Clicks: someone opened the listing">
+              <MousePointerClick className="h-3 w-3" />
+              {item.metrics?.viewCount || 0} clicks
             </span>
             <span className="inline-flex items-center gap-1 tabular-nums">
               <Heart className="h-3 w-3" />
@@ -253,6 +270,7 @@ export default function ProviderDashboard() {
     totalJobs: 0,
     totalResources: 0,
     totalViews: 0,
+    totalSeen: 0,
     totalRegistrations: 0,
     totalLikes: 0,
     totalSaves: 0,
@@ -427,6 +445,7 @@ export default function ProviderDashboard() {
         totalJobs: jobsData.success ? jobsData.data.jobs.length : 0,
         totalResources: resourcesData.success ? resourcesData.data.resources.length : 0,
         totalViews: allPostedItems.reduce((sum, item) => sum + (item.metrics?.viewCount || 0), 0),
+        totalSeen: allPostedItems.reduce((sum, item) => sum + seenOf(item), 0),
         totalRegistrations: allPostedItems.reduce((sum, item) => sum + (item.metrics?.registrationCount || 0), 0),
         totalLikes: allPostedItems.reduce((sum, item) => sum + (item.metrics?.likeCount || 0), 0),
         totalSaves: allPostedItems.reduce((sum, item) => sum + (item.metrics?.saveCount || 0), 0),
@@ -606,7 +625,8 @@ export default function ProviderDashboard() {
   ]
 
   const engagement = [
-    { label: 'Views', value: stats.totalViews, icon: Eye, tone: 'navy' as Tone },
+    { label: 'Seen', value: stats.totalSeen, icon: Eye, tone: 'navy' as Tone },
+    { label: 'Clicks', value: stats.totalViews, icon: MousePointerClick, tone: 'primary' as Tone },
     { label: 'Likes', value: stats.totalLikes, icon: Heart, tone: 'amber' as Tone },
     { label: 'Saves', value: stats.totalSaves, icon: Bookmark, tone: 'violet' as Tone },
     { label: 'Registrations', value: stats.totalRegistrations, icon: Users, tone: 'emerald' as Tone },
@@ -639,7 +659,7 @@ export default function ProviderDashboard() {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2.5 md:gap-3 lg:grid-cols-4">
             <StatTile label="Live" value={stats.activePostings} icon={CheckCircle2} tone="navy" />
-            <StatTile label="Views" value={stats.totalViews} icon={Eye} tone="primary" />
+            <StatTile label="Seen" value={stats.totalSeen} icon={Eye} tone="primary" hint={`${stats.totalViews.toLocaleString()} clicks`} />
             <StatTile
               label="Applied"
               value={funnel.applied}
@@ -784,7 +804,7 @@ export default function ProviderDashboard() {
       {!isLoading && activeTab === 'analytics' && (
         <div className="space-y-4">
           <Panel icon={BarChart3} title="Engagement" subtitle="Across all your listings">
-            <div className="grid grid-cols-2 gap-2.5 md:gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 md:gap-3 lg:grid-cols-5">
               {engagement.map(({ label, value, icon, tone }) => (
                 <StatTile key={label} label={label} value={value} icon={icon} tone={tone} />
               ))}

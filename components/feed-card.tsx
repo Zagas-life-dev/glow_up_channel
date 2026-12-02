@@ -37,6 +37,7 @@ import { KindChip, DeadlinePill, SponsoredLabel, UP_KIND } from '@/components/up
 import { isExtremePromotion } from '@/lib/promotion-boost'
 import { cardLocationLine } from '@/lib/content-detail/format'
 import { markValueMoment } from '@/lib/push-ask'
+import { useListingImpression } from '@/lib/listing-impressions'
 
 interface FeedCardProps {
   item: {
@@ -90,7 +91,10 @@ interface FeedCardProps {
       registrationDeadline?: string
     }
     metrics?: {
+      /** Opens of the listing page, shown as "clicks". One per viewer per day. */
       viewCount?: number
+      /** Card on screen 2s+, shown as "seen". One per viewer per day. */
+      impressionCount?: number
       likeCount?: number
       saveCount?: number
       /** Share button completions (native share or copy link). */
@@ -220,6 +224,7 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
   const [isSaved, setIsSaved] = useState(false)
   const [likeCount, setLikeCount] = useState(item.metrics?.likeCount || 0)
   const [viewCount, setViewCount] = useState(item.metrics?.viewCount ?? 0)
+  const impressionCount = item.metrics?.impressionCount ?? 0
   const [shareCount, setShareCount] = useState(item.metrics?.shareCount ?? 0)
   const [saveCount, setSaveCount] = useState(item.metrics?.saveCount ?? 0)
   const [playlistAddCount, setPlaylistAddCount] = useState(
@@ -231,6 +236,8 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
 
   const contentKind: FeedContentKind = resolveFeedContentKind(item.type)
   const engagementApiType = toEngagementApiPlural(contentKind)
+  // "Seen": counts once the card is half on screen for 2s (lib/listing-impressions).
+  const impressionRef = useListingImpression(contentKind, item._id)
   const config = typeConfig[contentKind] || typeConfig.opportunity
   /**
    * The post's own page — everything about this item lives there.
@@ -688,7 +695,11 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
       </span>
     )
   }
-  if (viewCount > 0) metaParts.push(<span key="views">{viewCount.toLocaleString()} {viewCount === 1 ? 'view' : 'views'}</span>)
+  // Every click was also a sighting, so "seen" never shows below "clicks", even on
+  // listings whose clicks predate seen counting.
+  const seenCount = Math.max(impressionCount, viewCount)
+  if (seenCount > 0) metaParts.push(<span key="seen">{seenCount.toLocaleString()} seen</span>)
+  if (viewCount > 0) metaParts.push(<span key="clicks">{viewCount.toLocaleString()} {viewCount === 1 ? 'click' : 'clicks'}</span>)
 
   const kindMeta = UP_KIND[contentKind] || UP_KIND.opportunity
   /**
@@ -774,7 +785,7 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
         <SponsoredLabel />
       ) : null}
       {isLead ? (
-        <article data-feed-card={item._id} className="group relative w-full overflow-hidden rounded-up-xl bg-up-lead px-5 pb-3 pt-[22px] text-up-on-navy shadow-[0_18px_40px_rgba(11,18,51,0.22)] dark:shadow-[0_0_0_1px_rgba(255,106,0,0.4),0_20px_50px_rgba(0,0,0,0.55)]">
+        <article ref={impressionRef} data-feed-card={item._id} className="group relative w-full overflow-hidden rounded-up-xl bg-up-lead px-5 pb-3 pt-[22px] text-up-on-navy shadow-[0_18px_40px_rgba(11,18,51,0.22)] dark:shadow-[0_0_0_1px_rgba(255,106,0,0.4),0_20px_50px_rgba(0,0,0,0.55)]">
           {/* Card-stack motif: rotated orange and lime tiles off the top-right corner. */}
           <span aria-hidden className="pointer-events-none absolute -right-10 -top-[50px] h-[130px] w-[170px] -rotate-[8deg] rounded-up-xl bg-up-orange" />
           <span aria-hidden className="pointer-events-none absolute -top-[26px] right-[30px] z-[1] h-[70px] w-[90px] rotate-[6deg] rounded-up-lg bg-up-lime" />
@@ -833,6 +844,7 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
         </article>
       ) : (
       <article
+        ref={impressionRef}
         data-feed-card={item._id}
         className={cn(
           'group relative w-full overflow-hidden rounded-up-xl border border-border bg-card transition-colors duration-200',

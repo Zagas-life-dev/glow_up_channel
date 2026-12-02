@@ -34,6 +34,26 @@ export type MailContext = {
   product: string
   amountNg: number
   liveUrl?: string
+  /** Seen and clicks for the order's run (since `since`), or lifetime when since is null. */
+  reach?: { seen: number; clicks: number; since: string | null }
+}
+
+/**
+ * The results block for report mails. Plain definitions, because a customer reads
+ * "seen" as "people": it is once per person per day, so a returning reader counts
+ * again on a new day. Left out entirely when we have no numbers.
+ */
+function results(ctx: MailContext): string {
+  if (!ctx.reach) return ""
+  const when = ctx.reach.since
+    ? ` since ${new Date(ctx.reach.since).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`
+    : ""
+  return `Results on UP${when}:
+• Seen: ${ctx.reach.seen.toLocaleString("en")} (your listing was on someone's screen for 2+ seconds in a feed)
+• Clicks: ${ctx.reach.clicks.toLocaleString("en")} (someone opened your listing)
+Each is counted once per person per day.
+
+`
 }
 
 const hi = (ctx: MailContext) => `Hi ${ctx.name.split(" ")[0] || "there"},`
@@ -134,7 +154,7 @@ ${c.liveUrl || "[LINK]"}
 
 Delivery date: [DATE]
 
-Thank you for trusting UP with your distribution.
+${results(c)}Thank you for trusting UP with your distribution.
 
 ${close(c)}`,
   },
@@ -241,7 +261,7 @@ Product: ${c.product}
 Start date: [DATE]
 End date: [DATE]
 
-Thanks for using UP to distribute ${c.title || "your opportunity"}.
+${results(c)}Thanks for using UP to distribute ${c.title || "your opportunity"}.
 
 If you have another opportunity to distribute, you can choose your next option here: [LINK]
 

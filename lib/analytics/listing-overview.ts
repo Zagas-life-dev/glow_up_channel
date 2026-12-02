@@ -4,6 +4,10 @@
  *
  * Unlike the per-listing table (capped at the newest 200), every figure here
  * covers every listing, and unique viewers count each person once.
+ *
+ * Naming: `views` are listing-page opens and are shown as "Clicks". `impressions`
+ * are cards on screen 2s+ and are shown as "Seen". The impression fields are
+ * optional so this page still renders against a backend that predates them.
  */
 
 import ApiClient from "@/lib/api-client"
@@ -15,6 +19,10 @@ export interface ListingOverview {
   days: number
   range: { start: string; end: string }
   totals: {
+    /** Cards on screen 2s+ ("Seen"). */
+    impressions?: number
+    /** views / impressions */
+    openRate?: number
     views: number
     uniqueViewers: number
     signedInViewers: number
@@ -38,11 +46,13 @@ export interface ListingOverview {
     applyRate: number
   }
   /** Versus the window before; null when the earlier window had nothing. */
-  change: { views: number | null; uniqueViewers: number | null; saves: number | null; applyClicks: number | null }
-  allTime: { listings: number; views: number; saves: number; likes: number }
-  daily: { date: string; views: number; uniqueViewers: number; saves: number; applyClicks: number }[]
+  change: { impressions?: number | null; views: number | null; uniqueViewers: number | null; saves: number | null; applyClicks: number | null }
+  allTime: { listings: number; impressions?: number; views: number; saves: number; likes: number }
+  daily: { date: string; impressions?: number; views: number; uniqueViewers: number; saves: number; applyClicks: number }[]
   byType: {
     type: ListingContentType
+    impressions?: number
+    openRate?: number
     views: number
     uniqueViewers: number
     saves: number
@@ -59,6 +69,7 @@ export interface ListingOverview {
     title: string
     provider: string | null
     live: boolean
+    impressions?: number
     views: number
     uniqueViewers: number
     saves: number

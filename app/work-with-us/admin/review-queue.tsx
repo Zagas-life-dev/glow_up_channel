@@ -38,6 +38,34 @@ type Item = {
   contact: { name: string; email: string; phone: string; organisation: string }
   createdAt: string
   order?: { amountNg: number; status: string; revenueShare: number | null } | null
+  /** Seen (feed cards on screen 2s+) and clicks (listing opens) for live orders. */
+  reach?: Reach | null
+}
+
+type Reach = {
+  seen: number
+  clicks: number
+  sinceStart: { since: string; seen: number; clicks: number } | null
+}
+
+const n = (v: number) => v.toLocaleString()
+const shortDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+
+/** "1,240 seen · 84 clicks", plus the order's own run when we know when it began. */
+function ReachLine({ reach }: { reach: Reach }) {
+  return (
+    <p className="mt-3 text-sm">
+      <span className="font-medium text-foreground">{n(reach.seen)} seen · {n(reach.clicks)} clicks</span>
+      {reach.sinceStart ? (
+        <span className="text-muted-foreground">
+          {" "}· since {shortDay(reach.sinceStart.since)}: {n(reach.sinceStart.seen)} seen, {n(reach.sinceStart.clicks)} clicks
+        </span>
+      ) : null}
+      <span className="block text-xs text-muted-foreground">
+        Seen = on someone&apos;s screen 2s+ in a feed. Clicks = listing opened. Each once per person per day.
+      </span>
+    </p>
+  )
 }
 
 const TABS = [
@@ -95,6 +123,12 @@ function MailMenu({ item }: { item: Item }) {
       item.publishedId && item.contentType
         ? `${typeof window === "undefined" ? "" : window.location.origin}/${LIST_PATH[item.contentType as ContentType]}/${item.publishedId}`
         : undefined,
+    // The order's own run when known, else lifetime on the listing.
+    reach: item.reach
+      ? item.reach.sinceStart
+        ? { seen: item.reach.sinceStart.seen, clicks: item.reach.sinceStart.clicks, since: item.reach.sinceStart.since }
+        : { seen: item.reach.seen, clicks: item.reach.clicks, since: null }
+      : undefined,
   }
 
   return (
@@ -388,6 +422,8 @@ export default function ReviewQueue() {
                     </div>
                   ) : null}
                 </dl>
+
+                {item.reach && <ReachLine reach={item.reach} />}
 
                 {item.adminNote && (
                   <p className="mt-3 text-sm text-muted-foreground">Note: {item.adminNote}</p>
