@@ -19,7 +19,16 @@ type Kind = "job" | "opportunity" | "event" | "resource"
 
 const KEY = "up-guest-apply-arm"
 
+/**
+ * Ended 4 Dec 2026: every guest gets the wall. Over 16 Nov - 4 Dec the open arm sent
+ * 594 guests to apply on the provider's site but only 18 of them started sign-up (3%);
+ * the wall turned 330 taps into 331 sign-up starts. Sign-ups are the goal, so the
+ * open arm was costing about 16 sign-up starts a day. Flip ENDED to re-run the split.
+ */
+const ENDED = true
+
 export function guestApplyArm(random: () => number = Math.random): GuestApplyArm {
+  if (ENDED) return "wall"
   if (typeof window === "undefined") return "wall"
   try {
     const stored = window.localStorage.getItem(KEY)
