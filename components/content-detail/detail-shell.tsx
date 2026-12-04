@@ -12,6 +12,8 @@
 
 import type { ReactNode } from "react"
 
+import { GuestReadGate, type GateKind } from "@/components/content-detail/guest-read-gate"
+
 export interface ContentDetailShellProps {
   /** A `<DetailHero />`. */
   hero: ReactNode
@@ -37,6 +39,8 @@ export interface ContentDetailShellProps {
   rail?: ReactNode
   /** Modals and overlays, rendered outside the layout flow. */
   overlays?: ReactNode
+  /** Members-only listing: signed-out visitors get the first lines and a sign-up wall. */
+  guestGate?: { kind: GateKind; id: string }
 }
 
 export function ContentDetailShell({
@@ -48,6 +52,7 @@ export function ContentDetailShell({
   rail,
   overlays,
   showInlineAction = true,
+  guestGate,
 }: ContentDetailShellProps) {
   const hasActionBar = Boolean(action || secondaryAction)
   const hasInlineAction = Boolean(action) && showInlineAction
@@ -70,7 +75,13 @@ export function ContentDetailShell({
               </div>
             )}
 
-            {children}
+            {guestGate ? (
+              <GuestReadGate kind={guestGate.kind} id={guestGate.id}>
+                {children}
+              </GuestReadGate>
+            ) : (
+              children
+            )}
 
             {/* Desktop gets it after the read instead. The rail already holds the action level
                 with the top of the article, so repeating it there is noise — the useful place

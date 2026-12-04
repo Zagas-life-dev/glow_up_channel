@@ -254,6 +254,7 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
 
   return (
     <ContentDetailShell
+      guestGate={id ? { kind: 'event', id } : undefined}
       hero={
         <DetailHero
           eyebrow={eyebrow}

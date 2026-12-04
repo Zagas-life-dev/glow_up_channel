@@ -249,6 +249,7 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
       }
       action={applyButton}
       secondaryAction={addToPlaylistButton}
+      guestGate={id ? { kind: 'job', id } : undefined}
       actionNote={deadline ? `Closes ${formatDate(deadline)}` : null}
       rail={
         similarRows.length > 0 ? (
