@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth-context'
 import ApiClient from '@/lib/api-client'
 import { toast } from 'sonner'
 import { trackLike, trackSave, trackShare } from '@/lib/tracking'
+import { channelHref, shareOrCopy } from '@/lib/share-links'
 import { cn } from '@/lib/utils'
 import { useReadOnly } from '@/hooks/use-online-status'
 import { promptGuestSignUp } from '@/components/sign-up-better-experience-popup'
@@ -186,48 +187,31 @@ export default function EngagementActions({
   }
 
   const sharePath = type === 'opportunities' ? 'opportunities' : type === 'events' ? 'events' : type === 'jobs' ? 'jobs' : 'resources'
-  const [whatsAppHref, setWhatsAppHref] = useState(`https://wa.me/?text=${encodeURIComponent(`/${sharePath}/${id}?src=share`)}`)
-  useEffect(() => {
-    // The absolute URL needs the origin, known only in the browser.
-    const link = `${window.location.origin}/${sharePath}/${id}?src=share`
-    // Page titles read "Title — Org — Place | UP"; the listing title alone is enough here.
-    const title = document.title.replace(/\s*\|\s*UP\s*$/, '').split(' — ')[0]
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setWhatsAppHref(`https://wa.me/?text=${encodeURIComponent(`${title}\n${link}`)}`)
-  }, [sharePath, id])
+  const shareKind = type === 'opportunities' ? 'opportunity' : type === 'events' ? 'event' : type === 'jobs' ? 'job' : 'resource'
 
   const handleShare = async (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    const normalizedType = type === 'opportunities' ? 'opportunity' : type === 'events' ? 'event' : type === 'jobs' ? 'job' : 'resource'
-    const promotionContentType = normalizedType
-    const path = type === 'opportunities' ? 'opportunities' : type === 'events' ? 'events' : type === 'jobs' ? 'jobs' : 'resources'
-    // ?src=share: visits that come back through a shared link are counted as such.
-    const url = `${typeof window !== 'undefined' ? window.location.origin : ''}/${path}/${id}?src=share`
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      try {
-        await navigator.share({ url, title: 'Share' })
-        trackShare(normalizedType, id)
-        ApiClient.recordPromotionClick(id, promotionContentType, 'share').catch(() => {})
-        setJustShared(true)
-        setTimeout(() => setJustShared(false), 1500)
-      } catch {
-        // user cancelled
-      }
-    } else {
-      try {
-        if (typeof navigator !== 'undefined' && navigator.clipboard) {
-          await navigator.clipboard.writeText(url)
-          toast.success('Link copied')
-        }
-        trackShare(normalizedType, id)
-        ApiClient.recordPromotionClick(id, promotionContentType, 'share').catch(() => {})
-        setJustShared(true)
-        setTimeout(() => setJustShared(false), 1500)
-      } catch {
-        toast.error('Could not copy link')
-      }
+    // A fresh attributed link per share (lib/share-links).
+    const used = await shareOrCopy({ path: `/${sharePath}/${id}`, contentType: shareKind, contentId: String(id), title: 'Share' })
+    if (!used) {
+      if (typeof navigator !== 'undefined' && !navigator.share) toast.error('Could not copy link')
+      return
     }
+    if (used === 'copy') toast.success('Link copied')
+    trackShare(shareKind, id)
+    ApiClient.recordPromotionClick(id, shareKind, 'share').catch(() => {})
+    setJustShared(true)
+    setTimeout(() => setJustShared(false), 1500)
+  }
+
+  // WhatsApp: the link is minted on tap, so every tap gets its own code. Setting
+  // href inside the click handler happens before the browser follows it.
+  const handleWhatsApp = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Page titles read "Title — Org — Place | UP"; the listing title alone is enough here.
+    const title = document.title.replace(/\s*\|\s*UP\s*$/, '').split(' — ')[0]
+    e.currentTarget.href = channelHref('whatsapp', { path: `/${sharePath}/${id}`, contentType: shareKind, contentId: String(id), text: title })
+    trackShare(shareKind, id)
   }
 
   if (isStatusLoading) {
@@ -302,14 +286,12 @@ export default function EngagementActions({
       </button>
 
       {/* WhatsApp: where most UP links travel. The link unfurls as the listing's
-          share card (app/og) and carries ?src=share. */}
+          share card (app/og) and carries its own share code. */}
       <a
-        href={whatsAppHref}
+        href="https://wa.me/"
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => {
-          trackShare(type === 'opportunities' ? 'opportunity' : type === 'events' ? 'event' : type === 'jobs' ? 'job' : 'resource', id)
-        }}
+        onClick={handleWhatsApp}
         aria-label="Share on WhatsApp"
         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-muted-foreground transition-all hover:text-foreground hover:bg-muted"
       >

@@ -49,6 +49,7 @@ import { trackApply, trackContentView } from '@/lib/tracking'
 import ApiClient from '@/lib/api-client'
 import { useOptionalTracker } from '@/contexts/tracker-context'
 import { markValueMoment } from '@/lib/push-ask'
+import { shareOrCopy } from "@/lib/share-links"
 
 type OpportunityPageProps = {
   id: string
@@ -142,19 +143,16 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
   })
 
   const handleShare = useCallback(async () => {
-    if (typeof window === 'undefined') return
-    const url = window.location.href
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: opportunity?.title ?? 'Opportunity', url })
-      } else {
-        await navigator.clipboard.writeText(url)
-        toast.success('Link copied')
-      }
-    } catch {
-      // dismissed or clipboard denied — nothing to report
-    }
-  }, [opportunity])
+    if (typeof window === 'undefined' || !id) return
+    // A fresh attributed link per share (lib/share-links), never the address bar.
+    const used = await shareOrCopy({
+      path: `/opportunities/${id}`,
+      contentType: 'opportunity',
+      contentId: String(id),
+      title: opportunity?.title ?? 'Opportunity',
+    })
+    if (used === 'copy') toast.success('Link copied')
+  }, [opportunity, id])
 
   if (loading) return <ContentDetailSkeleton />
   if (error || !opportunity) {

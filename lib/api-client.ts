@@ -3,6 +3,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 import { getOrCreateAnonId, clearAnonId } from '@/lib/anon-id';
 import { createEngagementStatusBatcher, type EngagementStatus, type EngagementType } from './engagement-status-batch';
 import { takeSignupPlaylist } from '@/lib/playlist-attribution';
+import { REF_COOKIE, readCookie } from '@/lib/attribution-cookies';
 import { viewerGeoHeaders } from '@/lib/geo/viewer-geo';
 
 /** Listing kinds that carry public engagement metrics. */
@@ -525,6 +526,9 @@ export class ApiClient {
       body.anonId = getOrCreateAnonId();
       const sourcePlaylist = takeSignupPlaylist();
       if (sourcePlaylist) body.signupSourcePlaylistId = sourcePlaylist;
+      // The first share link this visitor came through (middleware.ts sets it).
+      const shareCode = readCookie(REF_COOKIE);
+      if (shareCode) body.shareCode = shareCode;
     }
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
@@ -574,6 +578,8 @@ export class ApiClient {
       // Creators Program: the public playlist that brought this visitor, if any.
       const sourcePlaylist = takeSignupPlaylist();
       if (sourcePlaylist) body.signupSourcePlaylistId = sourcePlaylist;
+      const shareCode = readCookie(REF_COOKIE);
+      if (shareCode) body.shareCode = shareCode;
     }
     const response = await fetch(`${API_BASE_URL}/api/auth/register/opportunity-seeker`, {
       method: 'POST',

@@ -46,6 +46,7 @@ import ApiClient from '@/lib/api-client'
 import { formatListingPrice } from '@/lib/currency/listing-price'
 import { useOptionalTracker } from '@/contexts/tracker-context'
 import { markValueMoment } from '@/lib/push-ask'
+import { shareOrCopy } from "@/lib/share-links"
 
 type JobPageProps = {
   id: string
@@ -158,19 +159,16 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
   })
 
   const handleShare = useCallback(async () => {
-    if (typeof window === 'undefined') return
-    const url = window.location.href
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: job?.title ?? 'Job', url })
-      } else {
-        await navigator.clipboard.writeText(url)
-        toast.success('Link copied')
-      }
-    } catch {
-      // dismissed or clipboard denied — nothing to report
-    }
-  }, [job])
+    if (typeof window === 'undefined' || !id) return
+    // A fresh attributed link per share (lib/share-links), never the address bar.
+    const used = await shareOrCopy({
+      path: `/jobs/${id}`,
+      contentType: 'job',
+      contentId: String(id),
+      title: job?.title ?? 'Job',
+    })
+    if (used === 'copy') toast.success('Link copied')
+  }, [job, id])
 
   if (loading) return <ContentDetailSkeleton />
   if (error || !job) {

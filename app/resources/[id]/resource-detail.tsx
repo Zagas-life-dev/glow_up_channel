@@ -51,6 +51,7 @@ import { useAuth } from '@/lib/auth-context'
 import { trackApply, trackContentView } from '@/lib/tracking'
 import ApiClient from '@/lib/api-client'
 import { useOptionalTracker } from '@/contexts/tracker-context'
+import { shareOrCopy } from "@/lib/share-links"
 
 type ResourcePageProps = {
   id: string
@@ -167,19 +168,16 @@ function ResourcePageContent({ id, initialResource }: ResourcePageProps) {
   const similar = useSimilarContent('resources', resource)
 
   const handleShare = useCallback(async () => {
-    if (typeof window === 'undefined') return
-    const url = window.location.href
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: resource?.title ?? 'Resource', url })
-      } else {
-        await navigator.clipboard.writeText(url)
-        toast.success('Link copied')
-      }
-    } catch {
-      // dismissed or clipboard denied — nothing to report
-    }
-  }, [resource])
+    if (typeof window === 'undefined' || !id) return
+    // A fresh attributed link per share (lib/share-links), never the address bar.
+    const used = await shareOrCopy({
+      path: `/resources/${id}`,
+      contentType: 'resource',
+      contentId: String(id),
+      title: resource?.title ?? 'Resource',
+    })
+    if (used === 'copy') toast.success('Link copied')
+  }, [resource, id])
 
   if (loading) return <ContentDetailSkeleton />
   if (error || !resource) {

@@ -47,6 +47,7 @@ import ApiClient from '@/lib/api-client'
 import { formatListingPrice } from '@/lib/currency/listing-price'
 import { useOptionalTracker } from '@/contexts/tracker-context'
 import { markValueMoment } from '@/lib/push-ask'
+import { shareOrCopy } from "@/lib/share-links"
 
 type EventPageProps = {
   id: string
@@ -162,19 +163,16 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
   const similar = useSimilarContent('events', event, { getDeadline: (row) => closingDate(row) })
 
   const handleShare = useCallback(async () => {
-    if (typeof window === 'undefined') return
-    const url = window.location.href
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: event?.title ?? 'Event', url })
-      } else {
-        await navigator.clipboard.writeText(url)
-        toast.success('Link copied')
-      }
-    } catch {
-      // dismissed or clipboard denied — nothing to report
-    }
-  }, [event])
+    if (typeof window === 'undefined' || !id) return
+    // A fresh attributed link per share (lib/share-links), never the address bar.
+    const used = await shareOrCopy({
+      path: `/events/${id}`,
+      contentType: 'event',
+      contentId: String(id),
+      title: event?.title ?? 'Event',
+    })
+    if (used === 'copy') toast.success('Link copied')
+  }, [event, id])
 
   if (loading) return <ContentDetailSkeleton />
   if (error || !event) {

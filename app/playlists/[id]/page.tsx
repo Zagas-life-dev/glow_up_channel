@@ -1,5 +1,6 @@
 "use client"
 
+import { shareOrCopy } from "@/lib/share-links"
 import { useCreatorPreview } from "@/lib/creator-preview"
 import { useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { ConfirmDialog } from "@/components/up/confirm-dialog"
@@ -329,25 +330,21 @@ export default function PlaylistDetailPage() {
       void recordPlaylistShare(playlist._id, source)
     }
 
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: playlist.name,
-          text: playlist.description,
-          url: window.location.href
-        })
-        counted("native")
-      } catch (err) {
-        // User cancelled
-      }
-    } else {
-      try {
-        await navigator.clipboard.writeText(window.location.href)
-        toast.success("Link copied to clipboard!")
-        counted("copy_link")
-      } catch {
-        toast.error("Couldn't copy the link")
-      }
+    // A fresh attributed link per share (lib/share-links). The middleware turns the
+    // code back into ?src=share, which the Creators Program view source reads.
+    const used = await shareOrCopy({
+      path: `/playlists/${playlist._id}`,
+      contentType: "playlist",
+      contentId: String(playlist._id),
+      title: playlist.name,
+      text: playlist.description,
+    })
+    if (used === "native") counted("native")
+    else if (used === "copy") {
+      toast.success("Link copied to clipboard!")
+      counted("copy_link")
+    } else if (!navigator.share) {
+      toast.error("Couldn't copy the link")
     }
   }
 

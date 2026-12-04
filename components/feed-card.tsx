@@ -41,6 +41,7 @@ import { isExtremePromotion } from '@/lib/promotion-boost'
 import { cardLocationLine } from '@/lib/content-detail/format'
 import { markValueMoment } from '@/lib/push-ask'
 import { useListingImpression } from '@/lib/listing-impressions'
+import { shareOrCopy } from "@/lib/share-links"
 
 interface FeedCardProps {
   item: {
@@ -470,9 +471,6 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
     e.preventDefault()
     e.stopPropagation()
 
-    // ?src=share: visits that come back through a shared link are counted as such.
-    const url = `${window.location.origin}/${engagementApiType}/${item._id}?src=share`
-
     // Shares count for signed-out visitors too, and only once per viewer per day —
     // so the displayed number follows what the server actually recorded.
     const onShareCompleted = async () => {
@@ -480,34 +478,19 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
       if (counted) setShareCount((c) => c + 1)
     }
 
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: item.title,
-          url
-        })
-        // Track active user activity if share was successful (fire-and-forget)
-        trackShare(contentKind, item._id)
-        ApiClient.recordPromotionClick(item._id, contentKind, 'share').catch(() => {})
-        onShareCompleted()
-        setJustShared(true)
-        setTimeout(() => setJustShared(false), 1500)
-      } catch (err) {
-        // User cancelled share - don't track
-      }
-    } else {
-      // Fallback: copy to clipboard
-      try {
-        await navigator.clipboard.writeText(url)
-        trackShare(contentKind, item._id)
-        ApiClient.recordPromotionClick(item._id, contentKind, 'share').catch(() => {})
-        onShareCompleted()
-        setJustShared(true)
-        setTimeout(() => setJustShared(false), 1500)
-      } catch {
-        // clipboard denied — no count
-      }
-    }
+    // A fresh attributed link per share (lib/share-links).
+    const used = await shareOrCopy({
+      path: `/${engagementApiType}/${item._id}`,
+      contentType: contentKind,
+      contentId: String(item._id),
+      title: item.title,
+    })
+    if (!used) return // cancelled or clipboard denied: no count
+    trackShare(contentKind, item._id)
+    ApiClient.recordPromotionClick(item._id, contentKind, 'share').catch(() => {})
+    onShareCompleted()
+    setJustShared(true)
+    setTimeout(() => setJustShared(false), 1500)
   }
 
   const handleAddToPlaylist = (e: React.MouseEvent) => {

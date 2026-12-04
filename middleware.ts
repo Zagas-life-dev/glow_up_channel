@@ -1,6 +1,81 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextFetchEvent, NextRequest, NextResponse } from 'next/server'
 
 import { COUNTRY_COOKIE, LOCALE_COOKIE, localeFromAcceptLanguage, localeFromCountry, normalizeLocale } from '@/lib/i18n/config'
+import { REF_COOKIE, REF_MAX_AGE_S, VISITOR_COOKIE, VISITOR_MAX_AGE_S } from '@/lib/attribution-cookies'
+
+const SHARE_PARAM = 's'
+const SHARE_CODE_RE = /^[A-Za-z0-9]{6,16}$/
+
+/**
+ * Log one open of a shared link on the backend (lib/share-links explains the codes).
+ * Runs after the response is sent; a failure here never delays or breaks the page.
+ * Inert until SHARE_CLICK_SECRET is set here and on the backend.
+ */
+function logShareClick(request: NextRequest, event: NextFetchEvent, code: string, visitorId: string, returning: boolean) {
+  const backend = process.env.NEXT_PUBLIC_BACKEND_URL
+  const secret = process.env.SHARE_CLICK_SECRET
+  if (!backend || !secret) return
+  const header = (name: string) => request.headers.get(name)
+  const decoded = (v: string | null) => {
+    if (!v) return null
+    try { return decodeURIComponent(v) } catch { return v }
+  }
+  const body = {
+    code,
+    visitorId,
+    returning,
+    country: header('x-vercel-ip-country') ?? header('cf-ipcountry'),
+    region: decoded(header('x-vercel-ip-country-region')),
+    city: decoded(header('x-vercel-ip-city')),
+    userAgent: header('user-agent'),
+    ip: header('x-forwarded-for')?.split(',')[0]?.trim() ?? header('x-real-ip'),
+    path: request.nextUrl.pathname,
+  }
+  event.waitUntil(
+    fetch(`${backend}/api/share-links/click`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Share-Secret': secret },
+      body: JSON.stringify(body),
+    }).then(() => undefined, () => undefined),
+  )
+}
+
+/**
+ * A shared link (`?s=CODE`): log the open, keep the first code a visitor arrived
+ * through (signup attaches it to the account), then send them to the clean URL.
+ * `?src=share` replaces the code, because the older view-source counting reads it.
+ */
+function handleShareLink(request: NextRequest, event: NextFetchEvent): NextResponse | null {
+  const code = request.nextUrl.searchParams.get(SHARE_PARAM)
+  if (code === null) return null
+
+  const clean = request.nextUrl.clone()
+  clean.searchParams.delete(SHARE_PARAM)
+  if (!SHARE_CODE_RE.test(code)) return NextResponse.redirect(clean, 307)
+
+  clean.searchParams.set('src', 'share')
+  const response = NextResponse.redirect(clean, 307)
+
+  const existingVisitor = request.cookies.get(VISITOR_COOKIE)?.value
+  const visitorId = existingVisitor || crypto.randomUUID()
+  if (!existingVisitor) setVisitorCookie(response, visitorId)
+
+  if (!request.cookies.get(REF_COOKIE)?.value) {
+    response.cookies.set(REF_COOKIE, code, { path: '/', maxAge: REF_MAX_AGE_S, sameSite: 'lax' })
+  }
+
+  logShareClick(request, event, code, visitorId, Boolean(existingVisitor))
+  return response
+}
+
+/**
+ * The anonymous visitor id: a first-party cookie, readable by the page so
+ * lib/anon-id can keep its localStorage copy in step. No personal data, and no
+ * third-party cookie or fingerprint anywhere.
+ */
+function setVisitorCookie(response: NextResponse, id: string) {
+  response.cookies.set(VISITOR_COOKIE, id, { path: '/', maxAge: VISITOR_MAX_AGE_S, sameSite: 'lax' })
+}
 
 /**
  * Decides the locale before the page renders.
@@ -13,9 +88,14 @@ import { COUNTRY_COOKIE, LOCALE_COOKIE, localeFromAcceptLanguage, localeFromCoun
  * Only sets the cookie when there is nothing there yet. An explicit choice made
  * in the UI must not be overwritten on the next navigation.
  */
-export async function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest, event: NextFetchEvent) {
+  const shared = handleShareLink(request, event)
+  if (shared) return shared
+
   // BetterAuth handles its own sessions; nothing to check here.
   const response = NextResponse.next()
+
+  if (!request.cookies.get(VISITOR_COOKIE)?.value) setVisitorCookie(response, crypto.randomUUID())
 
   const countryCode =
     request.headers.get('x-vercel-ip-country') ?? request.headers.get('cf-ipcountry')
