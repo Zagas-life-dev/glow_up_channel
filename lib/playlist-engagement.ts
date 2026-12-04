@@ -124,9 +124,13 @@ export function recordPlaylistShare(playlistId: string, source?: string) {
   return beacon(`${encodeURIComponent(playlistId)}/share`, { source: source ?? null })
 }
 
-/** Opened a listing from inside the playlist. */
-export function recordPlaylistClick(playlistId: string) {
-  return beacon(`${encodeURIComponent(playlistId)}/click`)
+/**
+ * Opened a listing from inside the playlist. With the item, the owner's analytics
+ * can show which items people open.
+ */
+export function recordPlaylistClick(playlistId: string, item?: { contentType: string; contentId: string }) {
+  const body = item ? { itemType: item.contentType, itemId: String(item.contentId) } : {}
+  return beacon(`${encodeURIComponent(playlistId)}/click`, body)
 }
 
 /**

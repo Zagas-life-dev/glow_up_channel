@@ -37,7 +37,7 @@ import {
   RiEyeLine,
   RiNotification3Fill,
   RiGroupLine,
-  RiNotificationOffLine,
+  RiNotificationOffLine, RiBarChartBoxLine
 } from "react-icons/ri"
 import { SubscribeCreatorButton } from "@/components/up/subscribe-creator-button"
 import { setPlaylistBell } from "@/lib/subscriptions"
@@ -530,6 +530,14 @@ export default function PlaylistDetailPage() {
             Edit playlist
           </DropdownMenuItem>
         ) : null}
+        {isOwner || canEdit ? (
+          <DropdownMenuItem asChild className="cursor-pointer rounded-lg">
+            <Link href={`/playlists/${playlist._id}/analytics`}>
+              <RiBarChartBoxLine className="mr-2 h-4 w-4" />
+              Analytics
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         {isOwner ? (
           <DropdownMenuItem onClick={() => setShowInviteModal(true)} className="cursor-pointer rounded-lg">
             <RiUserAddLine className="mr-2 h-4 w-4" />
@@ -867,7 +875,7 @@ export default function PlaylistDetailPage() {
                           <h3 className="text-[15px] font-bold leading-snug text-foreground">
                             <Link
                               href={detailUrl}
-                              onClick={() => void recordPlaylistClick(playlist._id)}
+                              onClick={() => void recordPlaylistClick(playlist._id, { contentType: item.contentType, contentId: String(item.contentId) })}
                               className="line-clamp-2 transition-colors before:absolute before:inset-0 group-hover:text-up-orange-ink sm:line-clamp-1"
                             >
                               {item.title}
@@ -892,7 +900,7 @@ export default function PlaylistDetailPage() {
                           <button
                             type="button"
                             onClick={() => {
-                              void recordPlaylistClick(playlist._id)
+                              void recordPlaylistClick(playlist._id, { contentType: item.contentType, contentId: String(item.contentId) })
                               window.open(detailUrl, "_blank")
                             }}
                             className="hidden h-10 w-10 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:bg-card hover:text-foreground group-hover:opacity-100 sm:flex"
