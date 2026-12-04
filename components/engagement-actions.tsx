@@ -17,6 +17,8 @@ import {
   RiBookmarkFill,
   RiShareLine,
   RiWhatsappLine,
+  RiTwitterXLine,
+  RiTelegramLine,
   RiShareFill,
 } from 'react-icons/ri'
 import { markValueMoment } from '@/lib/push-ask'
@@ -207,10 +209,10 @@ export default function EngagementActions({
 
   // WhatsApp: the link is minted on tap, so every tap gets its own code. Setting
   // href inside the click handler happens before the browser follows it.
-  const handleWhatsApp = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const handleChannel = (channel: 'whatsapp' | 'x' | 'telegram') => (e: React.MouseEvent<HTMLAnchorElement>) => {
     // Page titles read "Title — Org — Place | UP"; the listing title alone is enough here.
     const title = document.title.replace(/\s*\|\s*UP\s*$/, '').split(' — ')[0]
-    e.currentTarget.href = channelHref('whatsapp', { path: `/${sharePath}/${id}`, contentType: shareKind, contentId: String(id), text: title })
+    e.currentTarget.href = channelHref(channel, { path: `/${sharePath}/${id}`, contentType: shareKind, contentId: String(id), text: title })
     trackShare(shareKind, id)
   }
 
@@ -291,12 +293,34 @@ export default function EngagementActions({
         href="https://wa.me/"
         target="_blank"
         rel="noopener noreferrer"
-        onClick={handleWhatsApp}
+        onClick={handleChannel('whatsapp')}
         aria-label="Share on WhatsApp"
         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-muted-foreground transition-all hover:text-foreground hover:bg-muted"
       >
         <RiWhatsappLine className="w-4 h-4" aria-hidden />
         <span className="hidden sm:inline">WhatsApp</span>
+      </a>
+
+      {/* X and Telegram: each tap mints its own code, like WhatsApp. */}
+      <a
+        href="https://x.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={handleChannel('x')}
+        aria-label="Share on X"
+        className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-sm font-medium text-muted-foreground transition-all hover:text-foreground hover:bg-muted"
+      >
+        <RiTwitterXLine className="w-4 h-4" aria-hidden />
+      </a>
+      <a
+        href="https://t.me/"
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={handleChannel('telegram')}
+        aria-label="Share on Telegram"
+        className="inline-flex items-center px-2.5 py-1.5 rounded-lg text-sm font-medium text-muted-foreground transition-all hover:text-foreground hover:bg-muted"
+      >
+        <RiTelegramLine className="w-4 h-4" aria-hidden />
       </a>
 
     </div>
