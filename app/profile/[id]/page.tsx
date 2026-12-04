@@ -62,6 +62,7 @@ import { PageShell } from "@/components/layout/page-shell"
 import { isFounderBatch } from '@/lib/roles'
 import { normalizeProfileLink, profileLinkHost } from '@/lib/profile-links'
 import { SubscribeCreatorButton } from '@/components/up/subscribe-creator-button'
+import { ShareImpactCard } from '@/components/profile/share-impact-card'
 
 interface OnboardingData {
   country: string
@@ -746,6 +747,9 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+
+        {/* Your shares: private impact notes, owner only (hidden until they share). */}
+        {isOwner && <ShareImpactCard />}
 
         {/* Complete your profile — owner only, and deliberately the loudest thing on the page.
             Everything it asks for is edited in Settings, so every route out of here goes there. */}
