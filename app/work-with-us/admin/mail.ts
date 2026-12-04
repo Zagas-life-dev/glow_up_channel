@@ -49,7 +49,7 @@ function results(ctx: MailContext): string {
     ? ` since ${new Date(ctx.reach.since).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`
     : ""
   return `Results on UP${when}:
-• Seen: ${ctx.reach.seen.toLocaleString("en")} (your listing was on someone's screen for 2+ seconds in a feed)
+• Seen: ${ctx.reach.seen.toLocaleString("en")} (your listing was on someone's screen for at least 1 second in a feed)
 • Clicks: ${ctx.reach.clicks.toLocaleString("en")} (someone opened your listing)
 Each is counted once per person per day.
 

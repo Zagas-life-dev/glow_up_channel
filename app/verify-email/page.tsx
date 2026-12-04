@@ -15,6 +15,7 @@ import ApiClient from '@/lib/api-client'
 import { useAuth } from '@/lib/auth-context'
 import { toast } from 'sonner'
 import AuthGuard from '@/components/auth-guard'
+import { GoogleSignInButton, googleSignInEnabled } from '@/components/up/google-sign-in-button'
 
 const verificationSchema = z.object({
   code: z.string()
@@ -57,26 +58,40 @@ function VerifyEmailContent() {
     checkStatus()
   }, [])
 
+  // Picking the Google account with this same email proves ownership too.
+  const verifyWithGoogle = async (credential: string) => {
+    setIsLoading(true)
+    try {
+      await ApiClient.verifyEmailWithGoogle(credential)
+      await onVerified()
+    } catch (error: any) {
+      toast.error(error.message || 'Could not verify with Google. Use the code instead.')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const onVerified = async () => {
+    toast.success('Email verified successfully!')
+    setIsVerified(true)
+    if (refreshUser) {
+      await refreshUser()
+    }
+    setTimeout(() => {
+      if (!isOnboardingCompleted) {
+        router.push('/onboarding')
+      } else {
+        router.push(takeReturnTo('/dashboard'))
+      }
+    }, 1500)
+  }
+
   const onSubmit = async (data: VerificationForm) => {
     setIsLoading(true)
     try {
       await ApiClient.verifyEmail(data.code)
-      toast.success('Email verified successfully!')
-      setIsVerified(true)
-      
-      // Refresh user data to update emailVerified status
-      if (refreshUser) {
-        await refreshUser()
-      }
-      
-      // Redirect after a short delay
-      setTimeout(() => {
-        if (!isOnboardingCompleted) {
-          router.push('/onboarding')
-        } else {
-          router.push(takeReturnTo('/dashboard'))
-        }
-      }, 1500)
+      // Refreshes the user, then redirects after a short delay.
+      await onVerified()
     } catch (error: any) {
       console.error('Verification error:', error)
       toast.error(error.message || 'Failed to verify email. Please check the code and try again.')
@@ -174,6 +189,20 @@ function VerifyEmailContent() {
           )}
         </Button>
       </form>
+
+      {googleSignInEnabled && (
+        <div className="mt-5 space-y-3">
+          <div className="flex items-center gap-3 text-[13px] font-semibold text-muted-foreground">
+            <span className="h-px flex-1 bg-up-hairline" />
+            or verify with Google
+            <span className="h-px flex-1 bg-up-hairline" />
+          </div>
+          <GoogleSignInButton text="continue_with" onCredential={verifyWithGoogle} disabled={isLoading} />
+          {email && (
+            <p className="text-center text-[13px] text-muted-foreground">Pick the Google account for {email}.</p>
+          )}
+        </div>
+      )}
 
       <p className="mt-3.5 text-center text-sm text-muted-foreground">
         Didn&apos;t get it?{' '}

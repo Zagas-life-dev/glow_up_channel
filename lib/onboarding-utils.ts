@@ -60,7 +60,8 @@ export function transformOnboardingData(formData: any) {
   return {
     country: country?.name || formData.country || '',
     countryCode: country?.code,
-    province: formData.province || '',
+    // Onboarding asks for the country only now; sent when an older client still has one.
+    province: formData.province || undefined,
     city: formData.city || undefined,
     // Only present when the user opted into precise location. Lets the backend
     // rank by real distance rather than by country match alone.
@@ -102,7 +103,6 @@ export function validateOnboardingData(data: any): { isValid: boolean; errors: s
   const errors: string[] = [];
 
   if (!data.country) errors.push('Country is required');
-  if (!data.province) errors.push('Province/State is required');
   if (!data.phoneNumber) errors.push('Phone number is required');
   if (!data.skills || data.skills.length === 0) errors.push('At least one skill is required');
   if (!data.careerStage) errors.push('Career stage is required');

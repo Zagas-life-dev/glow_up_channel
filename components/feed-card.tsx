@@ -96,7 +96,7 @@ interface FeedCardProps {
     metrics?: {
       /** Opens of the listing page, shown as "clicks". One per viewer per day. */
       viewCount?: number
-      /** Card on screen 2s+, shown as "seen". One per viewer per day. */
+      /** Card on screen 1s+, shown as "seen". One per viewer per day. */
       impressionCount?: number
       likeCount?: number
       saveCount?: number
@@ -241,7 +241,7 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
 
   const contentKind: FeedContentKind = resolveFeedContentKind(item.type)
   const engagementApiType = toEngagementApiPlural(contentKind)
-  // "Seen": counts once the card is half on screen for 2s (lib/listing-impressions).
+  // "Seen": counts once the card is half on screen for 1s (lib/listing-impressions).
   const impressionRef = useListingImpression(contentKind, item._id)
   const config = typeConfig[contentKind] || typeConfig.opportunity
   /**
@@ -653,7 +653,7 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
       ? 'urgent'
       : deadlineInfo.daysLeft <= 3
         ? 'soon'
-        : deadlineInfo.daysLeft <= 7
+        : deadlineInfo.daysLeft <= 14 // a visible closing date gets more opens than none
           ? 'upcoming'
           : null
 

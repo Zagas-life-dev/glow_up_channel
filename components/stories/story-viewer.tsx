@@ -39,6 +39,7 @@ import {
 } from "@/lib/stories/store"
 import { StoryIcon, storyDisc, storySlide } from "@/components/stories/story-look"
 import { cn } from "@/lib/utils"
+import { queueListingImpression, SEEN_DWELL_MS } from "@/lib/listing-impressions"
 
 const SLIDE_MS = 7000
 const HOLD_MS = 220
@@ -226,7 +227,14 @@ export function StoryViewer({
       trackStoryEngaged(story.id)
     }
     const sessionId = s.id
+    // A slide on screen as long as a feed card must be counts toward the listing's
+    // "seen", same rule and same daily dedup as the feed (lib/listing-impressions).
+    const seenTimer = setTimeout(
+      () => queueListingImpression({ type: item.type, id: item.id }),
+      SEEN_DWELL_MS,
+    )
     return () => {
+      clearTimeout(seenTimer)
       const dwellMs = Date.now() - frameStart.current
       if (dwellMs < 100) return
       queueStoryEvent({

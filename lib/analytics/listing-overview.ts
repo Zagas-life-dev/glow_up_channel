@@ -6,7 +6,7 @@
  * covers every listing, and unique viewers count each person once.
  *
  * Naming: `views` are listing-page opens and are shown as "Clicks". `impressions`
- * are cards on screen 2s+ and are shown as "Seen". The impression fields are
+ * are cards on screen 1s+ and are shown as "Seen". The impression fields are
  * optional so this page still renders against a backend that predates them.
  */
 
@@ -19,7 +19,7 @@ export interface ListingOverview {
   days: number
   range: { start: string; end: string }
   totals: {
-    /** Cards on screen 2s+ ("Seen"). */
+    /** Cards on screen 1s+ ("Seen"). */
     impressions?: number
     /** views / impressions */
     openRate?: number

@@ -80,7 +80,7 @@ interface ProviderStats {
   totalResources: number
   /** Listing page opens, shown as "Clicks". */
   totalViews: number
-  /** Feed cards on screen 2s+, shown as "Seen". Never below clicks. */
+  /** Feed cards on screen 1s+, shown as "Seen". Never below clicks. */
   totalSeen: number
   totalRegistrations: number
   totalLikes: number
@@ -90,7 +90,7 @@ interface ProviderStats {
 }
 
 /**
- * "Seen" for one listing: feed cards on screen 2s+. Every click was also a sighting,
+ * "Seen" for one listing: feed cards on screen 1s+. Every click was also a sighting,
  * and seen was only counted from 2 Dec 2026, so it is floored at clicks.
  */
 function seenOf(item: { metrics?: { viewCount?: number; impressionCount?: number } }): number {
@@ -215,7 +215,7 @@ function ContentRow({
                 <span className="truncate">{getLocationString(item.location)}</span>
               </span>
             ) : null}
-            <span className="inline-flex items-center gap-1 tabular-nums" title="Seen: on someone's screen 2s+ in a feed">
+            <span className="inline-flex items-center gap-1 tabular-nums" title="Seen: on someone's screen 1s+ in a feed">
               <Eye className="h-3 w-3" />
               {seenOf(item)} seen
             </span>

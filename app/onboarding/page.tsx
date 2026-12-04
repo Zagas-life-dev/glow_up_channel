@@ -10,12 +10,17 @@
  * Continue is disabled until the current step reports itself valid. The old flow let you click
  * through all seven screens empty and only failed at the very end, with a browser `alert()`
  * listing everything you had missed.
+ *
+ * Tester feedback (Dec 2026) was that it felt like a bank withdrawal slip. So: the progress bar
+ * fills and glows as you go, every answer gets a one-line reaction, places are tapped rather
+ * than typed, and the flow ends on a finish screen that previews the feed the answers built
+ * (match count and real listings) with one "See my matches" button, instead of a redirect.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { takeReturnTo } from '@/lib/pending-intent'
 import { useRouter } from 'next/navigation'
-import { RiArrowLeftLine, RiLoader4Line } from 'react-icons/ri'
+import { RiArrowLeftLine, RiCheckboxCircleFill, RiLoader4Line } from 'react-icons/ri'
 
 import { useAuth } from '@/lib/auth-context'
 import ApiClient from '@/lib/api-client'
@@ -33,24 +38,68 @@ import IndustryStep from '@/components/onboarding/industry-step'
 import SkillsStep from '@/components/onboarding/skills-step'
 import AspirationsStep from '@/components/onboarding/aspirations-step'
 import HeardFromStep from '@/components/onboarding/heard-from-step'
+import { FinishScreen } from '@/components/onboarding/finish-screen'
+import { fetchOnboardingPreview, type OnboardingPreview } from '@/lib/onboarding/preview'
 
 const steps = [
-  { id: 'location', component: LocationStep },
-  { id: 'phone', component: PhoneStep },
-  { id: 'education', component: EducationStep },
-  { id: 'interests', component: InterestsStep },
-  { id: 'communities', component: CommunitiesStep },
-  { id: 'industry', component: IndustryStep },
-  { id: 'skills', component: SkillsStep },
-  { id: 'aspirations', component: AspirationsStep },
-  { id: 'heard-from', component: HeardFromStep },
+  { id: 'location', label: 'Location', component: LocationStep },
+  { id: 'phone', label: 'Contact', component: PhoneStep },
+  { id: 'education', label: 'Education', component: EducationStep },
+  { id: 'interests', label: 'Interests', component: InterestsStep },
+  { id: 'communities', label: 'Communities', component: CommunitiesStep },
+  { id: 'industry', label: 'Industries', component: IndustryStep },
+  { id: 'skills', label: 'Skills', component: SkillsStep },
+  { id: 'aspirations', label: 'Goals', component: AspirationsStep },
+  { id: 'heard-from', label: 'Last one', component: HeardFromStep },
 ] as const
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+/** The one-line reaction to an answer, shown as the next screen slides in. */
+function cheerFor(stepId: string, data: Record<string, any>): string | null {
+  switch (stepId) {
+    case 'location':
+      return data.country ? `${data.country} listings unlocked` : null
+    case 'phone':
+      return 'Number saved. Providers can reach you'
+    case 'education':
+      return data.careerStage ? 'Level set. Out-of-reach listings drop away' : null
+    case 'interests':
+      return Array.isArray(data.interests) ? `${plural(data.interests.length, 'interest')} locked in` : null
+    case 'communities':
+      return Array.isArray(data.communities) && data.communities.length ? 'Community picks noted' : 'Noted'
+    case 'industry':
+      return Array.isArray(data.industrySectors) && data.industrySectors[0] ? `Feed tuned to ${data.industrySectors[0]}` : null
+    case 'skills':
+      return Array.isArray(data.skills) ? `${plural(data.skills.length, 'skill')} on your profile` : null
+    case 'aspirations':
+      return 'Goals saved. One more and you are done'
+    default:
+      return null
+  }
+}
+
+/** Encouragement under the bar, by how far along you are. */
+function progressNote(step: number, total: number): string {
+  if (step === 0) return 'Takes about a minute'
+  if (step === total - 1) return 'Last question'
+  if (step >= total - 3) return 'Almost there'
+  if (step >= Math.floor(total / 2)) return 'Over halfway'
+  return 'Your feed is taking shape'
+}
 
 export default function OnboardingPage() {
   const [currentStep, setCurrentStep] = useState(0)
   const [formData, setFormData] = useState<Record<string, any>>({})
   const [isCompleting, setIsCompleting] = useState(false)
   const [stepValid, setStepValid] = useState(false)
+  // After the profile is saved: the finish screen, with its preview of the feed.
+  const [finished, setFinished] = useState(false)
+  const [preview, setPreview] = useState<OnboardingPreview | null>(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [cheer, setCheer] = useState<{ text: string; at: number } | null>(null)
+  const [direction, setDirection] = useState<1 | -1>(1)
   const stepComponentRef = useRef<{ submit: () => void }>(null)
   const router = useRouter()
   const { user, isLoading: isPending, isOnboardingCompleted, refreshUser } = useAuth()
@@ -76,10 +125,17 @@ export default function OnboardingPage() {
       router.push('/login')
     } else if (user && !user.emailVerified) {
       router.push('/verify-email')
-    } else if (user && isOnboardingCompleted) {
+    } else if (user && isOnboardingCompleted && !finished) {
+      // Already onboarded on arrival. Not after finishing here: the finish screen is the exit.
       router.push('/dashboard')
     }
-  }, [user, isOnboardingCompleted, isPending, router])
+  }, [user, isOnboardingCompleted, isPending, router, finished])
+
+  useEffect(() => {
+    if (!cheer) return
+    const timer = setTimeout(() => setCheer(null), 2200)
+    return () => clearTimeout(timer)
+  }, [cheer])
 
   // Each step reports its own validity; close the gate when the step changes.
   // The reset has to happen in the same update as the step change, not in an effect on
@@ -89,6 +145,7 @@ export default function OnboardingPage() {
   const handleValidityChange = useCallback((valid: boolean) => setStepValid(valid), [])
   const goToStep = (step: number) => {
     setStepValid(false)
+    setDirection(step >= currentStep ? 1 : -1)
     setCurrentStep(step)
   }
 
@@ -98,6 +155,8 @@ export default function OnboardingPage() {
     localStorage.setItem('onboardingFormData', JSON.stringify(updated))
 
     if (currentStep < steps.length - 1) {
+      const text = cheerFor(steps[currentStep].id, data)
+      if (text) setCheer({ text, at: Date.now() })
       goToStep(currentStep + 1)
       return
     }
@@ -118,15 +177,45 @@ export default function OnboardingPage() {
         localStorage.removeItem('tempUserData')
         // The auth context still holds the pre-onboarding profile; without this the app keeps
         // treating the user as not onboarded until a full reload.
+        setFinished(true)
         await refreshUser()
       }
 
-      router.push(takeReturnTo('/dashboard'))
+      // The finish screen, not a redirect: show what the answers built.
+      setFinished(true)
+      setIsCompleting(false)
+      setPreviewLoading(true)
+      fetchOnboardingPreview({
+        industrySectors: updated.industrySectors,
+        interests: updated.interests,
+        fieldOfStudy: updated.fieldOfStudy,
+        careerStage: updated.careerStage,
+        country: updated.country,
+      })
+        .then(setPreview)
+        .finally(() => setPreviewLoading(false))
     } catch (error) {
       console.error('Failed to save onboarding data:', error)
       toast.error('Could not save your profile. Please try again.')
+      setFinished(false)
       setIsCompleting(false)
     }
+  }
+
+  if (finished) {
+    return (
+      <FinishScreen
+        firstName={user?.firstName}
+        preview={preview}
+        loading={previewLoading}
+        place={formData.country}
+        going={leaving}
+        onContinue={() => {
+          setLeaving(true)
+          router.push(takeReturnTo('/dashboard'))
+        }}
+      />
+    )
   }
 
   if (isPending || !restored) {
@@ -154,16 +243,20 @@ export default function OnboardingPage() {
   return (
     <div className="-mt-4 flex min-h-screen bg-page lg:grid lg:grid-cols-[minmax(0,1fr)_520px]">
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 lg:max-w-[520px] lg:py-12">
-        {/* Segmented progress — how much is left is legible at a glance, unlike one long bar */}
+        {/* Segmented progress — how much is left is legible at a glance, unlike one long bar.
+            Done segments are solid; the current one fills as soon as its answer is valid, and
+            glows, so the bar moves with every tap rather than once per screen. */}
         <div className="mb-5 flex items-center gap-1.5" role="progressbar" aria-valuenow={currentStep + 1} aria-valuemin={1} aria-valuemax={steps.length}>
           {steps.map((step, index) => (
-            <span
-              key={step.id}
-              className={cn(
-                'h-[5px] flex-1 rounded-full transition-colors duration-300',
-                index <= currentStep ? 'bg-up-orange' : 'bg-up-fill',
-              )}
-            />
+            <span key={step.id} className="relative h-[6px] flex-1 overflow-hidden rounded-full bg-up-fill">
+              <span
+                className={cn(
+                  'absolute inset-y-0 left-0 rounded-full bg-up-orange transition-[width] duration-500 ease-out',
+                  index === currentStep && 'shadow-[0_0_10px_var(--up-orange)]',
+                )}
+                style={{ width: index < currentStep ? '100%' : index === currentStep ? (stepValid ? '100%' : '35%') : '0%' }}
+              />
+            </span>
           ))}
         </div>
 
@@ -178,12 +271,34 @@ export default function OnboardingPage() {
               <RiArrowLeftLine className="h-4 w-4" />
             </button>
           ) : null}
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-up-orange-ink">
-            Step {currentStep + 1} of {steps.length}
-          </p>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-up-orange-ink">
+              Step {currentStep + 1} of {steps.length}
+              <span className="ml-1.5 font-semibold normal-case tracking-normal text-muted-foreground">· {steps[currentStep].label}</span>
+            </p>
+            {/* The reaction to the answer just given pops in here, then gives the line back. */}
+            {cheer ? (
+              <p
+                key={cheer.at}
+                role="status"
+                className="mt-0.5 flex items-center gap-1 text-xs font-bold text-foreground duration-300 animate-in fade-in zoom-in-90 slide-in-from-left-2 motion-reduce:animate-none"
+              >
+                <RiCheckboxCircleFill className="h-3.5 w-3.5 shrink-0 text-up-orange" aria-hidden />
+                <span className="truncate">{cheer.text}</span>
+              </p>
+            ) : (
+              <p className="mt-0.5 text-xs text-muted-foreground duration-300 animate-in fade-in">{progressNote(currentStep, steps.length)}</p>
+            )}
+          </div>
         </div>
 
-        <div className="flex-1">
+        <div
+          key={steps[currentStep].id}
+          className={cn(
+            'flex-1 duration-300 ease-out animate-in fade-in motion-reduce:animate-none',
+            direction === 1 ? 'slide-in-from-right-6' : 'slide-in-from-left-6',
+          )}
+        >
           <CurrentStepComponent
             key={steps[currentStep].id}
             ref={stepComponentRef}
@@ -204,10 +319,10 @@ export default function OnboardingPage() {
             {isCompleting ? (
               <>
                 <RiLoader4Line className="mr-2 h-5 w-5 animate-spin" aria-hidden />
-                Setting up your feed…
+                Building your feed…
               </>
             ) : isLastStep ? (
-              'Finish setup'
+              'Build my feed'
             ) : (
               'Continue'
             )}

@@ -26,6 +26,7 @@ import { useInterruption } from "@/lib/interruptions"
 import { useOptionalGifts } from "@/contexts/gift-context"
 import { useOptionalPromotionAnnouncement } from "@/contexts/promotion-announcement-context"
 import { ApiClient } from "@/lib/api-client"
+import { queueListingImpression } from "@/lib/listing-impressions"
 
 /** Detail route for a listing, by kind. */
 const DETAIL_PATH = {
@@ -92,6 +93,13 @@ export default function PromotionAnnouncementPopup() {
     if (countedFor.current === promotionId) return
     countedFor.current = promotionId
     void ApiClient.recordAnnouncementEvent(promotionId, "popup_impression")
+    // The popup puts the listing on screen, so it is a sighting of the listing too:
+    // count it toward the listing's public "seen", deduped per viewer per day like
+    // every other surface. Resources have no seen count.
+    const { contentId, contentType } = announced.campaign
+    if (contentId && (contentType === "opportunity" || contentType === "job" || contentType === "event")) {
+      queueListingImpression({ type: contentType, id: String(contentId) })
+    }
   }, [showing, announced])
 
   // Escape closes, matching the X.

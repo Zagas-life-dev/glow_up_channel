@@ -55,6 +55,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
     return (
       <div className="min-h-screen bg-page text-foreground overflow-x-clip w-full max-w-full pt-4 pt-safe">
         {children}
+        {/* The signed-out landing page (`/`) hides the nav but shows story rings. */}
+        {pathname === '/' ? <StoryViewerHost /> : null}
       </div>
     )
   }

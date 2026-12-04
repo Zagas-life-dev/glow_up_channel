@@ -105,3 +105,30 @@ export function isValidNationalNumber(input: string): boolean {
   const digits = normalizeNationalNumber(input)
   return digits.length >= 6 && digits.length <= 14
 }
+
+/**
+ * A number as people read it: dial code, then the national digits grouped the way the
+ * country's example groups them ("+234 801 234 5678"). Falls back to threes when the digit
+ * count does not fit the example. Display only — the stored value stays E.164.
+ */
+export function formatPhoneForDisplay(dial: string, national: string, example?: string): string {
+  const digits = normalizeNationalNumber(national)
+  const groups = (example ?? "").replace(/^0/, "").split(" ").filter(Boolean).map((g) => g.length)
+  const sizes = groups.reduce((a, b) => a + b, 0) === digits.length ? groups : []
+  const parts: string[] = []
+  let at = 0
+  if (sizes.length) {
+    for (const size of sizes) {
+      parts.push(digits.slice(at, at + size))
+      at += size
+    }
+  } else {
+    while (at < digits.length) {
+      const left = digits.length - at
+      const size = left === 4 ? 4 : 3
+      parts.push(digits.slice(at, at + size))
+      at += size
+    }
+  }
+  return [dial, ...parts.filter(Boolean)].join(" ")
+}

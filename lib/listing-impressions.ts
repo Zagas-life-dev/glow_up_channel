@@ -2,7 +2,7 @@
 
 /**
  * Listing impressions ("seen"): a listing card counts as seen once at least half of
- * it has been on screen for 2 seconds without a break. Listings only. Playlists
+ * it has been on screen for 1 second without a break. Listings only. Playlists
  * have their own impressions in `lib/playlist-engagement.ts`.
  *
  * One shared IntersectionObserver watches every card, and seen cards are sent in
@@ -11,7 +11,7 @@
  * again, or a page reload, costs nothing extra. The set here only avoids
  * re-sending inside one page load.
  *
- * The 2 seconds stop while the tab is hidden: a card left on screen in a
+ * The 1-second clock stops while the tab is hidden: a card left on screen in a
  * background tab has not been looked at.
  */
 
@@ -23,7 +23,7 @@ import type { FeedContentKind } from "@/lib/feed-content-type"
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080"
 
 /** How long a card must stay on screen to count. */
-export const SEEN_DWELL_MS = 2000
+export const SEEN_DWELL_MS = 1000
 /** How much of the card must be on screen. */
 export const SEEN_THRESHOLD = 0.5
 

@@ -1,31 +1,27 @@
 'use client'
 
 /**
- * Where the user is — the single most load-bearing answer in onboarding, since location is the
- * second-heaviest signal in the ranking layer.
+ * Where the user is: the country, and nothing finer.
  *
- * The country picker offers only `SUPPORTED_COUNTRIES`, not every country on earth. Someone
- * outside our coverage picking their real country used to produce a profile we have nothing to
- * rank for; restricting the list makes the platform's actual reach honest at the point of asking.
+ * Onboarding used to ask for the state and the city too. Typed, they made messy data ("lagos",
+ * "Lagos State", "Lagso"); picked, they were still extra questions for a small ranking gain.
+ * The owner's call (Dec 2026): ask the country only. It is what the country filter and most of
+ * the location ranking read; finer place still comes from the device (IP / GPS, see
+ * `hooks/use-user-location.ts`) without asking anyone.
+ *
+ * Saved as `{ country, countryCode }`. `province` and `city` are cleared, so a value cached by
+ * an older version of this step is not sent; the backend no longer requires them.
  */
 
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
+import { RiMapPin2Fill } from 'react-icons/ri'
 
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { SUPPORTED_GROUPS, type SupportedRegion } from '@/lib/geo/supported'
+import { SUPPORTED_GROUPS, isSupportedCountry, type SupportedRegion } from '@/lib/geo/supported'
 import { lookupCountry } from '@/lib/geo/countries'
 import { flagEmoji } from '@/lib/geo/dial-codes'
-import { citiesOf, hasRegions, regionLabel, regionsOf } from '@/lib/geo/places'
-import { StepField, StepHeader, StepPayoff, stepInputClass } from './step-shell'
+import { autoCountryName } from '@/lib/geo/viewing-country'
+import { PlacePicker, type PickerOption } from './place-picker'
+import { StepField, StepHeader, StepPayoff } from './step-shell'
 
 const REGION_LABELS: Record<SupportedRegion, string> = {
   'west-africa': 'West Africa',
@@ -34,24 +30,34 @@ const REGION_LABELS: Record<SupportedRegion, string> = {
   'central-africa': 'Central Africa',
 }
 
+const COUNTRY_OPTIONS: PickerOption[] = SUPPORTED_GROUPS.flatMap((group) =>
+  group.countries.map((country) => ({
+    value: country.code,
+    label: country.name,
+    leading: flagEmoji(country.code),
+    group: REGION_LABELS[group.region],
+  })),
+)
+
 interface LocationStepProps {
-  onSubmit: (data: { country: string; countryCode: string; province: string; city?: string }) => void
+  onSubmit: (data: { country: string; countryCode: string; province?: string; city?: string }) => void
   initialData?: any
   onValidityChange?: (valid: boolean) => void
 }
 
 const LocationStep = forwardRef<any, LocationStepProps>(({ onSubmit, initialData, onValidityChange }, ref) => {
   // Old cached answers arrived as free text ("nigeria", "NGA"), so normalise to a code first.
-  const initialCode =
-    initialData?.countryCode || lookupCountry(initialData?.country)?.code || ''
-
-  const [countryCode, setCountryCode] = useState<string>(initialCode)
-  const [province, setProvince] = useState<string>(initialData?.province || '')
-  const [city, setCity] = useState<string>(initialData?.city || '')
-  const [touched, setTouched] = useState(false)
+  const savedCode = initialData?.countryCode || lookupCountry(initialData?.country)?.code || ''
+  // Nothing saved: start on the country we can already see (IP, then timezone), if we cover it.
+  const [detected] = useState(() => {
+    if (savedCode) return ''
+    const guess = lookupCountry(autoCountryName() ?? '')
+    return guess && isSupportedCountry(guess.code) ? guess.code : ''
+  })
+  const [countryCode, setCountryCode] = useState<string>(savedCode || detected)
 
   const country = countryCode ? lookupCountry(countryCode) : null
-  const isValid = Boolean(countryCode) && province.trim().length >= 2
+  const isValid = Boolean(country)
 
   useEffect(() => {
     onValidityChange?.(isValid)
@@ -59,105 +65,35 @@ const LocationStep = forwardRef<any, LocationStepProps>(({ onSubmit, initialData
 
   useImperativeHandle(ref, () => ({
     submit: () => {
-      setTouched(true)
-      if (!isValid || !country) return
-      onSubmit({
-        country: country.name,
-        countryCode: country.code,
-        province: province.trim(),
-        city: city.trim() || undefined,
-      })
+      if (!country) return
+      onSubmit({ country: country.name, countryCode: country.code, province: undefined, city: undefined })
     },
   }))
 
   return (
     <div>
-      <StepHeader
-        title="Where are you based?"
-        description="Geo-locked opportunities are the biggest chunk of what we index."
-      />
+      <StepHeader title="Where are you based?" description="One tap. Opportunities in your country jump to the top of your feed." />
 
       <div className="space-y-5">
-        <StepField label="Country" error={touched && !countryCode ? 'Pick your country to continue' : undefined}>
-          <Select value={countryCode} onValueChange={(value) => { setCountryCode(value); setProvince(''); setCity(''); setTouched(false) }}>
-            <SelectTrigger className={stepInputClass}>
-              <SelectValue placeholder="Select your country" />
-            </SelectTrigger>
-            <SelectContent className="max-h-[18rem]">
-              {SUPPORTED_GROUPS.map((group) => (
-                <SelectGroup key={group.region}>
-                  <SelectLabel className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    {REGION_LABELS[group.region]}
-                  </SelectLabel>
-                  {group.countries.map((entry) => (
-                    <SelectItem key={entry.code} value={entry.code}>
-                      <span className="mr-2" aria-hidden>{flagEmoji(entry.code)}</span>
-                      {entry.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              ))}
-            </SelectContent>
-          </Select>
-        </StepField>
-
-        {/* In the focus countries the state and city are picked from the
-            places table, so "Ikeja", "ikeja " and "Lagos" stop being three
-            places; elsewhere they stay free text. */}
-        <StepField
-          label={regionLabel(countryCode)}
-          htmlFor="province"
-          error={touched && province.trim().length < 2 ? 'Tell us which state or province' : undefined}
-        >
-          {hasRegions(countryCode) ? (
-            <Select value={province || undefined} onValueChange={(value) => { setProvince(value); setCity(''); setTouched(false) }}>
-              <SelectTrigger id="province" className={stepInputClass}>
-                <SelectValue placeholder={`Select your ${regionLabel(countryCode).toLowerCase()}`} />
-              </SelectTrigger>
-              <SelectContent className="max-h-[18rem]">
-                {regionsOf(countryCode).map((name) => (
-                  <SelectItem key={name} value={name}>{name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <Input
-              id="province"
-              value={province}
-              onChange={(e) => { setProvince(e.target.value); setTouched(false) }}
-              placeholder="Lagos"
-              className={stepInputClass}
-            />
-          )}
-        </StepField>
-
-        <StepField label="City" htmlFor="city" optional>
-          {hasRegions(countryCode) && citiesOf(countryCode, province).length > 0 ? (
-            <Select value={city || undefined} onValueChange={setCity}>
-              <SelectTrigger id="city" className={stepInputClass}>
-                <SelectValue placeholder="Select your city" />
-              </SelectTrigger>
-              <SelectContent className="max-h-[18rem]">
-                {citiesOf(countryCode, province).map((name) => (
-                  <SelectItem key={name} value={name}>{name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <Input
-              id="city"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              placeholder="Yaba, Surulere…"
-              className={stepInputClass}
-            />
-          )}
+        <StepField label="Country" htmlFor="country">
+          <PlacePicker
+            id="country"
+            label="Your country"
+            placeholder="Pick your country"
+            searchPlaceholder="Search countries"
+            value={countryCode}
+            options={COUNTRY_OPTIONS}
+            onChange={setCountryCode}
+          />
+          {detected && countryCode === detected ? (
+            <p className="text-xs text-muted-foreground">We guessed this from your connection. Tap to change it.</p>
+          ) : null}
         </StepField>
 
         {country ? (
-          <StepPayoff>
-            <strong className="font-semibold">{country.name}</strong> listings unlock the moment you
-            answer this, and everything else gets ranked against where you are.
+          <StepPayoff key={country.code} icon={<RiMapPin2Fill className="h-5 w-5 text-up-orange" aria-hidden />}>
+            <strong className="font-semibold">{country.name}</strong> unlocked. Listings here, and the ones open to
+            everyone, will lead your feed.
           </StepPayoff>
         ) : null}
       </div>

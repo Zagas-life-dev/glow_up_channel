@@ -1,6 +1,7 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 import { getOrCreateAnonId, clearAnonId } from '@/lib/anon-id';
+import { createEngagementStatusBatcher, type EngagementStatus, type EngagementType } from './engagement-status-batch';
 import { takeSignupPlaylist } from '@/lib/playlist-attribution';
 import { viewerGeoHeaders } from '@/lib/geo/viewer-geo';
 
@@ -115,6 +116,13 @@ interface AuthTokens {
 interface LoginResponse {
   user: User;
   tokens: AuthTokens;
+}
+
+export interface PasswordlessResponse {
+  user: User;
+  tokens: AuthTokens;
+  isNewUser: boolean;
+  linkedGoogle: boolean;
 }
 
 interface RegisterResponse {
@@ -503,6 +511,58 @@ export class ApiClient {
     const data = await this.handleResponse<LoginResponse>(response);
     this.setTokens(data.tokens);
     return data;
+  }
+
+  /**
+   * Passwordless sign in. Both routes sign in an existing account or create a
+   * new one, and the backend marks the account verified either way. New
+   * accounts carry the same attribution a password signup did.
+   */
+  private static async passwordlessRequest(path: string, payload: Record<string, unknown>): Promise<PasswordlessResponse> {
+    this.assertWritableOffline('POST');
+    const body: Record<string, unknown> = { ...payload };
+    if (typeof window !== 'undefined') {
+      body.anonId = getOrCreateAnonId();
+      const sourcePlaylist = takeSignupPlaylist();
+      if (sourcePlaylist) body.signupSourcePlaylistId = sourcePlaylist;
+    }
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      credentials: 'include',
+    });
+    const data = await this.handleResponse<PasswordlessResponse>(response);
+    this.setTokens(data.tokens);
+    if (typeof window !== 'undefined') clearAnonId();
+    return data;
+  }
+
+  static async signInWithGoogle(credential: string): Promise<PasswordlessResponse> {
+    return this.passwordlessRequest('/api/auth/google', { credential });
+  }
+
+  static async requestSignInCode(email: string): Promise<void> {
+    this.assertWritableOffline('POST');
+    const response = await fetch(`${API_BASE_URL}/api/auth/code/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    await this.handleResponse(response);
+  }
+
+  static async verifySignInCode(email: string, code: string): Promise<PasswordlessResponse> {
+    return this.passwordlessRequest('/api/auth/code/verify', { email, code });
+  }
+
+  /** Verify the signed-in account's email by picking the matching Google account. */
+  static async verifyEmailWithGoogle(credential: string): Promise<void> {
+    const response = await this.makeAuthenticatedRequest(`${API_BASE_URL}/api/auth/verify-email/google`, {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
+    });
+    return this.handleResponse(response);
   }
 
   static async registerOpportunitySeeker(email: string, password: string, firstName?: string, lastName?: string, dateOfBirth?: string): Promise<RegisterResponse> {
@@ -985,7 +1045,26 @@ export class ApiClient {
   }
 
   // Engagement Methods
-  static async getEngagementStatus(type: 'opportunities' | 'events' | 'jobs' | 'resources', id: string): Promise<{
+  // Feed cards each ask for their status on mount; these calls are grouped into one
+  // POST /api/engagement/status/batch (see lib/engagement-status-batch.ts).
+  private static engagementBatcher = createEngagementStatusBatcher(
+    async (items) => {
+      const response = await ApiClient.makeAuthenticatedRequest(`${API_BASE_URL}/api/engagement/status/batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+      });
+      if (response.status === 404) return null;
+      return ApiClient.handleResponse<Record<string, EngagementStatus>>(response);
+    },
+    (type, id) => ApiClient.getEngagementStatusSingle(type, id),
+  );
+
+  static getEngagementStatus(type: EngagementType, id: string): Promise<EngagementStatus> {
+    return ApiClient.engagementBatcher(type, id);
+  }
+
+  static async getEngagementStatusSingle(type: 'opportunities' | 'events' | 'jobs' | 'resources', id: string): Promise<{
     isSaved: boolean;
     isLiked: boolean;
     hasApplied?: boolean;

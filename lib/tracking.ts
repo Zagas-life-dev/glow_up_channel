@@ -23,6 +23,8 @@
  *               and paging alone would qualify every idle session.
  */
 
+import { getOrCreateAnonId } from "@/lib/anon-id";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 
 /**
@@ -171,11 +173,16 @@ export function trackVisit(): void {
         const timeoutId = setTimeout(() => controller.abort(), 2000); // 2 second timeout
 
         try {
+          // The device cookie + anon id give the visit the same viewer key the listing
+          // views use, so Reach compares people with people, not with browser tabs.
+          const anonId = getOrCreateAnonId();
           const response = await fetch(`${API_BASE_URL}/api/user-activity/track-visit`, {
             method: 'POST',
+            credentials: 'include',
             headers: {
               'Content-Type': 'application/json',
               ...(token && { Authorization: `Bearer ${token}` }),
+              ...(anonId && { 'X-Anon-Id': anonId }),
               'X-Session-Id': sessionId
             },
             body: JSON.stringify({

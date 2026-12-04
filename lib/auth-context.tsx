@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import ApiClient, { User, UserProfile } from './api-client';
+import ApiClient, { PasswordlessResponse, User, UserProfile } from './api-client';
 import { NormalizedUser, normalizeUser } from './user';
 
 interface AuthContextType {
@@ -18,6 +18,9 @@ interface AuthContextType {
   refreshUser: () => Promise<void>;
   updateProfile: (data: Partial<UserProfile>) => Promise<void>;
   updateUser: (data: Partial<User>) => Promise<void>;
+  /** Google or one-time email code. Resolves with whether a new account was made. */
+  signInWithGoogle: (credential: string) => Promise<{ isNewUser: boolean }>;
+  signInWithCode: (email: string, code: string) => Promise<{ isNewUser: boolean }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -167,6 +170,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Shared tail of both passwordless routes: tokens are already stored by
+  // ApiClient, so load the user and profile the same way login does.
+  const finishPasswordless = async (request: () => Promise<PasswordlessResponse>) => {
+    try {
+      setIsLoading(true);
+      const response = await request();
+      setUser(response.user);
+      try {
+        const userData = await ApiClient.getCurrentUser();
+        setProfile(userData.profile);
+        setNormalizedUser(normalizeUser(response.user, userData.profile));
+      } catch (profileError) {
+        console.warn('Could not fetch user profile:', profileError);
+        setProfile(null);
+        setNormalizedUser(normalizeUser(response.user, null));
+      }
+      return { isNewUser: response.isNewUser };
+    } catch (error) {
+      clearUserState();
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const signInWithGoogle = (credential: string) =>
+    finishPasswordless(() => ApiClient.signInWithGoogle(credential));
+
+  const signInWithCode = (email: string, code: string) =>
+    finishPasswordless(() => ApiClient.verifySignInCode(email, code));
+
   const registerOpportunitySeeker = async (email: string, password: string, firstName?: string, lastName?: string, dateOfBirth?: string) => {
     try {
       setIsLoading(true);
@@ -278,6 +312,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshUser,
     updateProfile,
     updateUser,
+    signInWithGoogle,
+    signInWithCode,
   };
 
   return (

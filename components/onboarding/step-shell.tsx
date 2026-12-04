@@ -69,15 +69,25 @@ export function StepField({
  */
 export function StepPayoff({
   value,
+  icon,
   children,
 }: {
   value?: string
+  /** Shown in place of a number. */
+  icon?: React.ReactNode
   children: React.ReactNode
 }) {
+  // Keyed on its value so each new answer re-plays the pop: the reaction is the reward.
   return (
-    <div className="flex items-center gap-3.5 rounded-up-lg bg-up-lime-tint px-4 py-3.5">
+    <div
+      key={value}
+      aria-live="polite"
+      className="flex items-center gap-3.5 rounded-up-lg bg-up-lime-tint px-4 py-3.5 duration-300 animate-in fade-in zoom-in-95 slide-in-from-bottom-1 motion-reduce:animate-none"
+    >
       {value ? (
         <span className="shrink-0 font-display text-[22px] font-bold tabular-nums text-foreground">{value}</span>
+      ) : icon ? (
+        <span className="shrink-0">{icon}</span>
       ) : null}
       <p className="min-w-0 text-[13px] leading-snug text-foreground">{children}</p>
     </div>
@@ -111,7 +121,7 @@ export function OptionGrid({
             aria-pressed={active}
             className={cn(
               // Selected fills navy with an orange check, so it reads without relying on colour alone.
-              'flex min-h-14 items-center gap-3 rounded-up-lg border-[1.5px] px-4 py-3 text-left transition-colors',
+              'flex min-h-14 items-center gap-3 rounded-up-lg border-[1.5px] px-4 py-3 text-left transition-all duration-200 active:scale-[0.98]',
               active
                 ? 'border-up-navy bg-up-navy text-up-on-navy dark:border-up-orange dark:bg-[#141D4A]'
                 : 'border-border bg-card text-foreground hover:border-up-border-hover',
@@ -128,8 +138,8 @@ export function OptionGrid({
             <span
               aria-hidden
               className={cn(
-                'flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors',
-                active ? 'bg-up-orange text-up-navy' : 'shadow-[inset_0_0_0_1.5px_var(--up-border-hover)] text-transparent',
+                'flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-all duration-200',
+                active ? 'scale-110 bg-up-orange text-up-navy' : 'shadow-[inset_0_0_0_1.5px_var(--up-border-hover)] text-transparent',
               )}
             >
               <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5">

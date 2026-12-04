@@ -2,7 +2,7 @@
 
 /**
  * Platform-wide listing viewership and engagement for the admin Listing
- * analytics page. "Seen" is a card on screen 2s+; "Clicks" is the listing page
+ * analytics page. "Seen" is a card on screen 1s+; "Clicks" is the listing page
  * opened (stored as views). Both are one per person per listing per day. The page has headline numbers with change vs the previous window, a daily
  * chart, breakdowns by type and by where the view came from, and the most-viewed
  * listings. Every figure covers every listing (no table cap).

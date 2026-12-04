@@ -1,232 +1,612 @@
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { SUPPORT_EMAIL, mailtoHref } from "@/lib/contact"
 
 export const metadata = {
   title: { absolute: "Privacy Policy | UP" },
-  description: "How UP collects, uses, shares, and protects your information.",
+  description:
+    "How UP collects, uses, shares and protects your personal data, and the rights you have over it.",
 }
+
+const LAST_UPDATED = "December 4, 2026"
+const EFFECTIVE = "December 4, 2026"
+
+/* ------------------------------------------------------------------------- */
+/* Small building blocks so every section reads the same                      */
+/* ------------------------------------------------------------------------- */
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section id={id} className="space-y-3 scroll-mt-24">
+      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Term({ children }: { children: ReactNode }) {
+  return <span className="font-medium text-foreground">{children}</span>
+}
+
+function Email() {
+  return (
+    <a href={mailtoHref(SUPPORT_EMAIL)} className="text-primary hover:underline">
+      {SUPPORT_EMAIL}
+    </a>
+  )
+}
+
+const SECTIONS: { id: string; title: string }[] = [
+  { id: "who-we-are", title: "1. Who we are" },
+  { id: "what-we-collect", title: "2. Information we collect" },
+  { id: "how-we-use", title: "3. How we use it, and our legal bases" },
+  { id: "location", title: "4. Location" },
+  { id: "personalisation", title: "5. Personalisation, ranking and AI" },
+  { id: "messages", title: "6. Emails and push notifications" },
+  { id: "sharing", title: "7. Who we share it with" },
+  { id: "cookies", title: "8. Cookies and local storage" },
+  { id: "transfers", title: "9. International transfers" },
+  { id: "retention", title: "10. How long we keep it" },
+  { id: "security", title: "11. Security and breaches" },
+  { id: "rights", title: "12. Your rights" },
+  { id: "children", title: "13. Children and young people" },
+  { id: "third-parties", title: "14. Listings and third-party sites" },
+  { id: "creators", title: "15. Creators, publishers and payouts" },
+  { id: "changes", title: "16. Changes to this policy" },
+  { id: "contact", title: "17. Contact and complaints" },
+]
+
+const RETENTION: { what: string; how: string }[] = [
+  {
+    what: "Account and profile",
+    how: "While your account is open. Deleted within 30 days of you closing it, except anything we must keep by law.",
+  },
+  {
+    what: "Saves, playlists and tracker entries",
+    how: "While your account is open. Items whose listing has expired are hidden and archived, then deleted with your account.",
+  },
+  {
+    what: "Activity data (views, clicks, searches)",
+    how: "While your account is open. When you close it, deleted or kept only as aggregated totals that cannot identify you.",
+  },
+  {
+    what: "Location readings",
+    how: "Your latest country, state and city stay on your account until you change them or close the account. Precise coordinates are not kept longer than needed to work out that place.",
+  },
+  {
+    what: "Push subscriptions and message logs",
+    how: "Until you unsubscribe or the subscription stops working, and message logs for up to 12 months.",
+  },
+  {
+    what: "Sign-in codes and password reset codes",
+    how: "Minutes. They expire after a short time and are then deleted.",
+  },
+  {
+    what: "Payout, payment and tax records",
+    how: "Up to 6 years after the transaction, because tax and accounting law requires it.",
+  },
+  {
+    what: "Support messages and legal records",
+    how: "As long as needed to answer you, and longer only where we must keep them to deal with a dispute or a legal claim.",
+  },
+]
 
 export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen w-full max-w-4xl mx-auto px-4 py-10 lg:py-16">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">
-          Privacy Policy
-        </h1>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">Privacy Policy</h1>
         <p className="text-sm text-muted-foreground">
-          Last updated: February 18, 2026
+          Last updated: {LAST_UPDATED} · Effective: {EFFECTIVE}
         </p>
       </div>
 
-      <div className="space-y-6 text-sm leading-relaxed text-muted-foreground">
+      <div className="space-y-8 text-sm leading-relaxed text-muted-foreground">
+        {/* ---------------------------------------------------------------- */}
+        {/* Plain-language summary                                            */}
+        {/* ---------------------------------------------------------------- */}
+        <div className="rounded-xl border border-border bg-muted/40 p-5 space-y-3">
+          <h2 className="text-base font-semibold text-foreground">The short version</h2>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              We collect what we need to show you jobs, opportunities and events that fit you:
+              your account details, the profile you fill in, your approximate location and how
+              you use UP.
+            </li>
+            <li>
+              <Term>We do not sell your personal data</Term>, and we do not share it for
+              cross-site advertising.
+            </li>
+            <li>
+              We use trusted service providers (hosting, email, file storage, sign-in) who may
+              only use your data to run UP for us.
+            </li>
+            <li>
+              Precise location is optional. We only ask for it with your permission, and you can
+              set your country by hand instead.
+            </li>
+            <li>
+              You can see, correct, download or delete your data at any time. Delete your account
+              from Settings, or email <Email />.
+            </li>
+          </ul>
+          <p className="text-xs">
+            This summary is here to help. The full policy below is what applies.
+          </p>
+        </div>
+
         <p>
-          This Privacy Policy describes how UP (&quot;we&quot;, &quot;us&quot;, or
-          &quot;our&quot;) collects, uses, shares, and protects your information when you
-          use our website, apps, and related services (collectively, the &quot;Service&quot;).
-          By using the Service, you agree to the practices described in this Privacy Policy.
+          This Privacy Policy explains how UP (&quot;UP&quot;, &quot;we&quot;, &quot;us&quot;
+          or &quot;our&quot;) collects, uses, shares and protects personal data when you use our
+          website, web app, emails, notifications and related services (together, the
+          &quot;Service&quot;). It applies to visitors, registered members, creators and
+          organisations who publish on UP. It should be read together with our{" "}
+          <Link href="/terms-of-service" className="text-primary hover:underline">
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link href="/cookie-policy" className="text-primary hover:underline">
+            Cookie Policy
+          </Link>
+          .
         </p>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold text-foreground">
-            1. Information We Collect
-          </h2>
-          <p>We may collect the following categories of information:</p>
-          <ul className="list-disc list-inside space-y-1">
-            <li>
-              <span className="font-medium text-foreground">Account Information:</span>{" "}
-              name, email address, username, password, and profile details.
-            </li>
-            <li>
-              <span className="font-medium text-foreground">Contact Information:</span>{" "}
-              email address, phone number, and other contact details you provide.
-            </li>
-            <li>
-              <span className="font-medium text-foreground">Usage Data:</span> pages
-              viewed, features used, clicks, referring / exit pages, and other analytics
-              information about how you interact with the Service.
-            </li>
-            <li>
-              <span className="font-medium text-foreground">Device and Technical Data:</span>{" "}
-              IP address, browser type, device identifiers, operating system, and similar
-              technical information.
-            </li>
-            <li>
-              <span className="font-medium text-foreground">Content You Provide:</span>{" "}
-              posts, messages, uploads, feedback, and other content you submit.
-            </li>
-            <li>
-              <span className="font-medium text-foreground">
-                Cookies and Similar Technologies:
-              </span>{" "}
-              information collected through cookies, web beacons, and similar tools to
-              recognize your device, remember your preferences, and analyze traffic. This
-              includes third-party advertising technologies (such as Adsterra) that may use
-              cookies or similar identifiers to serve ads based on your visits to this and
-              other sites on the Internet.
-            </li>
-          </ul>
-        </section>
+        {/* Table of contents */}
+        <nav aria-label="Contents" className="rounded-xl border border-border p-5">
+          <p className="font-medium text-foreground mb-2">Contents</p>
+          <ol className="grid gap-1 sm:grid-cols-2">
+            {SECTIONS.map((s) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} className="text-primary hover:underline">
+                  {s.title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold text-foreground">
-            2. How We Use Your Information
-          </h2>
-          <p>We may use your information to:</p>
-          <ul className="list-disc list-inside space-y-1">
-            <li>Provide, operate, and maintain the Service.</li>
-            <li>Personalize and improve your experience.</li>
-            <li>Communicate with you about your account and the Service.</li>
-            <li>Send you marketing and promotional messages (where permitted by law).</li>
-            <li>Monitor and analyze trends, usage, and activities.</li>
-            <li>Detect, prevent, and address fraud, abuse, or security issues.</li>
-            <li>Comply with legal obligations and enforce our terms and policies.</li>
-          </ul>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold text-foreground">
-            3. Sale and Sharing of Your Information
-          </h2>
+        {/* ---------------------------------------------------------------- */}
+        <Section id="who-we-are" title="1. Who we are">
           <p>
-            Subject to applicable laws, we may sell, rent, or otherwise share certain
-            personal information with third parties, including:
+            UP is operated by <Term>Outsidee Solutions Ltd.</Term>, a company registered in
+            Nigeria. Outsidee Solutions Ltd. is the data controller for the personal data
+            described in this policy, which means we decide why and how it is processed.
           </p>
-          <ul className="list-disc list-inside space-y-1">
-            <li>Advertising partners and networks (including Adsterra).</li>
-            <li>Analytics and market research providers.</li>
-            <li>Business partners and affiliates.</li>
+          <p>
+            We process personal data in line with the Nigeria Data Protection Act 2023 and the
+            regulations and guidance of the Nigeria Data Protection Commission (NDPC). Where you
+            use UP from the European Economic Area or the United Kingdom, the EU and UK General
+            Data Protection Regulation (GDPR) also apply, and where you live in a US state with a
+            consumer privacy law (such as California), that law applies to you as well.
+          </p>
+          <p>
+            For any privacy question or request, including for our Data Protection Officer,
+            contact <Email />.
+          </p>
+        </Section>
+
+        {/* ---------------------------------------------------------------- */}
+        <Section id="what-we-collect" title="2. Information we collect">
+          <p className="font-medium text-foreground">Information you give us</p>
+          <ul className="list-disc pl-5 space-y-1.5">
             <li>
-              Potential or actual buyers, investors, or other parties in connection with a
-              merger, acquisition, financing, or sale of assets.
+              <Term>Account details:</Term> name, email address, and, if you set one, a password
+              (stored only as a secure one-way hash). If you sign in with Google, we receive your
+              name, email address, profile picture and a Google account identifier. We never see
+              your Google password.
+            </li>
+            <li>
+              <Term>Profile details:</Term> date of birth, phone number, country, state and city,
+              career stage, education level, field of study, institution, industries and
+              interests, skills, aspirations, bio, headline, profile photo, website and social
+              links, and how you heard about UP. Most of these are optional; filling them in makes
+              your feed more relevant.
+            </li>
+            <li>
+              <Term>Things you save or create:</Term> saved listings, playlists, likes,
+              application tracker entries and notes, event registrations, gifts and similar
+              activity.
+            </li>
+            <li>
+              <Term>Content you publish:</Term> listings, playlists, images, documents and other
+              material you upload, and the details you give when you post a listing or place a
+              Work with us order.
+            </li>
+            <li>
+              <Term>Creator and payout details:</Term> if you join a creator or earnings
+              programme, the bank name, account name and account number we need to pay you.
+            </li>
+            <li>
+              <Term>Messages to us:</Term> support requests, feedback and survey answers.
             </li>
           </ul>
-          <p>
-            These third parties may use your information for their own marketing, analytics,
-            or other purposes allowed by law. Where required, we will provide you with
-            notice and a way to opt out of the sale of your personal information.
-          </p>
-        </section>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold text-foreground">
-            4. Your Choices and Rights
-          </h2>
-          <p>
-            Depending on where you live, you may have the right to access, correct, delete,
-            or restrict certain uses of your personal information, and to object to certain
-            processing activities. You may also have the right to:
-          </p>
-          <ul className="list-disc list-inside space-y-1">
-            <li>Request a copy of the personal information we hold about you.</li>
-            <li>Request that we correct inaccurate or incomplete information.</li>
-            <li>Request deletion of certain personal information.</li>
+          <p className="font-medium text-foreground pt-2">Information we collect automatically</p>
+          <ul className="list-disc pl-5 space-y-1.5">
             <li>
-              Opt out of marketing communications by using the unsubscribe link in our
-              emails or updating your preferences.
+              <Term>Usage data:</Term> listings you see (for at least two seconds) and click,
+              searches, pages viewed, Stories viewed, features used, and the time and date of that
+              activity.
             </li>
             <li>
-              Opt out of the sale of your personal information where this right is provided
-              by law.
+              <Term>Device and technical data:</Term> IP address, browser and device type,
+              operating system, language, time zone, and log data such as errors and request
+              times.
+            </li>
+            <li>
+              <Term>Approximate location:</Term> your country and city, worked out from your IP
+              address by our hosting network. See section 4.
+            </li>
+            <li>
+              <Term>Notification data:</Term> if you allow push notifications, a push
+              subscription token from your browser, and whether messages were delivered and
+              opened.
+            </li>
+          </ul>
+
+          <p className="font-medium text-foreground pt-2">Information from others</p>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>Google, when you choose to sign in with Google.</li>
+            <li>
+              Organisations and other members, when they mention you in content they submit (for
+              example, as a contact person on a listing).
+            </li>
+            <li>Public sources, for the listings themselves (which are about organisations and opportunities, not about you).</li>
+          </ul>
+          <p>
+            We do not ask for sensitive data such as health, religion, ethnicity, political views
+            or biometric data. Please do not include it in your profile or uploads.
+          </p>
+        </Section>
+
+        {/* ---------------------------------------------------------------- */}
+        <Section id="how-we-use" title="3. How we use it, and our legal bases">
+          <p>We only use personal data where the law gives us a basis to do so:</p>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              <Term>To provide the Service (contract):</Term> create and secure your account,
+              sign you in, show your feed, save your lists, run the tracker, publish your
+              content, process orders and pay creators.
+            </li>
+            <li>
+              <Term>To personalise and improve UP (legitimate interests):</Term> rank listings by
+              relevance and location, measure which features work, fix bugs, and produce
+              aggregated statistics for us and for organisations that publish on UP. Those
+              statistics never name you.
+            </li>
+            <li>
+              <Term>To keep UP safe (legitimate interests and legal obligation):</Term> prevent
+              spam, fraud and abuse, enforce our Terms, and protect our users and systems.
+            </li>
+            <li>
+              <Term>With your consent:</Term> precise location, push notifications, and marketing
+              emails where the law requires consent. You can withdraw consent at any time; that
+              does not affect anything we did before.
+            </li>
+            <li>
+              <Term>To meet legal obligations:</Term> keep tax and accounting records, respond to
+              lawful requests, and handle your privacy requests.
             </li>
           </ul>
           <p>
-            To exercise any of these rights, you can contact us using the details provided
-            below. We may need to verify your identity before processing your request.
+            Where we rely on legitimate interests, we have weighed them against your rights. You
+            can object at any time (see section 12).
           </p>
-        </section>
+        </Section>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold text-foreground">
-            5. Data Retention
-          </h2>
-          <p>
-            We keep your personal information for as long as necessary to provide the
-            Service, comply with our legal obligations, resolve disputes, and enforce our
-            agreements. When we no longer need your information, we will delete or
-            anonymize it, or, if that is not possible, we will securely store it and isolate
-            it from further use.
-          </p>
-        </section>
+        {/* ---------------------------------------------------------------- */}
+        <Section id="location" title="4. Location">
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              <Term>Approximate location:</Term> our hosting network reads the country and city
+              linked to your IP address so we can show listings for where you are. This reading
+              does not require permission and is not precise.
+            </li>
+            <li>
+              <Term>Precise location:</Term> we only ask your browser for it after explaining why,
+              and only if you choose &quot;Allow location&quot;. We use it to work out your
+              state and city, and save that place to your account when you are signed in.
+            </li>
+            <li>
+              <Term>Your choice wins:</Term> you can pick a country yourself in Settings, choose
+              &quot;Anywhere&quot;, or turn off location in your browser at any time.
+            </li>
+            <li>
+              Location readings also feed anonymous, aggregated statistics such as how many
+              visitors come from a given state.
+            </li>
+          </ul>
+        </Section>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold text-foreground">
-            6. Data Security
-          </h2>
+        {/* ---------------------------------------------------------------- */}
+        <Section id="personalisation" title="5. Personalisation, ranking and AI">
           <p>
-            We use reasonable technical and organizational measures to help protect your
-            personal information. However, no method of transmission over the Internet or
-            method of electronic storage is completely secure, and we cannot guarantee
-            absolute security.
+            UP automatically orders the listings you see using your profile, location, language
+            and activity. This decides what appears first; it does not decide anything that has
+            a legal or similarly significant effect on you, such as whether you get a job. We do
+            not make those decisions, and the organisations behind each listing make their own.
           </p>
-        </section>
+          <p>
+            We use automated tools, including AI models, to tag and organise listings (for
+            example, by sector, location and deadline). These tools work on the text of listings,
+            not on your personal profile. We do not use your personal data to train
+            general-purpose AI models.
+          </p>
+          <p>
+            Promoted listings are clearly labelled. Organisations cannot see who you are because
+            you viewed their promoted listing.
+          </p>
+        </Section>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold text-foreground">
-            7. International Transfers
-          </h2>
-          <p>
-            Your information may be transferred to and processed in countries other than the
-            country in which you are resident. These countries may have data protection
-            laws that are different from those in your country. Where required, we will
-            take appropriate steps to ensure that your personal information receives an
-            adequate level of protection.
-          </p>
-        </section>
+        {/* ---------------------------------------------------------------- */}
+        <Section id="messages" title="6. Emails and push notifications">
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              <Term>Service emails:</Term> sign-in codes, security alerts, order updates and
+              changes to our terms and policies. You cannot opt out of these while you have an account,
+              because the Service depends on them.
+            </li>
+            <li>
+              <Term>Updates and recommendations:</Term> emails about new opportunities, saved
+              items about to close, and similar. Every one has an unsubscribe link, and you can
+              change your preferences in Settings.
+            </li>
+            <li>
+              <Term>Push notifications:</Term> only if you allow them in your browser. We limit
+              how many we send each day. Turn them off in Settings or in your browser at any time.
+            </li>
+          </ul>
+        </Section>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold text-foreground">
-            8. Children&apos;s Privacy
-          </h2>
+        {/* ---------------------------------------------------------------- */}
+        <Section id="sharing" title="7. Who we share it with">
           <p>
-            The Service is not intended for children under the age of 13 (or such other age
-            as required by applicable law), and we do not knowingly collect personal
-            information from children. If we learn that we have collected personal
-            information from a child in violation of applicable law, we will take steps to
-            delete that information.
+            <Term>We do not sell personal data</Term>, and we do not &quot;share&quot; it for
+            cross-context behavioural advertising as those terms are used in US state privacy
+            laws. We share personal data only as follows:
           </p>
-        </section>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              <Term>Service providers</Term> who process data on our behalf under written
+              contracts and may not use it for their own purposes. These include providers of
+              cloud hosting and content delivery (such as Google Cloud, Vercel and Cloudflare),
+              database hosting (MongoDB Atlas), email delivery (such as Resend and Amazon Web
+              Services), image and file storage (Cloudinary), sign-in (Google), and browser push
+              services run by your browser&apos;s maker.
+            </li>
+            <li>
+              <Term>Organisations you deal with:</Term> when you register for an event or respond
+              to a listing through UP, we pass the details needed for that to the organiser. Their
+              own privacy policy then applies to what they do with it.
+            </li>
+            <li>
+              <Term>Other users and the public:</Term> content you publish (listings, public
+              playlists, your public profile) is visible to others. Keep your profile private in
+              Settings if you prefer.
+            </li>
+            <li>
+              <Term>Aggregated statistics:</Term> we may share figures such as the number of views
+              a listing received, or the share of visitors from a country. These cannot identify
+              you.
+            </li>
+            <li>
+              <Term>Legal and safety reasons:</Term> where we believe in good faith that the law,
+              a court order or a regulator requires it, or that it is needed to protect the
+              rights, property or safety of UP, our users or the public.
+            </li>
+            <li>
+              <Term>Business changes:</Term> if Outsidee Solutions Ltd. is involved in a merger,
+              acquisition, financing or sale of assets, personal data may transfer to the new
+              owner, who must keep protecting it under this policy or tell you of any change.
+            </li>
+          </ul>
+        </Section>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold text-foreground">
-            9. Changes to This Privacy Policy
-          </h2>
+        {/* ---------------------------------------------------------------- */}
+        <Section id="cookies" title="8. Cookies and local storage">
           <p>
-            We may update this Privacy Policy from time to time. When we do, we will revise
-            the &quot;Last updated&quot; date at the top of this page. In some cases, we may
-            provide additional notice (such as by sending you an email or displaying a
-            prominent notice within the Service). Your continued use of the Service after
-            any changes become effective means you accept the updated Privacy Policy.
+            We use a small number of cookies and browser storage items that are strictly needed
+            for UP to work: keeping you signed in, remembering your language and chosen country,
+            and remembering forms and tutorials you have already seen. We do not currently use
+            third-party advertising or cross-site tracking cookies.
           </p>
-        </section>
+          <p>
+            If we ever add advertising or analytics cookies that are not strictly needed, we will
+            ask for your consent first where the law requires it, and update this policy and our{" "}
+            <Link href="/cookie-policy" className="text-primary hover:underline">
+              Cookie Policy
+            </Link>
+            . We honour Global Privacy Control signals as an opt-out where the law requires.
+          </p>
+        </Section>
 
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold text-foreground">
-            10. Contact Us
-          </h2>
+        {/* ---------------------------------------------------------------- */}
+        <Section id="transfers" title="9. International transfers">
           <p>
-            If you have any questions, concerns, or requests regarding this Privacy Policy
-            or our data practices, please contact us at:
+            Some of our service providers store or process data outside Nigeria, for example in
+            the United States or the European Union. When we transfer personal data abroad, we
+            rely on a lawful transfer basis under the Nigeria Data Protection Act and, where
+            relevant, the GDPR, such as adequacy decisions, standard contractual clauses or
+            equivalent safeguards, and we choose providers with recognised security practices.
+            Contact us for more detail on the safeguards used.
           </p>
+        </Section>
+
+        {/* ---------------------------------------------------------------- */}
+        <Section id="retention" title="10. How long we keep it">
+          <p>
+            We keep personal data only as long as we need it for the purposes above. Typical
+            periods are:
+          </p>
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted/40 text-foreground">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Data</th>
+                  <th className="px-4 py-2 font-medium">How long</th>
+                </tr>
+              </thead>
+              <tbody>
+                {RETENTION.map((row) => (
+                  <tr key={row.what} className="border-t border-border align-top">
+                    <td className="px-4 py-2 font-medium text-foreground whitespace-nowrap">
+                      {row.what}
+                    </td>
+                    <td className="px-4 py-2">{row.how}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            When the period ends, we delete the data or make it anonymous. Content you published
+            may stay visible where others have saved or shared it, but it will no longer be linked
+            to your account.
+          </p>
+        </Section>
+
+        {/* ---------------------------------------------------------------- */}
+        <Section id="security" title="11. Security and breaches">
+          <p>
+            We protect personal data with technical and organisational measures, including
+            encryption in transit (HTTPS), hashed passwords, short-lived sign-in codes, access
+            controls that limit staff access to what their role needs, rate limiting and input
+            sanitisation, and monitoring of our systems.
+          </p>
+          <p>
+            No system is perfectly secure, and we cannot guarantee that data will never be
+            accessed without permission. You help by keeping your email account secure and
+            telling us straight away if you think your UP account has been misused.
+          </p>
+          <p>
+            If a personal data breach is likely to put your rights at risk, we will notify the
+            Nigeria Data Protection Commission (and any other regulator that must be told) within
+            72 hours of becoming aware of it, and tell you without undue delay where the law
+            requires, with what happened and what you can do.
+          </p>
+        </Section>
+
+        {/* ---------------------------------------------------------------- */}
+        <Section id="rights" title="12. Your rights">
+          <p>
+            Depending on where you live, you have some or all of these rights over your personal
+            data:
+          </p>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              <Term>Access</Term> a copy of the personal data we hold about you.
+            </li>
+            <li>
+              <Term>Correct</Term> data that is wrong or incomplete. Most of it you can edit in
+              Settings.
+            </li>
+            <li>
+              <Term>Delete</Term> your data. Close your account from Settings, or ask us.
+            </li>
+            <li>
+              <Term>Portability:</Term> receive your data in a common, machine-readable format.
+            </li>
+            <li>
+              <Term>Object</Term> to processing based on legitimate interests, and to direct
+              marketing at any time.
+            </li>
+            <li>
+              <Term>Restrict</Term> how we use your data while a concern is being resolved.
+            </li>
+            <li>
+              <Term>Withdraw consent</Term> for anything we do based on consent.
+            </li>
+            <li>
+              <Term>Not be subject</Term> to decisions based solely on automated processing that
+              have legal or similarly significant effects. UP does not make such decisions.
+            </li>
+            <li>
+              <Term>Non-discrimination:</Term> we will not treat you differently for using any of
+              these rights.
+            </li>
+          </ul>
+          <p>
+            To use a right, email <Email /> from the address on your account. We may ask for
+            information to confirm it is you before acting. We reply within 30 days. If a request
+            is complex, we may extend this where the law allows and will tell you why. Requests
+            are free unless they are clearly unfounded or excessive. You may also use an
+            authorised agent where your local law allows.
+          </p>
+        </Section>
+
+        {/* ---------------------------------------------------------------- */}
+        <Section id="children" title="13. Children and young people">
+          <p>
+            UP is for people aged 13 and over. We do not knowingly collect personal data from
+            children under 13. If you are under 18 (or under the age of digital consent where you
+            live), you may only use UP with the permission of a parent or guardian, who agrees to
+            this policy on your behalf.
+          </p>
+          <p>
+            If you believe a child has given us personal data without the right permission,
+            contact <Email /> and we will delete it.
+          </p>
+        </Section>
+
+        {/* ---------------------------------------------------------------- */}
+        <Section id="third-parties" title="14. Listings and third-party sites">
+          <p>
+            Most listings on UP lead to websites, forms and application portals run by employers,
+            schools, funders and event organisers. When you follow those links or apply, you leave
+            UP, and that organisation&apos;s own privacy policy and terms apply. We do not control
+            and are not responsible for how third parties collect or use your data.
+          </p>
+          <p>
+            Be careful before sharing personal or financial details with any third party. A
+            genuine opportunity will never ask you to pay to apply or to share your bank PIN or
+            passwords. Report a suspicious listing to <Email />.
+          </p>
+        </Section>
+
+        {/* ---------------------------------------------------------------- */}
+        <Section id="creators" title="15. Creators, publishers and payouts">
+          <p>
+            If you publish listings or playlists, or join a creator or earnings programme, we use
+            your account details and bank details to manage your content, calculate earnings,
+            prevent fraud and pay you. Bank details are used only for payouts, are visible only to
+            staff who handle payments, and are kept as long as tax and accounting law requires.
+          </p>
+          <p>
+            If you submit personal data about someone else (for example, a contact person on a
+            listing), you confirm that you have the right to share it with us for that purpose.
+          </p>
+        </Section>
+
+        {/* ---------------------------------------------------------------- */}
+        <Section id="changes" title="16. Changes to this policy">
+          <p>
+            We may update this policy as UP or the law changes. We will change the &quot;Last
+            updated&quot; date above. If a change is significant, we will tell you in advance
+            by email or a notice in the Service, and ask for your consent where the law requires
+            it.
+          </p>
+        </Section>
+
+        {/* ---------------------------------------------------------------- */}
+        <Section id="contact" title="17. Contact and complaints">
+          <p>For privacy questions, requests or complaints, contact us first:</p>
           <p className="text-foreground">
-            UP<br />
-            Email:{" "}
-            <a
-              href={mailtoHref(SUPPORT_EMAIL)}
-              className="text-primary hover:underline"
-            >
-              {SUPPORT_EMAIL}
-            </a>
+            Outsidee Solutions Ltd. (operator of UP)
+            <br />
+            Attention: Data Protection Officer
+            <br />
+            Email: <Email />
           </p>
-        </section>
+          <p>
+            If you are not happy with our answer, you can complain to a data protection
+            authority. In Nigeria, that is the Nigeria Data Protection Commission (ndpc.gov.ng).
+            In the UK, it is the Information Commissioner&apos;s Office (ico.org.uk). In the EU,
+            it is the authority in the country where you live or work.
+          </p>
+        </Section>
 
-        <div className="pt-4 border-t border-border mt-8 flex items-center justify-between text-xs">
-          <span className="text-muted-foreground">
-            This summary is for general information only and does not replace legal advice.
-          </span>
-          <Link
-            href="/"
-            className="text-primary hover:underline whitespace-nowrap ml-4"
-          >
+        <div className="pt-4 border-t border-border mt-8 flex items-center justify-end text-xs">
+          <Link href="/" className="text-primary hover:underline whitespace-nowrap">
             Back to home
           </Link>
         </div>
@@ -234,4 +614,3 @@ export default function PrivacyPolicyPage() {
     </div>
   )
 }
-

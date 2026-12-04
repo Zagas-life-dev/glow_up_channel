@@ -9,10 +9,19 @@
  *
  * The picker offers only countries we cover, matching the country step. A leading zero is
  * stripped on submit: locally people write 0801…, but E.164 has no trunk prefix.
+ *
+ * There is no SMS provider, so the number is never verified by code. Instead Continue opens a
+ * confirm sheet — "Is +234 801 234 5678 correct?" with Edit and Yes — so a typo is caught by the
+ * person who made it, before anything is sent to it. A number already confirmed (Back, then
+ * Continue again) skips the sheet.
  */
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react'
 
+import { RiPhoneFill } from 'react-icons/ri'
+
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -26,13 +35,14 @@ import {
   buildPhoneNumber,
   dialOptionFor,
   flagEmoji,
+  formatPhoneForDisplay,
   isValidNationalNumber,
   normalizeNationalNumber,
 } from '@/lib/geo/dial-codes'
 import { StepField, StepHeader, StepPayoff, stepInputClass } from './step-shell'
 
 interface PhoneStepProps {
-  onSubmit: (data: { phoneNumber: string; phoneCountryCode: string }) => void
+  onSubmit: (data: { phoneNumber: string; phoneCountryCode: string; phoneConfirmed: string }) => void
   initialData?: any
   onValidityChange?: (valid: boolean) => void
 }
@@ -57,6 +67,7 @@ const PhoneStep = forwardRef<any, PhoneStepProps>(({ onSubmit, initialData, onVa
   )
   const [national, setNational] = useState<string>(stored?.national || '')
   const [touched, setTouched] = useState(false)
+  const [confirming, setConfirming] = useState(false)
 
   // Follow the country step until the user overrides the dial code themselves.
   const [dialTouched, setDialTouched] = useState(Boolean(stored?.code))
@@ -74,16 +85,26 @@ const PhoneStep = forwardRef<any, PhoneStepProps>(({ onSubmit, initialData, onVa
     onValidityChange?.(isValid)
   }, [isValid, onValidityChange])
 
+  const finish = () => {
+    if (!option) return
+    const phoneNumber = buildPhoneNumber(option.dial, national)
+    setConfirming(false)
+    onSubmit({ phoneNumber, phoneCountryCode: option.code, phoneConfirmed: phoneNumber })
+  }
+
   useImperativeHandle(ref, () => ({
     submit: () => {
       setTouched(true)
       if (!isValid || !option) return
-      onSubmit({
-        phoneNumber: buildPhoneNumber(option.dial, national),
-        phoneCountryCode: option.code,
-      })
+      if (initialData?.phoneConfirmed === buildPhoneNumber(option.dial, national)) {
+        finish()
+        return
+      }
+      setConfirming(true)
     },
   }))
+
+  const pretty = option && isValid ? formatPhoneForDisplay(option.dial, national, option.example) : ''
 
   const digits = normalizeNationalNumber(national)
   const error = !touched
@@ -147,7 +168,7 @@ const PhoneStep = forwardRef<any, PhoneStepProps>(({ onSubmit, initialData, onVa
         {option && isValid ? (
           <StepPayoff>
             We will save this as{' '}
-            <strong className="font-semibold tabular-nums">{buildPhoneNumber(option.dial, national)}</strong>. Only
+            <strong className="font-semibold tabular-nums">{pretty}</strong>. Only
             providers you apply to can see it.
           </StepPayoff>
         ) : (
@@ -157,6 +178,40 @@ const PhoneStep = forwardRef<any, PhoneStepProps>(({ onSubmit, initialData, onVa
           </StepPayoff>
         )}
       </div>
+
+      {/* The typo check. No code is sent, so this is the only moment a wrong digit gets caught. */}
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent className="gap-0 text-center">
+          <span className="mx-auto mb-4 mt-2 flex h-14 w-14 items-center justify-center rounded-full bg-up-orange-tint">
+            <RiPhoneFill className="h-6 w-6 text-up-orange" aria-hidden />
+          </span>
+          <DialogTitle className="font-display text-xl font-bold">Is this number correct?</DialogTitle>
+          <DialogDescription className="mt-1.5 text-sm text-muted-foreground">
+            Providers will call or text you here when you are shortlisted.
+          </DialogDescription>
+          <p className="mt-5 whitespace-nowrap rounded-up-lg bg-up-fill px-3 py-4 font-display text-[22px] font-bold tabular-nums text-foreground min-[400px]:text-[26px]">
+            {option ? <span aria-hidden className="mr-2">{flagEmoji(option.code)}</span> : null}
+            {pretty}
+          </p>
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 text-base"
+              onClick={() => {
+                setConfirming(false)
+                // Back to the field with the cursor in it, ready to fix the digit.
+                setTimeout(() => document.getElementById('phone')?.focus(), 50)
+              }}
+            >
+              Edit
+            </Button>
+            <Button type="button" className="h-12 text-base" onClick={finish}>
+              Yes, that&apos;s right
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 })

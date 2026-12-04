@@ -38,7 +38,7 @@ type Item = {
   contact: { name: string; email: string; phone: string; organisation: string }
   createdAt: string
   order?: { amountNg: number; status: string; revenueShare: number | null } | null
-  /** Seen (feed cards on screen 2s+) and clicks (listing opens) for live orders. */
+  /** Seen (feed cards on screen 1s+) and clicks (listing opens) for live orders. */
   reach?: Reach | null
 }
 
@@ -62,7 +62,7 @@ function ReachLine({ reach }: { reach: Reach }) {
         </span>
       ) : null}
       <span className="block text-xs text-muted-foreground">
-        Seen = on someone&apos;s screen 2s+ in a feed. Clicks = listing opened. Each once per person per day.
+        Seen = on someone&apos;s screen 1s+ in a feed. Clicks = listing opened. Each once per person per day.
       </span>
     </p>
   )

@@ -43,6 +43,7 @@ import { cn } from '@/lib/utils'
 // Shared with the server-rendered FAQPage JSON-LD in `app/page.tsx`.
 import { FAQS } from '@/lib/seo/faq'
 import { UpLogo } from '@/components/up/up-logo'
+import LiveListings from '@/components/landing/live-listings'
 import { SeasonalLights, SeasonalLogoTopper } from '@/components/seasonal/seasonal-decor'
 
 /* ─────────────────────────── §0 Brand foundation ─────────────────────────── */
@@ -726,17 +727,19 @@ export default function LandingPage() {
             </p>
 
             <div className="flex flex-col items-start gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-5">
+              {/* Listings first: a visitor who opens one is far likelier to stay
+                  and sign up later than one asked to sign up before seeing any. */}
               <Link
-                href="/signup"
+                href="#live"
                 className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[var(--accent)] px-[26px] py-[15px] text-[16px] font-bold text-[var(--ink)] transition-opacity hover:opacity-90 lg:w-auto lg:px-7 lg:py-4"
               >
-                Get Access <span aria-hidden="true">→</span>
+                See what&rsquo;s open now <span aria-hidden="true">→</span>
               </Link>
               <Link
-                href="#pillars"
+                href="/signup"
                 className="border-b border-[var(--paper-30)] py-1 text-[15px] font-semibold text-[var(--paper)] transition-opacity hover:opacity-85 lg:px-1 lg:py-4 lg:text-[16px]"
               >
-                See what&rsquo;s inside
+                Get Access
               </Link>
             </div>
 
@@ -804,6 +807,9 @@ export default function LandingPage() {
           />
         </svg>
       </section>
+
+      {/* ── Live listings: real cards one tap away, so a visitor opens one before leaving ── */}
+      <LiveListings />
 
       {/* ── Stats, pulled up over the seam ── */}
       <section className="-mt-1.5 px-6 pb-14 lg:-mt-2.5 lg:px-10 lg:pb-[100px]">
