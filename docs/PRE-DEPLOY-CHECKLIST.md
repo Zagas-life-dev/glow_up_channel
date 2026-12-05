@@ -261,4 +261,25 @@ New collections and indexes are created automatically when the backend starts
 - Week-2 return always looks back at least 30 days of sign-ups, even on the 7-day view, so it has people to measure.
 - After deploy: open Analytics → Engagement. Check that it opens on Summary, the cards load and each detail link works.
 
+### Admin rebuild, batch 5: Users list and per-person page (backend + frontend)
+- New backend routes, **super admin only** (personal data): `GET /api/admin/people` (list, search,
+  groups, paging) and `GET /api/admin/people/:userId` (everything about one member).
+  Service: `src/services/userInsightService.js`. Nothing new is stored, so there's no new index.
+  It reads `page_views` by `userId` and `vid` (indexes already listed in section 4).
+- `/dashboard/admin/users` was rewritten. It shows a search box (name or email), groups (Everyone, Joined this
+  week, Gone quiet, Email not confirmed, Staff) with counts, and a table showing joined, last seen, came from,
+  active days, apply clicks and flags. Excel export and the Pending approvals link stay on this page.
+- `/dashboard/admin/users/[id]` was rewritten. It shows a one-line summary, 6 totals, a day-by-day timeline with filters,
+  how they joined (method, channel, who shared UP with them, heard-from), the account, profile answers,
+  outcomes after applying, devices, messages sent, payments, and account actions.
+  - The actions are approve/reject, change role, switch off and delete tracking data. Delete uses the existing
+    `/api/privacy/admin/delete-tracking`.
+  - The old list page's row buttons (approve, reject, switch off, change role) **moved to this page**.
+- If the laptop also changed `app/dashboard/admin/users/page.tsx`, `app/dashboard/admin/users/[id]/page.tsx` or
+  `src/routes/admin.js`, merge by hand. Keep the new pages, and carry over any new action into the person page.
+- After deploy:
+  1. Admin > Users: search a known member by surname. Their row shows where they came from.
+  2. Open the member: the timeline fills and "How they joined" is right.
+  3. On a test account, press "Delete their tracking data". The account stays and their `page_views` are gone.
+
 <!-- Items still to be built are added below as each batch is finished. -->

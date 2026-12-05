@@ -1,532 +1,513 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useAuth } from "@/lib/auth-context"
-import { usePage } from "@/contexts/page-context"
-import ApiClient from "@/lib/api-client"
-import { heardFromLabel } from "@/lib/heard-from"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { 
-  ChevronLeft,
-  User,
-  Mail,
-  Calendar,
-  Shield,
-  CheckCircle,
-  XCircle,
+/**
+ * Admin: one member, everything we know about them.
+ *
+ * Who they are (account, profile answers), how they arrived (sign-up method,
+ * channel, who shared UP with them), what they did (totals and a day-by-day
+ * timeline of visits, searches, saves, applies, outcomes, surveys, messages,
+ * payments), whether they have gone quiet, and the account actions: approve,
+ * switch off, change role, delete their tracking data.
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react"
+import Link from "next/link"
+import { useParams } from "next/navigation"
+import {
   AlertTriangle,
+  ArrowLeft,
+  Bell,
+  Bookmark,
+  CircleDot,
+  CreditCard,
+  Eye,
+  LogIn,
+  MessageSquare,
+  MousePointerClick,
+  Search,
+  Send,
+  ShieldCheck,
+  Trash2,
   UserCheck,
   UserX,
-  Eye,
-  EyeOff
 } from "lucide-react"
-import Link from "next/link"
 import { toast } from "sonner"
-import { useParams } from "next/navigation"
+
 import { AdminShell } from "@/components/admin/admin-shell"
 import { MonitorAssignmentsPanel } from "@/components/admin/monitor-assignments-panel"
+import { AdminSection, AdminSkeletonRows, AdminSkeletonStats } from "@/components/admin/ui"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import ApiClient from "@/lib/api-client"
+import { useAuth } from "@/lib/auth-context"
+import { heardFromLabel } from "@/lib/heard-from"
+import { channelLabel } from "@/lib/analytics/shares"
+import {
+  MEDIUM_NAMES,
+  OUTCOME_LABELS,
+  ROLE_OPTIONS,
+  ago,
+  byDay,
+  deleteTracking,
+  fetchPerson,
+  methodLabel,
+  personSummary,
+  roleLabel,
+  type PersonInsight,
+  type TimelineKind,
+} from "@/lib/admin/people"
+import { naira } from "@/lib/analytics/retention"
 import { ROLES } from "@/lib/roles"
 
-interface UserDetails {
-  user: {
-    _id: string
-    email: string
-    role: string
-    status: string
-    isActive: boolean
-    emailVerified: boolean
-    createdAt: string
-    updatedAt: string
-    lastLogin?: string
-    approvedAt?: string
-    approvedBy?: string
-    rejectionReason?: string
-  }
-  profile?: {
-    country?: string
-    province?: string
-    city?: string
-    careerStage?: string
-    educationLevel?: string
-    fieldOfStudy?: string
-    institution?: string
-    interests?: string[]
-    industrySectors?: string[]
-    skills?: string[]
-    aspirations?: string[]
-    heardFrom?: { source: string; link?: string | null; detail?: string | null } | null
-    completionPercentage?: number
-    onboardingCompleted?: boolean
-  }
-  preferences?: any
+const FILTERS: { id: string; label: string; kinds: TimelineKind[] | null }[] = [
+  { id: "all", label: "Everything", kinds: null },
+  { id: "visits", label: "Visits and searches", kinds: ["visit", "search"] },
+  { id: "applying", label: "Saves and applies", kinds: ["save", "apply", "link", "outcome", "survey", "action"] },
+  { id: "messages", label: "Messages", kinds: ["message"] },
+  { id: "account", label: "Account and payments", kinds: ["account", "payment", "problem"] },
+]
+
+const KIND_ICON: Record<TimelineKind, typeof Eye> = {
+  visit: Eye,
+  search: Search,
+  apply: Send,
+  link: MousePointerClick,
+  save: Bookmark,
+  action: CircleDot,
+  outcome: UserCheck,
+  survey: MessageSquare,
+  account: LogIn,
+  problem: AlertTriangle,
+  payment: CreditCard,
+  message: Bell,
 }
 
-export default function UserDetailsPage() {
-  const { user: currentUser, isAuthenticated, isLoading } = useAuth()
-  const { setHideNavbar, setHideFooter } = usePage()
+const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—")
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+const label = (s: string | undefined | null) => (s ? s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : "—")
+
+function yearsOld(dob: string | null): string | null {
+  if (!dob) return null
+  const d = new Date(dob)
+  if (Number.isNaN(d.getTime())) return null
+  const now = new Date()
+  let y = now.getFullYear() - d.getFullYear()
+  if (now < new Date(now.getFullYear(), d.getMonth(), d.getDate())) y--
+  return y > 0 && y < 120 ? `${y}` : null
+}
+
+function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
+  return (
+    <dl className="divide-y divide-border/60 text-sm">
+      {rows.map(([k, v]) => (
+        <div key={k} className="flex items-start justify-between gap-4 py-2 first:pt-0 last:pb-0">
+          <dt className="shrink-0 text-muted-foreground">{k}</dt>
+          <dd className="min-w-0 text-right text-foreground">{v ?? "—"}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Chips({ items }: { items?: string[] }) {
+  if (!items?.length) return <span className="text-muted-foreground">—</span>
+  return (
+    <span className="flex flex-wrap justify-end gap-1">
+      {items.map((i) => (
+        <span key={i} className="rounded-full bg-muted px-2 py-0.5 text-xs text-foreground">
+          {label(i)}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function Stat({ value, name }: { value: number; name: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-3" data-person-stat={name}>
+      <p className="text-xl font-semibold tabular-nums text-foreground">{value.toLocaleString()}</p>
+      <p className="text-xs text-muted-foreground">{name}</p>
+    </div>
+  )
+}
+
+export default function AdminPerson() {
+  const { user: me, isLoading: authLoading } = useAuth()
   const params = useParams()
-  const userId = params.id as string
-  
-  const [userDetails, setUserDetails] = useState<UserDetails | null>(null)
+  const id = params.id as string
+  const [data, setData] = useState<PersonInsight | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const [missing, setMissing] = useState(false)
+  const [filter, setFilter] = useState("all")
+  const [busy, setBusy] = useState<string | null>(null)
+  const [role, setRole] = useState<string>("")
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const allowed = me?.role === "super_admin"
 
-  // Hide navbar and footer when this page is active
-  useEffect(() => {
-    setHideNavbar(true)
-    setHideFooter(true)
-    return () => {
-      setHideNavbar(false)
-      setHideFooter(false)
-    }
-  }, [setHideNavbar, setHideFooter])
-
-  useEffect(() => {
-    if (!isLoading && isAuthenticated && currentUser) {
-      if (currentUser.role !== 'super_admin') {
-        setError('Access denied. Super admin privileges required for user management.')
-        setLoading(false)
-        return
-      }
-      fetchUserDetails()
-    }
-  }, [isLoading, isAuthenticated, currentUser, userId])
-
-  const fetchUserDetails = async () => {
+  const load = useCallback(async () => {
+    if (!allowed) return
+    setLoading(true)
     try {
-      setLoading(true)
-      const data = await ApiClient.getUserDetails(userId)
-      setUserDetails(data)
-    } catch (error: any) {
-      console.error('Error fetching user details:', error)
-      setError(error.message || 'Failed to load user details')
-      toast.error('Failed to load user details')
+      const d = await fetchPerson(id)
+      setData(d)
+      setRole(d.account.role)
+      setMissing(false)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Could not load this member"
+      if (/not found/i.test(msg)) setMissing(true)
+      else toast.error(msg)
     } finally {
       setLoading(false)
     }
-  }
+  }, [allowed, id])
 
-  const handleApprove = async () => {
-    if (!userDetails?.user) return
-    
+  useEffect(() => {
+    if (!authLoading) void load()
+  }, [authLoading, load])
+
+  const timeline = useMemo(() => {
+    const kinds = FILTERS.find((f) => f.id === filter)?.kinds
+    return byDay((data?.timeline ?? []).filter((e) => !kinds || kinds.includes(e.kind)))
+  }, [data, filter])
+
+  const act = async <T,>(key: string, fn: () => Promise<T>, done: string | ((r: T) => string)) => {
+    setBusy(key)
     try {
-      setActionLoading('approve')
-      await ApiClient.approveUser(userDetails.user._id)
-      toast.success('User approved successfully')
-      fetchUserDetails()
-    } catch (error: any) {
-      console.error('Error approving user:', error)
-      toast.error(error.message || 'Failed to approve user')
+      const r = await fn()
+      toast.success(typeof done === "function" ? done(r) : done)
+      await load()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "That did not work")
     } finally {
-      setActionLoading(null)
+      setBusy(null)
     }
   }
 
-  const handleToggleStatus = async () => {
-    if (!userDetails?.user) return
-    
-    try {
-      setActionLoading('toggle')
-      await ApiClient.toggleUserStatus(userDetails.user._id, !userDetails.user.isActive)
-      toast.success(`User ${!userDetails.user.isActive ? 'activated' : 'deactivated'} successfully`)
-      fetchUserDetails()
-    } catch (error: any) {
-      console.error('Error toggling user status:', error)
-      toast.error(error.message || 'Failed to update user status')
-    } finally {
-      setActionLoading(null)
-    }
+  const changeRole = async () => {
+    if (!data || role === data.account.role) return
+    const a = data.account
+    const [first, ...rest] = (a.name ?? "").split(" ")
+    const response = await ApiClient.makeAuthenticatedRequest(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/admin/users/${a.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      // The endpoint wants all four fields filled.
+      body: JSON.stringify({ firstName: first || a.email.split("@")[0], lastName: rest.join(" ") || "—", email: a.email, role }),
+    })
+    const json = await response.json().catch(() => null)
+    if (!response.ok || !json?.success) throw new Error(json?.message || "Could not change the role")
   }
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'approved':
-        return <Badge variant="default" className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30"><CheckCircle className="h-3 w-3 mr-1" />Approved</Badge>
-      case 'pending':
-        return <Badge variant="secondary" className="bg-primary/10 text-primary border border-primary/30"><AlertTriangle className="h-3 w-3 mr-1" />Pending</Badge>
-      case 'rejected':
-        return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" />Rejected</Badge>
-      default:
-        return <Badge variant="outline">{status}</Badge>
-    }
-  }
-
-  const getRoleBadge = (role: string) => {
-    const roleColors = {
-      'opportunity_seeker': 'bg-primary/10 text-foreground',
-      'founder_batch': 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-500/30',
-      'opportunity_poster': 'bg-muted text-foreground',
-      'monitor': 'bg-violet-500/10 text-violet-700 dark:text-violet-400 border border-violet-500/30',
-      'admin': 'bg-primary/10 text-primary border border-primary/30',
-      'super_admin': 'bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/30'
-    }
-    
-    const roleDisplay = role.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())
-    return (
-      <Badge variant="outline" className={roleColors[role as keyof typeof roleColors] || ''}>
-        {roleDisplay}
-      </Badge>
-    )
-  }
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-page flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-orange-100 rounded-full mb-4">
-            <User className="w-8 h-8 text-orange-600 animate-pulse" />
-          </div>
-          <p className="text-lg text-muted-foreground">Loading user details...</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (!isAuthenticated || (currentUser?.role !== 'admin' && currentUser?.role !== 'super_admin')) {
-    return (
-      <div className="min-h-screen bg-page flex items-center justify-center">
-        <div className="text-center max-w-md mx-auto p-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
-            <AlertTriangle className="w-8 h-8 text-red-600" />
-          </div>
-          <h1 className="text-2xl font-bold text-foreground mb-2">Access Denied</h1>
-          <p className="text-muted-foreground mb-6">
-            You need admin or super admin privileges to access this page.
-          </p>
-          <Button asChild>
-            <Link href="/dashboard">Go to Dashboard</Link>
-          </Button>
-        </div>
-      </div>
-    )
-  }
-
-  if (error || !userDetails) {
-    return (
-      <div className="min-h-screen bg-page flex items-center justify-center">
-        <div className="text-center max-w-md mx-auto p-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
-            <AlertTriangle className="w-8 h-8 text-red-600" />
-          </div>
-          <h1 className="text-2xl font-bold text-foreground mb-2">Error</h1>
-          <p className="text-muted-foreground mb-6">{error || 'User not found'}</p>
-          <div className="flex space-x-4">
-            <Button onClick={fetchUserDetails}>Try Again</Button>
-            <Button asChild variant="outline">
-              <Link href="/dashboard/admin/users">Back to Users</Link>
-            </Button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  const { user, profile, preferences } = userDetails
+  const a = data?.account
+  const s = data?.signup
+  const p = data?.profile
+  const act7 = data?.activity
+  const where = p ? [p.city, p.province, p.country].filter(Boolean).join(", ") : ""
 
   return (
     <AdminShell
-      title="User detail"
-      description="Account profile, activity, and approval history."
+      title={a ? a.name || a.email.split("@")[0] : "Member"}
+      description={a?.email}
       requireSuperAdmin
       width="wide"
+      onRefresh={load}
+      refreshing={loading}
+      actions={
+        <Button asChild variant="outline" size="sm">
+          <Link href="/dashboard/admin/users">
+            <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden />
+            All users
+          </Link>
+        </Button>
+      }
     >
-      <div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main User Info */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Basic Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <User className="h-5 w-5" />
-                  <span>Basic Information</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-foreground">Email</label>
-                    <div className="flex items-center space-x-2 mt-1">
-                      <Mail className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm text-foreground">{user.email}</span>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium text-foreground">Role</label>
-                    <div className="mt-1">
-                      {getRoleBadge(user.role)}
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium text-foreground">Status</label>
-                    <div className="mt-1">
-                      {getStatusBadge(user.status)}
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium text-foreground">Account Status</label>
-                    <div className="flex items-center space-x-2 mt-1">
-                      {user.isActive ? (
-                        <CheckCircle className="h-4 w-4 text-green-500" />
-                      ) : (
-                        <XCircle className="h-4 w-4 text-red-500" />
-                      )}
-                      <span className="text-sm text-foreground">
-                        {user.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium text-foreground">Email Verified</label>
-                    <div className="flex items-center space-x-2 mt-1">
-                      {user.emailVerified ? (
-                        <CheckCircle className="h-4 w-4 text-green-500" />
-                      ) : (
-                        <XCircle className="h-4 w-4 text-red-500" />
-                      )}
-                      <span className="text-sm text-foreground">
-                        {user.emailVerified ? 'Verified' : 'Not Verified'}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label className="text-sm font-medium text-foreground">Last Login</label>
-                    <div className="flex items-center space-x-2 mt-1">
-                      <Calendar className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm text-foreground">
-                        {user.lastLogin ? new Date(user.lastLogin).toLocaleDateString() : 'Never'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Which listings this account watches. Monitors only — every other
-                role's visibility comes from ownership, not assignment. */}
-            {user.role === ROLES.MONITOR && <MonitorAssignmentsPanel monitorId={user._id} />}
-
-            {/* Profile Information */}
-            {profile && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Profile Information</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {profile.country && (
-                      <div>
-                        <label className="text-sm font-medium text-foreground">Country</label>
-                        <p className="text-sm text-foreground mt-1">{profile.country}</p>
-                      </div>
-                    )}
-                    
-                    {profile.province && (
-                      <div>
-                        <label className="text-sm font-medium text-foreground">Province</label>
-                        <p className="text-sm text-foreground mt-1">{profile.province}</p>
-                      </div>
-                    )}
-                    
-                    {profile.city && (
-                      <div>
-                        <label className="text-sm font-medium text-foreground">City</label>
-                        <p className="text-sm text-foreground mt-1">{profile.city}</p>
-                      </div>
-                    )}
-                    
-                    {profile.careerStage && (
-                      <div>
-                        <label className="text-sm font-medium text-foreground">Career Stage</label>
-                        <p className="text-sm text-foreground mt-1">{profile.careerStage}</p>
-                      </div>
-                    )}
-                    
-                    {profile.educationLevel && (
-                      <div>
-                        <label className="text-sm font-medium text-foreground">Education Level</label>
-                        <p className="text-sm text-foreground mt-1">{profile.educationLevel}</p>
-                      </div>
-                    )}
-                    
-                    {profile.fieldOfStudy && (
-                      <div>
-                        <label className="text-sm font-medium text-foreground">Field of Study</label>
-                        <p className="text-sm text-foreground mt-1">{profile.fieldOfStudy}</p>
-                      </div>
-                    )}
-                    
-                    {profile.institution && (
-                      <div>
-                        <label className="text-sm font-medium text-foreground">Institution</label>
-                        <p className="text-sm text-foreground mt-1">{profile.institution}</p>
-                      </div>
-                    )}
-                    
-                    {profile.heardFrom?.source && (
-                      <div>
-                        <label className="text-sm font-medium text-foreground">Heard about UP from</label>
-                        <p className="text-sm text-foreground mt-1">
-                          {heardFromLabel(profile.heardFrom.source)}
-                          {profile.heardFrom.detail ? ` — ${profile.heardFrom.detail}` : ''}
-                        </p>
-                        {profile.heardFrom.link ? (
-                          /^https?:\/\//i.test(profile.heardFrom.link) ? (
-                            <a
-                              href={profile.heardFrom.link}
-                              target="_blank"
-                              rel="noopener noreferrer nofollow"
-                              className="mt-0.5 block break-all text-sm text-primary underline"
-                            >
-                              {profile.heardFrom.link}
-                            </a>
-                          ) : (
-                            <p className="mt-0.5 break-all text-sm text-muted-foreground">{profile.heardFrom.link}</p>
-                          )
-                        ) : null}
-                      </div>
-                    )}
-
-                    {profile.completionPercentage !== undefined && (
-                      <div>
-                        <label className="text-sm font-medium text-foreground">Profile Completion</label>
-                        <p className="text-sm text-foreground mt-1">{profile.completionPercentage}%</p>
-                      </div>
-                    )}
-                  </div>
-                  
-                  {profile.interests && profile.interests.length > 0 && (
-                    <div>
-                      <label className="text-sm font-medium text-foreground">Interests</label>
-                      <div className="flex flex-wrap gap-2 mt-1">
-                        {profile.interests.map((interest, index) => (
-                          <Badge key={index} variant="outline">{interest}</Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  
-                  {profile.skills && profile.skills.length > 0 && (
-                    <div>
-                      <label className="text-sm font-medium text-foreground">Skills</label>
-                      <div className="flex flex-wrap gap-2 mt-1">
-                        {profile.skills.map((skill, index) => (
-                          <Badge key={index} variant="outline">{skill}</Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-          </div>
-
-          {/* Actions & Timeline */}
-          <div className="space-y-6">
-            {/* Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {user.status === 'pending' && (
-                  <Button
-                    onClick={handleApprove}
-                    disabled={actionLoading === 'approve'}
-                    className="w-full bg-green-600 hover:bg-green-700"
-                  >
-                    <UserCheck className="h-4 w-4 mr-2" />
-                    {actionLoading === 'approve' ? 'Approving...' : 'Approve User'}
-                  </Button>
-                )}
-                
-                <Button
-                  onClick={handleToggleStatus}
-                  disabled={actionLoading === 'toggle'}
-                  variant={user.isActive ? "destructive" : "default"}
-                  className="w-full"
-                >
-                  {user.isActive ? (
-                    <>
-                      <UserX className="h-4 w-4 mr-2" />
-                      {actionLoading === 'toggle' ? 'Deactivating...' : 'Deactivate User'}
-                    </>
-                  ) : (
-                    <>
-                      <UserCheck className="h-4 w-4 mr-2" />
-                      {actionLoading === 'toggle' ? 'Activating...' : 'Activate User'}
-                    </>
-                  )}
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Account Timeline */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Account Timeline</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-primary/100 rounded-full"></div>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">Account Created</p>
-                    <p className="text-xs text-muted-foreground">{new Date(user.createdAt).toLocaleString()}</p>
-                  </div>
-                </div>
-                
-                {user.approvedAt && (
-                  <div className="flex items-center space-x-3">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <div>
-                      <p className="text-sm font-medium text-foreground">Account Approved</p>
-                      <p className="text-xs text-muted-foreground">{new Date(user.approvedAt).toLocaleString()}</p>
-                    </div>
-                  </div>
-                )}
-                
-                {user.lastLogin && (
-                  <div className="flex items-center space-x-3">
-                    <div className="w-2 h-2 bg-primary rounded-full"></div>
-                    <div>
-                      <p className="text-sm font-medium text-foreground">Last Login</p>
-                      <p className="text-xs text-muted-foreground">{new Date(user.lastLogin).toLocaleString()}</p>
-                    </div>
-                  </div>
-                )}
-                
-                <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-muted-foreground rounded-full"></div>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">Last Updated</p>
-                    <p className="text-xs text-muted-foreground">{new Date(user.updatedAt).toLocaleString()}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Rejection Reason */}
-            {user.rejectionReason && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-red-600">Rejection Reason</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-foreground">{user.rejectionReason}</p>
-                </CardContent>
-              </Card>
-            )}
-          </div>
+      {missing ? (
+        <AdminSection>
+          <p className="py-6 text-center text-sm text-muted-foreground">There is no member with this id. They may have deleted their account.</p>
+        </AdminSection>
+      ) : !data ? (
+        <div className="space-y-6">
+          <AdminSkeletonStats count={6} />
+          <AdminSkeletonRows rows={8} />
         </div>
-      </div>
+      ) : (
+        <div className="space-y-6">
+          <div className="flex flex-col gap-2" data-person-summary>
+            <p className="text-sm text-foreground">{personSummary(data)}</p>
+            <div className="flex flex-wrap gap-1.5 text-xs">
+              {data.atRisk && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-amber-800 dark:text-amber-300" data-flag="at-risk">
+                  <AlertTriangle className="h-3 w-3" aria-hidden />
+                  Gone quiet: {data.atRisk.daysAway ?? "14+"} days away
+                </span>
+              )}
+              {!a!.emailVerified && <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">Email not confirmed</span>}
+              {!a!.isActive && <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-red-700 dark:text-red-300">Account switched off</span>}
+              {a!.status === "pending" && <span className="rounded-full bg-muted px-2 py-0.5 text-foreground">Waiting for approval</span>}
+              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-foreground">
+                <ShieldCheck className="h-3 w-3" aria-hidden />
+                {roleLabel(a!.role)}
+              </span>
+            </div>
+          </div>
+
+          <section aria-label="Activity totals" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <Stat value={act7!.visits} name="Visits" />
+            <Stat value={act7!.activeDays} name="Days active" />
+            <Stat value={act7!.listingsOpened} name="Listings opened" />
+            <Stat value={act7!.searches} name="Searches" />
+            <Stat value={act7!.saves} name="Saves" />
+            <Stat value={act7!.applyClicks} name="Apply clicks" />
+          </section>
+
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <AdminSection title="What they did" description={`Newest first. ${data.timeline.length >= 150 ? "The latest 150 things." : `${data.timeline.length} things in all.`}`}>
+              <div className="-mx-1 mb-4 overflow-x-auto px-1">
+                <div className="flex gap-2" role="tablist" aria-label="Filter the timeline">
+                  {FILTERS.map((f) => (
+                    <button
+                      key={f.id}
+                      role="tab"
+                      aria-selected={filter === f.id}
+                      onClick={() => setFilter(f.id)}
+                      className={`shrink-0 rounded-full border px-3 py-1 text-xs transition-colors ${filter === f.id ? "border-foreground bg-foreground text-background" : "border-border text-foreground hover:bg-muted"}`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {!timeline.length ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">Nothing recorded here.</p>
+              ) : (
+                <ol className="space-y-5" data-timeline>
+                  {timeline.map((d) => (
+                    <li key={d.day}>
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{d.day}</p>
+                      <ol className="space-y-2 border-l border-border pl-4">
+                        {d.items.map((e, i) => {
+                          const Icon = KIND_ICON[e.kind] ?? CircleDot
+                          return (
+                            <li key={`${e.at}-${i}`} className="relative" data-event={e.kind}>
+                              <span className={`absolute -left-[25px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-background ${e.kind === "problem" ? "text-amber-600" : "text-muted-foreground"}`}>
+                                <Icon className="h-3.5 w-3.5" aria-hidden />
+                              </span>
+                              <p className="text-sm text-foreground">
+                                {e.text}
+                                {e.detail && <span className="text-muted-foreground"> · {MEDIUM_NAMES[e.detail] ?? e.detail}</span>}
+                              </p>
+                              <p className="text-xs text-muted-foreground">{time(e.at)}</p>
+                            </li>
+                          )
+                        })}
+                      </ol>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </AdminSection>
+
+            <div className="space-y-6">
+              <AdminSection title="How they joined">
+                <Facts
+                  rows={[
+                    ["Joined", date(a!.joinedAt)],
+                    ["Signed up with", methodLabel(s!.method)],
+                    ["Came from", s!.source],
+                    [
+                      "Shared with them by",
+                      s!.referral?.sharerId ? (
+                        <Link href={`/dashboard/admin/users/${s!.referral.sharerId}`} className="text-primary hover:underline">
+                          {s!.referral.sharer ?? "A member"}
+                        </Link>
+                      ) : s!.referral ? (
+                        "Someone not signed in"
+                      ) : (
+                        "—"
+                      ),
+                    ],
+                    ["Shared on", s!.referral ? `${channelLabel(s!.referral.channel)}${s!.referral.viaPlaylist ? " (a playlist)" : ""}` : "—"],
+                    ["Told us they heard from", s!.heardFrom ? `${heardFromLabel(s!.heardFrom.source)}${s!.heardFrom.detail ? `: ${s!.heardFrom.detail}` : ""}` : "—"],
+                  ]}
+                />
+              </AdminSection>
+
+              <AdminSection title="Account">
+                <Facts
+                  rows={[
+                    ["Email", a!.email],
+                    ["Email confirmed", a!.emailVerified ? "Yes" : "No"],
+                    ["Phone", a!.phone || "—"],
+                    ["Age", yearsOld(a!.dateOfBirth) ?? "—"],
+                    ["Last signed in", a!.lastLoginAt ? `${date(a!.lastLoginAt)} (${ago(a!.lastLoginAt)})` : "—"],
+                    ["First seen", date(act7!.firstSeenAt)],
+                    ["Last seen", act7!.lastSeenAt ? ago(act7!.lastSeenAt) : "—"],
+                    ["Browsers used", a!.browsers.toLocaleString()],
+                  ]}
+                />
+              </AdminSection>
+
+              <AdminSection title="Profile answers" description={p?.completionPercentage != null ? `${Math.round(p.completionPercentage)}% filled in.` : undefined}>
+                {p ? (
+                  <Facts
+                    rows={[
+                      ["Lives in", where || "—"],
+                      ["Career stage", label(p.careerStage)],
+                      ["Education", label(p.educationLevel)],
+                      ["Studies", [p.fieldOfStudy, p.institution].filter(Boolean).join(", ") || "—"],
+                      ["Interests", <Chips key="i" items={p.interests} />],
+                      ["Sectors", <Chips key="s" items={p.industrySectors} />],
+                      ["Skills", <Chips key="k" items={p.skills} />],
+                    ]}
+                  />
+                ) : (
+                  <p className="text-sm text-muted-foreground">They have not filled in a profile.</p>
+                )}
+              </AdminSection>
+            </div>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <AdminSection title="After applying" description="What they told us about listings they applied to.">
+              {act7!.outcomes.length ? (
+                <Facts rows={act7!.outcomes.map((o) => [OUTCOME_LABELS[o.status] ?? label(o.status), o.count.toLocaleString()])} />
+              ) : (
+                <p className="text-sm text-muted-foreground">No applications tracked.</p>
+              )}
+            </AdminSection>
+
+            <AdminSection title="How they arrive" description="How their visits started, and on what.">
+              {act7!.cameFrom.length || act7!.devices.length ? (
+                <Facts
+                  rows={[
+                    ...act7!.cameFrom.slice(0, 4).map((m) => [MEDIUM_NAMES[m.medium] ?? label(m.medium), `${m.visits} ${m.visits === 1 ? "visit" : "visits"}`] as [string, string]),
+                    ...act7!.devices.slice(0, 3).map((d) => [`${label(d.device)}, ${d.os}`, `${d.views} pages`] as [string, string]),
+                  ]}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">No visits recorded.</p>
+              )}
+            </AdminSection>
+
+            <AdminSection title="Messages we sent" description="Push and email, and how many they opened.">
+              {data.messages.length ? (
+                <Facts rows={data.messages.slice(0, 6).map((m) => [`${m.channel === "email" ? "Email" : "Push"}: ${label(m.kind)}`, `${m.opened} of ${m.sent} opened`])} />
+              ) : (
+                <p className="text-sm text-muted-foreground">Nothing sent yet.</p>
+              )}
+            </AdminSection>
+
+            <AdminSection title="Payments" description="Work with us orders made with this email.">
+              {data.payments.length ? (
+                <Facts rows={data.payments.map((o) => [`${date(o.createdAt)} · ${label(o.track)}`, `${naira(o.amountNg)} ${o.status === "paid" ? "paid" : `(${label(o.status)})`}`])} />
+              ) : (
+                <p className="text-sm text-muted-foreground">No orders.</p>
+              )}
+            </AdminSection>
+
+            <AdminSection title="Other activity">
+              <Facts
+                rows={[
+                  ["Pages viewed", act7!.pageViews.toLocaleString()],
+                  ["Likes", act7!.likes.toLocaleString()],
+                  ["Shares", act7!.shares.toLocaleString()],
+                  ["Playlists made", act7!.playlists.toLocaleString()],
+                  ["Survey answers", act7!.surveysAnswered.toLocaleString()],
+                ]}
+              />
+            </AdminSection>
+
+            <AdminSection title="Account actions">
+              <div className="space-y-4" data-person-actions>
+                {a!.status === "pending" && (
+                  <div className="flex gap-2">
+                    <Button className="flex-1" disabled={!!busy} onClick={() => act("approve", () => ApiClient.approveUser(a!.id), "Approved")}>
+                      <UserCheck className="mr-1.5 h-4 w-4" aria-hidden />
+                      Approve
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      disabled={!!busy}
+                      onClick={() => {
+                        const why = window.prompt("Why are you rejecting this account?")
+                        if (why?.trim()) void act("reject", () => ApiClient.rejectUser(a!.id, why.trim()), "Rejected")
+                      }}
+                    >
+                      Reject
+                    </Button>
+                  </div>
+                )}
+                <div>
+                  <p className="mb-1.5 text-xs text-muted-foreground">Role</p>
+                  <div className="flex gap-2">
+                    <Select value={role} onValueChange={setRole}>
+                      <SelectTrigger className="flex-1" aria-label="Role">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ROLE_OPTIONS.map((r) => (
+                          <SelectItem key={r.value} value={r.value}>
+                            {r.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button variant="outline" disabled={!!busy || role === a!.role} onClick={() => act("role", changeRole, `Role changed to ${roleLabel(role)}`)}>
+                      Save
+                    </Button>
+                  </div>
+                </div>
+                <Button
+                  variant={a!.isActive ? "outline" : "default"}
+                  className="w-full"
+                  disabled={!!busy || a!.id === me?._id}
+                  onClick={() => act("toggle", () => ApiClient.toggleUserStatus(a!.id, !a!.isActive), a!.isActive ? "Account switched off" : "Account switched on")}
+                >
+                  {a!.isActive ? <UserX className="mr-1.5 h-4 w-4" aria-hidden /> : <UserCheck className="mr-1.5 h-4 w-4" aria-hidden />}
+                  {a!.isActive ? "Switch account off" : "Switch account on"}
+                </Button>
+                <Button variant="outline" className="w-full text-red-700 hover:text-red-800 dark:text-red-400" disabled={!!busy} onClick={() => setConfirmDelete(true)} data-delete-tracking>
+                  <Trash2 className="mr-1.5 h-4 w-4" aria-hidden />
+                  Delete their tracking data
+                </Button>
+              </div>
+            </AdminSection>
+          </div>
+
+          {a!.role === ROLES.MONITOR && <MonitorAssignmentsPanel monitorId={a!.id} />}
+
+          <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete {a!.name || a!.email}&apos;s tracking data?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Their visits, searches, clicks, sign-in steps, survey answers and messages log are removed for good, here and in PostHog. Their account, saved items and applications stay. Use this when they ask us to.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep it</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-red-600 text-white hover:bg-red-700"
+                  data-confirm-delete
+                  onClick={() => void act("delete", () => deleteTracking(a!.email), (n) => `Tracking data deleted (${n.toLocaleString()} records)`)}
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      )}
     </AdminShell>
   )
 }
