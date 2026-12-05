@@ -51,6 +51,7 @@ export const ANALYTICS_SECTIONS: AnalyticsSection[] = [
     question: "Where do people drop off?",
     href: `${A}/flow`,
     pages: [
+      { href: `${A}/flow`, label: "Summary" },
       { href: `${A}/signup`, label: "Sign-up" },
       { href: `${A}/discovery`, label: "Finding listings" },
       { href: `${A}/journey`, label: "Applying" },

@@ -7,7 +7,7 @@
  */
 
 import Link from "next/link"
-import { RiArrowRightLine, RiLightbulbLine } from "react-icons/ri"
+import { RiAlarmWarningLine, RiArrowRightLine, RiErrorWarningLine, RiInformationLine, RiLightbulbLine } from "react-icons/ri"
 
 import { cn } from "@/lib/utils"
 
@@ -102,5 +102,62 @@ export function DetailLink({ href, children }: { href: string; children: React.R
       {children}
       <RiArrowRightLine className="h-3.5 w-3.5" aria-hidden />
     </Link>
+  )
+}
+
+export type FindingItem = { level: "serious" | "warning" | "info"; text: string; href: string }
+
+/** Problems and facts worth knowing, worst first, each linking to the detail. */
+export function Findings({ items, empty = "Nothing stands out in this period." }: { items: FindingItem[]; empty?: string }) {
+  if (!items.length) return <p className="text-sm text-muted-foreground" data-findings="0">{empty}</p>
+  return (
+    <ul className="space-y-2" data-findings={items.length}>
+      {items.map((f) => (
+        <li key={f.text}>
+          <Link href={f.href} data-finding={f.level} className="flex items-start gap-3 rounded-xl border border-border bg-card p-3.5 transition-colors hover:bg-muted/40">
+            {f.level === "serious" ? (
+              <RiErrorWarningLine className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" aria-label="Serious" />
+            ) : f.level === "warning" ? (
+              <RiAlarmWarningLine className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-label="Worth a look" />
+            ) : (
+              <RiInformationLine className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-label="For information" />
+            )}
+            <p className="min-w-0 flex-1 text-sm text-foreground">{f.text}</p>
+            <RiArrowRightLine className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export type Step = { label: string; people: number }
+
+/**
+ * A stage of the path as steps: bar length is the share of the stage's first
+ * step, and each step says what share of the step before made it.
+ */
+export function StepBars({ steps, unit = "people" }: { steps: Step[]; unit?: string }) {
+  const top = steps[0]?.people || 0
+  if (!top) return <p className="text-sm text-muted-foreground">Nobody reached this stage in this period.</p>
+  return (
+    <ol className="space-y-2.5">
+      {steps.map((s, i) => {
+        const before = i ? steps[i - 1].people : null
+        const kept = before ? Math.min(1, s.people / before) : null
+        return (
+          <li key={s.label} className="grid grid-cols-[9.5rem_1fr_auto] items-center gap-3" title={`${s.label}: ${s.people.toLocaleString()} ${unit}`} data-flow-step={s.label}>
+            <p className="text-sm text-foreground">{s.label}</p>
+            <div className="h-2.5 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full" style={{ width: `${Math.max((s.people / top) * 100, s.people ? 1 : 0)}%`, background: ORANGE }} />
+            </div>
+            <p className="whitespace-nowrap text-right text-sm tabular-nums text-foreground">
+              {s.people.toLocaleString()}
+              {kept != null ? <span className={cn("ml-1.5 text-xs", kept < 0.5 ? "font-medium text-red-600 dark:text-red-400" : "text-muted-foreground")}>{Math.round(kept * 100)}%</span> : null}
+            </p>
+          </li>
+        )
+      })}
+    </ol>
   )
 }

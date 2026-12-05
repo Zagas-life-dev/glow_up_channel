@@ -29,7 +29,7 @@ export function ChangeLine({ change, period }: { change: Change; period: string 
   )
 }
 
-export function Kpi({ label, value, change, period, explain, href }: { label: string; value: string; change: Change; period: string; explain: string; href: string }) {
+export function Kpi({ label, value, change, period = "", explain, href }: { label: string; value: string; change?: Change; period?: string; explain: string; href: string }) {
   return (
     <Link
       href={href}
@@ -38,7 +38,7 @@ export function Kpi({ label, value, change, period, explain, href }: { label: st
     >
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-[1.75rem]">{value}</p>
-      <ChangeLine change={change} period={period} />
+      {change ? <ChangeLine change={change} period={period} /> : null}
       <p className="mt-2 text-xs text-muted-foreground">{explain}</p>
     </Link>
   )

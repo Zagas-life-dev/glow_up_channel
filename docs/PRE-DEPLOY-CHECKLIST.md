@@ -250,4 +250,9 @@ New collections and indexes are created automatically when the backend starts
   demographics and heard-from reports; if one fails, its block shows loading and
   the rest still work.
 
+### Admin rebuild, batch 3: User flow summary (frontend only)
+- New page `/dashboard/admin/analytics/flow` (was a redirect). Built from the existing sign-up, discovery, journey and surveys reports, so there's **no new backend route**.
+- Shows "What to fix first" findings, 4 stages (becoming a member, finding a listing, applying, after applying) and tables of problems.
+- After deploy: open Analytics → User flow. Check that the findings and stage cards load, and that each "See detail" link opens the right sub-page.
+
 <!-- Items still to be built are added below as each batch is finished. -->

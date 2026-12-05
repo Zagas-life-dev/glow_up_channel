@@ -205,7 +205,7 @@ export default function AdminAnalyticsOverview() {
           <AdminSection
             title="From visit to outcome"
             description="Different people at each step in this period."
-            actions={<Link href="/dashboard/admin/analytics/journey" className="text-xs font-medium text-primary hover:underline">See the full flow</Link>}
+            actions={<Link href="/dashboard/admin/analytics/flow" className="text-xs font-medium text-primary hover:underline">See the full flow</Link>}
           >
             {data ? <Funnel funnel={data.funnel} /> : <AdminSkeletonStats count={2} />}
           </AdminSection>
