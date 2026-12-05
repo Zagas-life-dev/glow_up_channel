@@ -15,6 +15,10 @@ import { cn } from "@/lib/utils"
  *
  * Size comes entirely from `className` — the same component works at 64px in a
  * row and 176px in a page header.
+ *
+ * When the backend sends `images` (the listings' flyers or stock photos), the
+ * three cards show those pictures instead of flat colours, so the cover hints at
+ * what is inside. Missing pictures fall back to the colour for that card.
  */
 
 const ITEM_TYPES = ["opportunity", "job", "event", "resource"] as const
@@ -94,6 +98,22 @@ interface PlaylistCoverProps {
    * creator who set a cover on a new list wants to see it before it has items.
    */
   imageUrl?: string | null
+  /** Up to four listing pictures (flyers first); fills the stacked cards. */
+  images?: string[] | null
+}
+
+/** A card in the stack: a listing picture when there is one, else its colour. */
+function cardStyle(fill: string, image: string | undefined, rotate: number): React.CSSProperties {
+  return image
+    ? {
+        backgroundColor: fill,
+        backgroundImage: `url("${image.replace(/"/g, "%22")}")`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+        transform: `rotate(${rotate}deg)`,
+        boxShadow: "0 0 0 2px #0B1233",
+      }
+    : { background: fill, transform: `rotate(${rotate}deg)` }
 }
 
 export function PlaylistCover({
@@ -103,6 +123,7 @@ export function PlaylistCover({
   className,
   rounded = "rounded-up-lg",
   imageUrl,
+  images,
 }: PlaylistCoverProps) {
   if (imageUrl) {
     return (
@@ -133,24 +154,17 @@ export function PlaylistCover({
 
   const fills = stackFills(seed, types)
   const tilt = (seedHash(seed) % 5) - 2
+  // Biggest card gets the first picture (a real flyer when the list has one).
+  const pics = (images ?? []).filter(Boolean)
 
   return (
     <div
       aria-hidden
       className={cn("relative shrink-0 overflow-hidden bg-up-navy dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]", rounded, className)}
     >
-      <i
-        className="absolute left-[10%] top-[14%] h-[48%] w-[62%] rounded-[18%]"
-        style={{ background: fills[0], transform: `rotate(${-8 + tilt}deg)` }}
-      />
-      <i
-        className="absolute left-[34%] top-[34%] h-[44%] w-[58%] rounded-[18%]"
-        style={{ background: fills[1], transform: `rotate(${6 - tilt}deg)` }}
-      />
-      <i
-        className="absolute left-[16%] top-[62%] h-[30%] w-[40%] rounded-[18%]"
-        style={{ background: fills[2], transform: `rotate(${-3 + tilt}deg)` }}
-      />
+      <i className="absolute left-[10%] top-[14%] h-[48%] w-[62%] rounded-[18%]" style={cardStyle(fills[0], pics[1], -8 + tilt)} />
+      <i className="absolute left-[34%] top-[34%] h-[44%] w-[58%] rounded-[18%]" style={cardStyle(fills[1], pics[0], 6 - tilt)} />
+      <i className="absolute left-[16%] top-[62%] h-[30%] w-[40%] rounded-[18%]" style={cardStyle(fills[2], pics[2], -3 + tilt)} />
       <SeasonalCoverTrim />
     </div>
   )

@@ -8,6 +8,9 @@ import { BRAND_LOGOS, brandLogoUrl } from "@/lib/seo/brand"
  * Listings without their own picture used to unfurl on WhatsApp as the bare logo,
  * so a shared link said nothing about the job. lib/seo/metadata points og:image here
  * whenever a listing has no image. Two-colour brand: navy and orange, lime for events.
+ *
+ * A listing with a free stock photo (/up-updates) gets it as the card's backdrop
+ * under a navy fade, with the photographer credited in the corner.
  */
 
 const NAVY = "#0B1233"
@@ -25,6 +28,26 @@ type Loose = {
   provider?: string
   location?: { city?: string | null; province?: string | null; country?: string | null; isRemote?: boolean }
   dates?: { applicationDeadline?: string | null; registrationDeadline?: string | null; startDate?: string | null }
+  stockImage?: { url?: string | null; credit?: string | null } | null
+}
+
+/** A stock photo the card renderer can draw: JPEG (it can't read WebP/AVIF), 1200 wide. */
+function backdropUrl(raw?: string | null): string | null {
+  if (!raw || !/^https:\/\/(images\.unsplash\.com|images\.pexels\.com|cdn\.pixabay\.com)\//.test(raw)) return null
+  try {
+    const u = new URL(raw)
+    if (u.hostname === "images.unsplash.com") {
+      u.searchParams.set("fm", "jpg")
+      u.searchParams.set("w", "1200")
+      u.searchParams.delete("auto")
+    } else if (u.hostname === "images.pexels.com") {
+      u.searchParams.set("w", "1200")
+      u.searchParams.delete("auto")
+    }
+    return u.toString()
+  } catch {
+    return null
+  }
 }
 
 async function load(kind: Kind, id: string): Promise<Loose | null> {
@@ -54,10 +77,23 @@ export async function GET(_req: Request, { params }: { params: Promise<{ type: s
   const when = dateLine(kind, doc)
   const accent = kind === "events" ? LIME : ORANGE
   const title = doc.title.length > 110 ? `${doc.title.slice(0, 107)}…` : doc.title
+  const photo = backdropUrl(doc.stockImage?.url)
+  const credit = photo && doc.stockImage?.credit ? `Photo: ${doc.stockImage.credit}` : null
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: NAVY, color: "#fff", padding: "64px 72px", fontFamily: "sans-serif" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: NAVY }}>
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} width={1200} height={630} alt="" style={{ position: "absolute", inset: 0, width: 1200, height: 630, objectFit: "cover" }} />
+        ) : null}
+        {photo ? (
+          <div style={{ position: "absolute", inset: 0, display: "flex", background: "linear-gradient(90deg, rgba(11,18,51,0.96) 0%, rgba(11,18,51,0.88) 45%, rgba(11,18,51,0.35) 100%)" }} />
+        ) : null}
+        {credit ? (
+          <div style={{ position: "absolute", right: 24, bottom: 20, display: "flex", fontSize: 18, color: "rgba(255,255,255,0.75)" }}>{credit}</div>
+        ) : null}
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", color: "#fff", padding: "64px 72px", fontFamily: "sans-serif", position: "relative" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <div style={{ display: "flex", background: accent, color: NAVY, fontSize: 28, fontWeight: 800, padding: "8px 22px", borderRadius: 999 }}>{LABEL[kind]}</div>
           {when ? <div style={{ display: "flex", fontSize: 30, color: accent, fontWeight: 700 }}>{when}</div> : null}
@@ -72,6 +108,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ type: s
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={brandLogoUrl(BRAND_LOGOS.orange, { height: 48, format: "png" })} width={96} height={96} alt="UP" style={{ borderRadius: 24 }} />
         </div>
+      </div>
       </div>
     ),
     {

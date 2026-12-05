@@ -439,6 +439,7 @@ function PlaylistsPageInner() {
                         types={(playlist.items ?? []).map((item) => item.contentType)}
                         empty={(playlist.itemCount || 0) === 0}
                         imageUrl={playlist.coverImage}
+                        images={(playlist as { coverImages?: string[] }).coverImages}
                         className="h-14 w-14 transition-transform duration-200 group-hover:scale-[1.04] sm:h-16 sm:w-16"
                       />
 

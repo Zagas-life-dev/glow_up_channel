@@ -133,6 +133,7 @@ export default function AddToPlaylistModal({ isOpen, onClose, item, onItemAddedT
             types={(playlist.items ?? []).map((i) => i.contentType)}
             empty={(playlist.itemCount || 0) === 0}
             imageUrl={playlist.coverImage}
+                        images={(playlist as { coverImages?: string[] }).coverImages}
             rounded="rounded-up-md"
             className="h-12 w-12"
           />

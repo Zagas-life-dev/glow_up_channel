@@ -605,6 +605,7 @@ export default function PlaylistDetailPage() {
                 types={items.map((item) => item.contentType)}
                 empty={items.length === 0}
                 imageUrl={playlist.coverImage}
+                        images={(playlist as { coverImages?: string[] }).coverImages}
                 className="h-[4.5rem] w-[4.5rem] sm:h-24 sm:w-24 lg:mb-6 lg:h-60 lg:w-full lg:rounded-up-xl"
                 rounded="rounded-2xl lg:rounded-[1.75rem]"
               />

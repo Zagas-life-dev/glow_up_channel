@@ -407,6 +407,8 @@ self.addEventListener("push", (event) => {
     (async () => {
       await self.registration.showNotification(payload.title || "UP", {
         body: payload.body || "",
+        // The listing's flyer or stock photo (Android, desktop Chrome; iOS ignores it).
+        ...(payload.image ? { image: payload.image } : {}),
         icon: "/icons/icon-192.png",
         badge: "/icons/badge-96.png",
         tag: payload.tag || "glowup-push",

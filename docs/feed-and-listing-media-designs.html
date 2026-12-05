@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feed And Listing Media</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0B1233; --orange: #FF6A00; --orange-ink: #D94F00; --lime: #D6FF3F; --cream: #FBF8F2;
+    --page: #F2EFE8; --card: #FFFFFF; --ink: #0B1233; --muted: #5B6178; --line: #E7E2D6; --fill: #F2EFE8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --page: #0A0E24; --card: #121839; --ink: #F3F1EA; --muted: #A8ADC4; --line: #262D57; --fill: #1A2147; --cream: #0E1430; }
+  }
+  :root[data-theme="dark"] { --page: #0A0E24; --card: #121839; --ink: #F3F1EA; --muted: #A8ADC4; --line: #262D57; --fill: #1A2147; --cream: #0E1430; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--page); color: var(--ink); font-family: "Plus Jakarta Sans", system-ui, sans-serif; padding: 32px 16px 64px; }
+  header, section > h2, section > p.sub { max-width: 1280px; margin-left: auto; margin-right: auto; }
+  h1 { font-family: Unbounded, sans-serif; font-weight: 800; font-size: clamp(22px, 4vw, 32px); }
+  h1 em { font-style: normal; color: var(--orange); }
+  .lede { margin-top: 8px; max-width: 800px; color: var(--muted); line-height: 1.5; }
+  section { margin-top: 40px; }
+  section > h2 { font-family: Unbounded, sans-serif; font-size: 19px; font-weight: 800; }
+  section > p.sub { margin-top: 6px; color: var(--muted); font-size: 14px; }
+  .grid { max-width: 1280px; margin: 18px auto 0; display: grid; gap: 24px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+  figure { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  figcaption h3 { font-family: Unbounded, sans-serif; font-size: 15px; font-weight: 800; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  figcaption h3 span { font: 700 11px "Plus Jakarta Sans"; color: var(--orange); letter-spacing: .08em; text-transform: uppercase; }
+  figcaption p { margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  figcaption ul { margin-top: 6px; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+  figcaption b { color: var(--ink); }
+
+  .phone { width: 100%; max-width: 360px; margin: 0 auto; background: var(--cream); border-radius: 28px; padding: 12px; box-shadow: inset 0 0 0 1px var(--line); max-height: 640px; overflow: auto; }
+  .phone .stack { display: flex; flex-direction: column; gap: 10px; }
+
+  /* the card as it is today */
+  .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+  .card .in { padding: 14px 16px 12px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .who { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; }
+  .chip { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; flex-shrink: 0; }
+  .chip.opp { background: #FFE6D4; } .chip.job { background: var(--fill); } .chip.evt { background: #F1FFC2; }
+  .who b { font-weight: 800; } .who span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { flex-shrink: 0; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 99px; background: #FFE6D4; color: var(--orange-ink); }
+  .title { margin-top: 10px; font-size: 15.5px; font-weight: 800; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .desc { margin-top: 5px; font-size: 13px; line-height: 1.45; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .meta { margin-top: 9px; display: flex; gap: 12px; font-size: 12px; color: var(--muted); }
+  .acts { margin-top: 10px; display: flex; gap: 14px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 9px; }
+  .credit { font-size: 9.5px; font-weight: 600; color: rgba(255,255,255,.88); background: rgba(0,0,0,.55); padding: 2px 6px; border-radius: 99px; }
+
+  /* F1 thumbnail right */
+  .f1 .in { display: grid; grid-template-columns: 1fr 76px; gap: 12px; }
+  .f1 .thumb { width: 76px; height: 76px; border-radius: 14px; background-size: cover; background-position: center; margin-top: 34px; }
+  .f1 .full { grid-column: 1 / -1; }
+  /* F2 banner top */
+  .f2 .banner { position: relative; height: 150px; background-size: cover; background-position: center; }
+  .f2 .banner .credit { position: absolute; right: 8px; bottom: 8px; }
+  /* F3 flyer-only banner, stock as thumb */
+  .f3 .banner { position: relative; height: 170px; background-size: cover; background-position: center top; }
+  .f3 .banner .credit { position: absolute; right: 8px; bottom: 8px; }
+  /* F4 image peek */
+  .f4 .peek { position: absolute; top: 0; right: 0; bottom: 0; width: 46%; background-size: cover; background-position: center; }
+  .f4 .peek::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--card) 0%, rgba(255,255,255,0) 70%); }
+  :root[data-theme="dark"] .f4 .peek::after { background: linear-gradient(90deg, var(--card) 0%, rgba(18,24,57,0) 70%); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .f4 .peek::after { background: linear-gradient(90deg, var(--card) 0%, rgba(18,24,57,0) 70%); } }
+  .f4 .in { position: relative; padding-right: 40%; }
+  .f4 .pill { position: absolute; top: 12px; right: 12px; z-index: 2; }
+  /* F5 mixed: big flyer card every few, others plain */
+  .f5 .big .banner { height: 220px; background-size: cover; background-position: center top; position: relative; }
+  .f5 .big .banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(11,18,51,.85) 100%); }
+  .f5 .big .over { position: absolute; left: 14px; right: 14px; bottom: 12px; color: #fff; z-index: 1; }
+  .f5 .big .over .title { color: #fff; margin-top: 0; }
+  .f5 .big .over .k { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--lime); }
+
+  /* listing pages */
+  .page { width: 100%; max-width: 360px; margin: 0 auto; background: var(--cream); border-radius: 28px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); max-height: 680px; overflow-y: auto; }
+  .nav { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: var(--navy); color: #fff; font: 800 15px Unbounded; }
+  .nav i { color: var(--orange); font-style: normal; }
+  .body { padding: 16px; }
+  .k2 { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--orange-ink); }
+  .h { font-family: Unbounded, sans-serif; font-size: 21px; font-weight: 800; line-height: 1.12; margin-top: 6px; }
+  .org { margin-top: 6px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+  .facts { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .facts div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 11.5px; color: var(--muted); }
+  .facts b { display: block; color: var(--ink); font-size: 13px; margin-top: 2px; }
+  .cta { margin-top: 14px; height: 46px; border-radius: 99px; background: var(--orange); color: var(--navy); display: grid; place-items: center; font-weight: 800; }
+  .para { margin-top: 14px; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+  /* L1 flyer hero */
+  .l1 .hero { position: relative; height: 300px; overflow: hidden; background: #000; }
+  .l1 .hero .bg { position: absolute; inset: -20px; background-size: cover; background-position: center; filter: blur(22px) brightness(.6); }
+  .l1 .hero img { position: relative; display: block; height: 100%; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .l1 .hero .credit, .l2 .credit, .l3 .credit { position: absolute; right: 10px; bottom: 10px; }
+  .l1 .hero .zoom { position: absolute; left: 10px; bottom: 10px; font-size: 11px; font-weight: 700; color: #fff; background: rgba(0,0,0,.55); padding: 4px 9px; border-radius: 99px; }
+  /* L2 flyer as a card in the facts */
+  .l2 .flyercard { position: relative; margin-top: 14px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+  .l2 .flyercard img { display: block; width: 100%; }
+  .l2 .flyercard .lbl { position: absolute; left: 10px; top: 10px; font-size: 11px; font-weight: 800; background: var(--card); color: var(--ink); padding: 4px 9px; border-radius: 99px; }
+  /* L3 stock banner */
+  .l3 .banner { position: relative; height: 170px; background-size: cover; background-position: center; }
+  .l3 .banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,18,51,0) 30%, rgba(11,18,51,.7) 100%); }
+  .l3 .banner .credit { z-index: 1; }
+  footer { max-width: 1280px; margin: 36px auto 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pictures in the <em>feed</em> and on <em>listing pages</em></h1>
+  <p class="lede">Real listings from UP today. "Flyer" is the organiser's own image; "stock" is a free photo from the library, credited. Each option says what it costs. Feed cards stay mostly text today, so the question is how much picture the feed can take before it slows down the scan.</p>
+</header>
+
+<section>
+  <h2>Feed cards</h2>
+  <p class="sub">Same five listings in each phone: two real flyers, two stock photos, one with nothing.</p>
+  <div class="grid" id="feed"></div>
+</section>
+
+<section>
+  <h2>Listing pages</h2>
+  <p class="sub">The top of a listing page. Stories already use stock photos; whether a listing page should is a separate choice (L3).</p>
+  <div class="grid" id="pages"></div>
+</section>
+
+<footer>Design board only: nothing here ships until you pick. Fonts and colours follow UP (Unbounded, Plus Jakarta Sans, navy, orange, lime for events).</footer>
+
+<script>
+const L = [
+  { kind: "evt", label: "Event", org: "Wear Nigeria", title: "Wear Nigeria 2026", desc: "Celebrating Nigerian fashion, textiles and craftsmanship across three days in Lagos.", pill: "Starts in 8h", where: "Lagos", flyer: true, site: "tix.africa",
+    img: "https://res.cloudinary.com/tix-africa/image/upload/v1/event_media/22dd24ca-accc-48f3-bcef-52f20fa87fe7/nr2gztvt13avancem7qm.png?_a=BACMTiGT" },
+  { kind: "opp", label: "Opportunity", org: "Kern Foundation", title: "The Women and Girl's Fund 2027-2028 Competitive Grant", desc: "Grants for organisations improving the lives of women and girls.", pill: "6 days left", where: "Remote", flyer: true, site: "kernfoundation.org",
+    img: "https://www.kernfoundation.org/wp-content/uploads/2026/08/Website_banner_cropped_v5.jpg" },
+  { kind: "opp", label: "Opportunity", org: "US Embassy", title: "Fulbright Foreign Student Program 2026-27", desc: "Fully funded graduate study in the United States for Nigerian applicants.", pill: "12 days left", where: "Nigeria", flyer: false, site: "Nqobile Vundla / Unsplash",
+    img: "https://images.unsplash.com/photo-1594750852517-f37738fa2384?w=900&q=75&fit=crop" },
+  { kind: "job", label: "Job", org: "Access Bank", title: "Entry Level Training Programme 2026", desc: "A paid graduate trainee programme with rotations across the bank.", pill: "3 days left", where: "Lagos", flyer: false, site: "Christina @ wocintechchat / Unsplash",
+    img: "https://images.unsplash.com/photo-1573164574511-73c773193279?w=900&q=75&fit=crop" },
+  { kind: "job", label: "Job", org: "Castville Solutions", title: "Social Media Manager (Remote)", desc: "Plan and run social channels for a growing services firm.", pill: "11 days left", where: "Remote", flyer: false, site: null, img: null },
+];
+const icon = { evt: "📅", opp: "🎓", job: "💼" };
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const credit = (l) => l.site ? `<span class="credit">${l.flyer ? "Flyer via " : "Photo: "}${esc(l.site)}</span>` : "";
+const head = (l) => `<div class="top"><div class="who"><span class="chip ${l.kind}">${icon[l.kind]}</span><b>${l.label}</b><span>· ${esc(l.org)}</span></div><span class="pill">${esc(l.pill)}</span></div>`;
+const text = (l) => `<div class="title">${esc(l.title)}</div><div class="desc">${esc(l.desc)}</div><div class="meta"><span>📍 ${esc(l.where)}</span></div><div class="acts"><span>♡ Like</span><span>🔖 Save</span><span>↗ Share</span></div>`;
+const bg = (u) => `background-image:url('${u}')`;
+
+const FEED = [
+  { id: "F0", name: "Today", tag: "Reference", desc: "The card as it is now: text only.", pros: ["Fastest to scan", "Lightest on data"], cons: ["Every card looks the same"],
+    card: (l) => `<div class="card"><div class="in">${head(l)}${text(l)}</div></div>` },
+  { id: "F1", name: "Thumbnail right", tag: "Safe", desc: "A 76px square on the right, flyer or stock. The card keeps its height.", pros: ["Feed stays dense", "Small images, little data"], cons: ["Flyers are too small to read"],
+    card: (l) => `<div class="card f1"><div class="in"><div>${head(l)}<div class="title">${esc(l.title)}</div><div class="desc">${esc(l.desc)}</div></div>${l.img ? `<div class="thumb" style="${bg(l.img)}"></div>` : "<div></div>"}<div class="full"><div class="meta"><span>📍 ${esc(l.where)}</span></div><div class="acts"><span>♡ Like</span><span>🔖 Save</span><span>↗ Share</span></div></div></div></div>` },
+  { id: "F2", name: "Banner on every card", tag: "Bold", desc: "A 150px picture across the top of every card that has one.", pros: ["Most visual, Instagram-like", "Flyers get noticed"], cons: ["About half as many cards per screen", "Heavy on mobile data"],
+    card: (l) => `<div class="card f2">${l.img ? `<div class="banner" style="${bg(l.img)}">${credit(l)}</div>` : ""}<div class="in">${head(l)}${text(l)}</div></div>` },
+  { id: "F3", name: "Banner for flyers only", tag: "Recommended", desc: "Real flyers get the banner; stock photos stay a small thumbnail; no picture, no change.", pros: ["Rewards organisers who give a flyer", "Feed stays honest: big = real", "Data spent where it matters"], cons: ["Mixed card heights"],
+    card: (l) => l.img && l.flyer ? `<div class="card f3"><div class="banner" style="${bg(l.img)}">${credit(l)}</div><div class="in">${head(l)}${text(l)}</div></div>`
+      : l.img ? `<div class="card f1"><div class="in"><div>${head(l)}<div class="title">${esc(l.title)}</div><div class="desc">${esc(l.desc)}</div></div><div class="thumb" style="${bg(l.img)}"></div><div class="full"><div class="meta"><span>📍 ${esc(l.where)}</span></div><div class="acts"><span>♡ Like</span><span>🔖 Save</span><span>↗ Share</span></div></div></div></div>`
+      : `<div class="card"><div class="in">${head(l)}${text(l)}</div></div>` },
+  { id: "F4", name: "Picture peek", tag: "Subtle", desc: "The picture fades in from the right edge behind the text.", pros: ["Looks premium", "Same card height as today"], cons: ["Text column gets narrow", "Busy flyers fight the text"],
+    card: (l) => `<div class="card f4">${l.img ? `<div class="peek" style="${bg(l.img)}"></div>` : ""}<div class="in">${head(l).replace('<span class="pill">', '<span class="pill" style="position:static">')}${text(l)}</div></div>` },
+  { id: "F5", name: "Feature every 5th", tag: "Magazine", desc: "Normal cards, with one big flyer card every few items (events and top picks).", pros: ["Breaks the scroll rhythm", "Keeps the feed fast"], cons: ["Needs a rule for which listing gets featured"],
+    card: (l, i) => i === 0 && l.img ? `<div class="card f5 big"><div class="banner" style="${bg(l.img)}"><div class="over"><div class="k">${l.label} · ${esc(l.where)}</div><div class="title">${esc(l.title)}</div></div></div><div class="in" style="padding-top:10px"><div class="acts" style="margin-top:0;border-top:0;padding-top:0"><span class="pill">${esc(l.pill)}</span><span>🔖 Save</span><span>↗ Share</span></div></div></div>` : `<div class="card"><div class="in">${head(l)}${text(l)}</div></div>` },
+];
+
+const PAGES = [
+  { id: "L1", name: "Flyer hero", tag: "Recommended", desc: "The whole flyer at the top over a blur of itself; tap to open it full screen.", pros: ["The real flyer, uncropped", "Matches Stories' blur stage"], cons: ["Pushes the Apply button down"],
+    html: (l) => `<div class="page l1"><div class="nav">U<i>P</i></div><div class="hero"><div class="bg" style="${bg(l.img)}"></div><img src="${l.img}" alt="" referrerpolicy="no-referrer"><span class="zoom">⤢ View flyer</span>${credit(l)}</div><div class="body"><div class="k2">${l.label} · ${esc(l.where)}</div><div class="h">${esc(l.title)}</div><div class="org">${esc(l.org)}</div><div class="cta">Register ↗</div><div class="facts"><div>Starts<b>8 Dec 2026</b></div><div>Price<b>Free</b></div></div><p class="para">${esc(l.desc)}</p></div></div>`, item: 0 },
+  { id: "L2", name: "Flyer below the facts", tag: "Calm", desc: "Title, facts and Apply first; the flyer follows as a card, labelled.", pros: ["Apply stays above the fold", "Flyer still there for detail"], cons: ["Some people won't scroll to it"],
+    html: (l) => `<div class="page l2"><div class="nav">U<i>P</i></div><div class="body"><div class="k2">${l.label} · ${esc(l.where)}</div><div class="h">${esc(l.title)}</div><div class="org">${esc(l.org)}</div><div class="facts"><div>Deadline<b>11 Dec 2026</b></div><div>Funding<b>Grant</b></div></div><div class="cta">Apply ↗</div><div class="flyercard"><img src="${l.img}" alt="" referrerpolicy="no-referrer"><span class="lbl">The organiser's flyer</span>${credit(l)}</div><p class="para">${esc(l.desc)}</p></div></div>`, item: 1 },
+  { id: "L3", name: "Stock banner (no flyer)", tag: "Optional", desc: "Listings without a flyer get their stock photo as a short banner, credited.", pros: ["No listing page looks empty", "Same picture as its Story and share card"], cons: ["A stock photo could be mistaken for the organiser's"],
+    html: (l) => `<div class="page l3"><div class="nav">U<i>P</i></div><div class="banner" style="${bg(l.img)}">${credit(l)}</div><div class="body"><div class="k2">${l.label} · ${esc(l.where)}</div><div class="h">${esc(l.title)}</div><div class="org">${esc(l.org)}</div><div class="facts"><div>Deadline<b>17 Dec 2026</b></div><div>Funding<b>Full</b></div></div><div class="cta">Apply ↗</div><p class="para">${esc(l.desc)}</p></div></div>`, item: 2 },
+];
+
+const fig = (d, inner) => `<figure><div>${inner}</div><figcaption><h3>${d.id}. ${esc(d.name)} <span>${esc(d.tag)}</span></h3><p>${esc(d.desc)}</p><ul>${d.pros.map((p) => `<li><b>+</b> ${esc(p)}</li>`).join("")}${d.cons.map((c) => `<li><b>−</b> ${esc(c)}</li>`).join("")}</ul></figcaption></figure>`;
+document.getElementById("feed").innerHTML = FEED.map((d) => fig(d, `<div class="phone"><div class="stack">${L.map((l, i) => d.card(l, i)).join("")}</div></div>`)).join("");
+document.getElementById("pages").innerHTML = PAGES.map((d) => fig(d, d.html(L[d.item]))).join("");
+</script>
+</body>
+</html>
