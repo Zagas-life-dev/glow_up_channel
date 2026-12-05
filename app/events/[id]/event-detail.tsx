@@ -258,6 +258,7 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
         <DetailHero
           eyebrow={eyebrow}
           title={event.title}
+          flyer={((event as { image?: string | null }).image) ? { url: (event as { image?: string | null }).image as string, site: applyHost(registrationUrl) } : null}
           subtitle={subtitle}
           tiles={tiles}
           accent="emerald"

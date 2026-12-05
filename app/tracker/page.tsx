@@ -41,6 +41,7 @@ import {
   type TrackerStatus,
 } from "@/lib/tracker/types"
 import { cn } from "@/lib/utils"
+import { thumbUrl } from "@/lib/media/thumb"
 import { DeadlinePill, KindChip, toUpKind } from "@/components/up/kind"
 
 /** What a person can move an entry to from this page, per bucket. */
@@ -110,7 +111,19 @@ function EntryRow({
 
   return (
     <li className="flex items-center gap-3.5 px-4 py-3.5 sm:px-[18px]">
-      <KindChip kind={toUpKind(entry.contentType)} className="hidden xs:inline-grid" />
+      {entry.contentImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={thumbUrl(entry.contentImage, 48)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="h-12 w-12 shrink-0 rounded-up-md bg-up-fill object-cover"
+        />
+      ) : (
+        <KindChip kind={toUpKind(entry.contentType)} className="hidden xs:inline-grid" />
+      )}
       <div className="min-w-0 flex-1">
         <Link
           href={hrefFor(entry)}

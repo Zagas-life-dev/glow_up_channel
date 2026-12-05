@@ -1844,6 +1844,32 @@ export class ApiClient {
     return heroImageUrl as string;
   }
 
+  /**
+   * The organiser nudge: the publisher's own flyer for a listing they own. It
+   * becomes the listing's `image` (feed banner, listing hero, Stories, shares).
+   */
+  static async uploadListingFlyer(kind: 'opportunity' | 'job' | 'event', id: string, file: File): Promise<string> {
+    this.assertWritableOffline('POST');
+    const formData = new FormData();
+    formData.append('flyer', file);
+    const url = `${API_BASE_URL}/api/listing-flyer/${kind}/${encodeURIComponent(id)}`;
+    const doFetch = () => {
+      const headers: Record<string, string> = {};
+      const t = this.getAccessToken();
+      if (t) headers.Authorization = `Bearer ${t}`;
+      return fetch(url, { method: 'POST', headers, body: formData });
+    };
+    let response = await doFetch();
+    if (response.status === 401) {
+      const refreshed = await this.refreshTokenIfNeeded();
+      if (refreshed) response = await doFetch();
+    }
+    const json = await this.handleResponse(response) as any;
+    const image = json?.data?.image ?? json?.image;
+    if (!image) throw new Error(json?.message || 'Failed to upload the flyer');
+    return image as string;
+  }
+
   static async startFreePromotion(params: {
     contentId: string;
     contentType: 'opportunity' | 'event' | 'job' | 'resource';

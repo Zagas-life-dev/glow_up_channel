@@ -1,5 +1,6 @@
 "use client"
 
+import { FlyerNudge } from "@/components/provider/listing-flyer"
 import { useState, useEffect, useCallback } from 'react'
 import { ConfirmDialog } from "@/components/up/confirm-dialog"
 import { UP_KIND } from '@/components/up/kind'
@@ -105,6 +106,8 @@ interface PostedItem {
   organizer?: string
   status: 'active' | 'inactive' | 'draft' | 'pending'
   isApproved: boolean
+  /** The organiser's flyer, if one was added. */
+  image?: string | null
   createdAt: string
   updatedAt: string
   metrics?: {
@@ -248,6 +251,11 @@ function ContentRow({
                 </Badge>
               ) : null}
             </div>
+          ) : null}
+
+          {/* The organiser nudge: live listings without a flyer get asked for one. */}
+          {showActions && !item.image && item.type !== 'resource' && item.status === 'active' ? (
+            <FlyerNudge kind={item.type} id={item._id} className="mt-3" />
           ) : null}
         </div>
       </div>

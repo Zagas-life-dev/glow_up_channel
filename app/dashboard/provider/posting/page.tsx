@@ -15,6 +15,24 @@ import { getPostingLimit } from "@/lib/posting-limits"
 import AuthGuard from "@/components/auth-guard"
 import { cn } from "@/lib/utils"
 import { toast } from 'sonner'
+import { FlyerPicker, uploadFlyer } from '@/components/provider/listing-flyer'
+
+/** The new listing's id from a create response, whatever envelope it came in. */
+function findCreatedId(res: unknown): string | null {
+  const seen = new Set<unknown>()
+  const walk = (o: unknown, depth: number): string | null => {
+    if (!o || typeof o !== 'object' || depth > 4 || seen.has(o)) return null
+    seen.add(o)
+    const id = (o as { _id?: unknown })._id
+    if (typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id)) return id
+    for (const v of Object.values(o as Record<string, unknown>)) {
+      const found = walk(v, depth + 1)
+      if (found) return found
+    }
+    return null
+  }
+  return walk(res, 0)
+}
 import { IMAGE_TARGETS, prepareErrorMessage, prepareImageUpload } from '@/lib/images/compress-image'
 import PostTypeSelector, { PostTypeOption } from "@/components/posting/PostTypeSelector"
 import { AmountCurrencyField, type PayPeriod } from "@/components/posting/AmountCurrencyField"
@@ -138,6 +156,8 @@ function PostingContent() {
   const [selectedType, setSelectedType] = useState<PostType | null>(null)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // The organiser nudge: an optional flyer, uploaded once the listing is created.
+  const [flyerFile, setFlyerFile] = useState<File | null>(null)
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const [errorMessage, setErrorMessage] = useState('')
   const [loading, setLoading] = useState(false)
@@ -430,19 +450,34 @@ function PostingContent() {
         submissionData = { ...baseResource, paymentLink: resourceUrl }
       }
 
+      let created: unknown = null
       switch (selectedType) {
         case 'opportunity':
-          await ApiClient.createOpportunity(submissionData)
+          created = await ApiClient.createOpportunity(submissionData)
           break
         case 'job':
-          await ApiClient.createJob(submissionData)
+          created = await ApiClient.createJob(submissionData)
           break
         case 'event':
-          await ApiClient.createEvent(submissionData)
+          created = await ApiClient.createEvent(submissionData)
           break
         case 'resource':
           await ApiClient.createResource(submissionData)
           break
+      }
+
+      // The organiser's flyer goes up once the listing exists. A failed upload never
+      // undoes the post: they can add it from the dashboard ("No flyer yet").
+      if (flyerFile && selectedType !== 'resource') {
+        const newId = findCreatedId(created)
+        if (newId) {
+          try {
+            await uploadFlyer(selectedType, newId, flyerFile)
+          } catch (err) {
+            toast.error(`Posted, but the flyer didn't upload: ${err instanceof Error ? err.message : 'try again from your dashboard'}`)
+          }
+        }
+        setFlyerFile(null)
       }
 
       setSubmitStatus('success')
@@ -798,6 +833,11 @@ function PostingContent() {
                             />
                           )}
                       </FormSection>
+
+                      {/* Flyer: the organiser nudge */}
+                      {selectedType && selectedType !== 'resource' ? (
+                        <FlyerPicker file={flyerFile} onChange={setFlyerFile} disabled={isSubmitting} />
+                      ) : null}
 
                       {/* Dates */}
                       {selectedType !== 'resource' && (

@@ -256,6 +256,7 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
         <DetailHero
           eyebrow={eyebrow}
           title={opportunity.title}
+          flyer={((opportunity as { image?: string | null }).image) ? { url: (opportunity as { image?: string | null }).image as string, site: applyHost(applyUrl) } : null}
           subtitle={subtitle}
           tiles={tiles}
           accent="orange"

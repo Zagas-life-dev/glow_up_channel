@@ -7,9 +7,15 @@
  * that does not follow the theme, with the orange/lime card-stack tiles off
  * its top-right corner. The closing-date tile turns solid orange when the
  * deadline is three days away or less.
+ *
+ * L1 (docs/feed-and-listing-media-designs.html): a listing with the organiser's
+ * flyer shows it whole under the top buttons, over a blur of itself, credited,
+ * with a full-screen view. Stock photos never appear here; only real flyers.
  */
 
-import { RiArrowLeftLine } from "react-icons/ri"
+import { useState } from "react"
+import { RiArrowLeftLine, RiFullscreenLine } from "react-icons/ri"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { useGoBack } from "@/lib/navigation/in-app-history"
 import { cn } from "@/lib/utils"
 import { SeasonalHeroDecor } from "@/components/seasonal/seasonal-hero-decor"
@@ -41,6 +47,8 @@ export interface DetailHeroProps {
   tiles?: StatTile[]
   accent?: DetailAccent
   onShare?: () => void
+  /** The organiser's flyer (`image`) and where it came from, for the credit. */
+  flyer?: { url: string; site?: string | null } | null
 }
 
 export function DetailHero({
@@ -50,8 +58,12 @@ export function DetailHero({
   tiles = [],
   accent = "orange",
   onShare,
+  flyer,
 }: DetailHeroProps) {
   const goBack = useGoBack()
+  const [flyerFailed, setFlyerFailed] = useState(false)
+  const [flyerOpen, setFlyerOpen] = useState(false)
+  const showFlyer = !!flyer?.url && /^https:\/\//.test(flyer.url) && !flyerFailed
 
   return (
     <header className="relative overflow-hidden bg-up-lead text-up-on-navy lg:rounded-[28px] dark:lg:shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
@@ -82,6 +94,50 @@ export function DetailHero({
             </button>
           )}
         </div>
+
+        {showFlyer && flyer ? (
+          <div className="relative mt-5 h-[300px] overflow-hidden rounded-[20px] bg-black lg:h-[380px] lg:max-w-3xl">
+            <div
+              aria-hidden
+              className="absolute -inset-6 scale-110 bg-cover bg-center [filter:blur(22px)_brightness(.6)]"
+              style={{ backgroundImage: `url("${flyer.url.replace(/"/g, "%22")}")` }}
+            />
+            <button
+              type="button"
+              onClick={() => setFlyerOpen(true)}
+              className="relative mx-auto block h-full"
+              aria-label="View the flyer full screen"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={flyer.url}
+                alt={`Flyer for ${title}`}
+                referrerPolicy="no-referrer"
+                decoding="async"
+                onError={() => setFlyerFailed(true)}
+                className="h-full w-auto max-w-full object-contain shadow-[0_10px_30px_rgba(0,0,0,.5)]"
+              />
+            </button>
+            <span className="pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur">
+              <RiFullscreenLine className="h-3 w-3" aria-hidden /> View flyer
+            </span>
+            {flyer.site ? (
+              <span className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white/90 backdrop-blur">
+                Flyer via {flyer.site}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+
+        {showFlyer && flyer ? (
+          <Dialog open={flyerOpen} onOpenChange={setFlyerOpen}>
+            <DialogContent className="max-w-[min(94vw,900px)] border-0 bg-black p-0 pt-6">
+              <DialogTitle className="sr-only">Flyer for {title}</DialogTitle>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={flyer.url} alt={`Flyer for ${title}`} referrerPolicy="no-referrer" className="mx-auto max-h-[84dvh] w-auto max-w-full object-contain" />
+            </DialogContent>
+          </Dialog>
+        ) : null}
 
         <div className="mt-6 lg:mt-[26px] lg:max-w-3xl">
           {eyebrow && (

@@ -1,5 +1,6 @@
 "use client"
 
+import { thumbUrl } from "@/lib/media/thumb"
 import { shareOrCopy } from "@/lib/share-links"
 import { useCreatorPreview } from "@/lib/creator-preview"
 import { useState, useEffect, useMemo, useRef, useCallback } from "react"
@@ -869,8 +870,20 @@ export default function PlaylistDetailPage() {
                       }}
                     >
                       <div className="flex items-center gap-3.5 px-4 py-3.5 transition-colors group-hover:bg-up-fill sm:gap-4 sm:px-[18px]">
-                        {/* The item's type chip, the same one the feed card leads with. */}
-                        <KindChip kind={toUpKind(item.contentType)} />
+                        {/* The listing's picture when it has one (flyer or stock photo), else the type chip. */}
+                        {(item as { image?: string | null }).image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={thumbUrl((item as { image?: string | null }).image as string, 48)}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="h-12 w-12 shrink-0 rounded-up-md bg-up-fill object-cover"
+                          />
+                        ) : (
+                          <KindChip kind={toUpKind(item.contentType)} />
+                        )}
 
                         <div className="min-w-0 flex-1">
                           <h3 className="text-[15px] font-bold leading-snug text-foreground">

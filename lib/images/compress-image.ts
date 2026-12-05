@@ -58,6 +58,8 @@ export const IMAGE_TARGETS = {
   verificationDocument: { width: 1200, height: 800, fit: "cover", maxBytes: 10 * MB },
   resourceImage: { width: 2560, height: 2560, fit: "contain", maxBytes: 25 * MB },
   giftCover: { width: 1920, height: 1920, fit: "contain", maxBytes: 10 * MB },
+  /** An organiser's flyer: kept whole (tall posters stay tall), sized for phones. */
+  listingFlyer: { width: 1600, height: 2400, fit: "contain", maxBytes: 10 * MB },
 } as const satisfies Record<string, ImageTarget>
 
 /** The backend's ceiling for cover/hero uploads. Kept for existing callers. */

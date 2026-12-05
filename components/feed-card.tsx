@@ -124,10 +124,42 @@ interface FeedCardProps {
     fileUrl?: string
     category?: string
     duration?: string
+    /** The organiser's flyer or banner: shown big (F3, docs/feed-and-listing-media-designs.html). */
+    image?: string | null
+    /** A free stock photo for listings with no flyer: shown small, credited. */
+    stockImage?: { url?: string | null; credit?: string | null } | null
   }
   onEngage?: () => void
   /** When provided (e.g. in sponsored slot), called when user opens the post so promotion budget can be charged. */
   onPromotionReadMore?: () => void
+}
+
+/** A small square from the stock CDN (it crops server-side), so the feed spends little data. */
+function stockThumbUrl(url: string): string {
+  try {
+    const u = new URL(url)
+    if (u.hostname === 'images.unsplash.com' || u.hostname === 'images.pexels.com') {
+      u.searchParams.set('w', '160')
+      u.searchParams.set('h', '160')
+      u.searchParams.set('fit', 'crop')
+      if (u.hostname === 'images.pexels.com') u.searchParams.set('auto', 'compress')
+    }
+    return u.toString()
+  } catch {
+    return url
+  }
+}
+
+/** "example.org" from a link, for the flyer credit. */
+function siteOf(...urls: (string | undefined | null)[]): string | null {
+  for (const u of urls) {
+    try {
+      if (u) return new URL(u).hostname.replace(/^www\./, '')
+    } catch {
+      /* not a URL */
+    }
+  }
+  return null
 }
 
 // One colour per content kind. `--primary` is hsl(24 100% 50%) — an orange —
@@ -258,6 +290,12 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
   const pathname = usePathname()
   const openedFrom = pathname === '/' || pathname === '/home' ? 'feed' : pathname?.startsWith('/search') ? 'search' : null
   const detailHref = `/${config.path}/${item._id}${openedFrom ? `?src=${openedFrom}` : ''}`
+  // F3: the real flyer as a banner, else a stock photo as a small square, else nothing.
+  const [flyerFailed, setFlyerFailed] = useState(false)
+  const [thumbFailed, setThumbFailed] = useState(false)
+  const flyer = item.image && /^https:\/\//.test(item.image) && !flyerFailed ? item.image : null
+  const flyerSite = flyer ? siteOf(item.url, item.applicationLink, item.externalUrl, item.externalLink) : null
+  const stockThumb = !flyer && item.stockImage?.url && !thumbFailed ? stockThumbUrl(item.stockImage.url) : null
 
   // Load engagement status (like/save) when component mounts
   useEffect(() => {
@@ -857,6 +895,26 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
           'hover:border-up-border-hover'
         )}
       >
+        {/* F3: a real flyer gets a banner; a stock photo only a thumbnail (below). Big = real. */}
+        {flyer ? (
+          <div className="relative h-[170px] overflow-hidden bg-up-fill">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={flyer}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setFlyerFailed(true)}
+              className="absolute inset-0 h-full w-full object-cover object-top"
+            />
+            {flyerSite ? (
+              <span className="absolute bottom-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white/90 backdrop-blur">
+                Flyer via {flyerSite}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         <div className="px-4 pb-2.5 pt-4 sm:px-5 sm:pt-[18px]">
           {/* Type chip, provider, and how long is left */}
           <div className="flex items-center justify-between gap-3">
@@ -876,21 +934,37 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
 
           {/* The title is the link — the old card spent a whole row on a "Read more" button
               that went to the same place. */}
-          <h3 className="mt-3.5 text-base font-bold leading-snug text-foreground sm:text-[17px]">
-            <Link
-              href={detailHref}
-              onClick={handleReadMore}
-              className="line-clamp-2 transition-colors before:absolute before:inset-0 group-hover:text-up-orange-ink"
-            >
-              {item.title}
-            </Link>
-          </h3>
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <h3 className="mt-3.5 text-base font-bold leading-snug text-foreground sm:text-[17px]">
+                <Link
+                  href={detailHref}
+                  onClick={handleReadMore}
+                  className="line-clamp-2 transition-colors before:absolute before:inset-0 group-hover:text-up-orange-ink"
+                >
+                  {item.title}
+                </Link>
+              </h3>
 
-          {item.description ? (
-            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-              {item.description}
-            </p>
-          ) : null}
+              {item.description ? (
+                <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                  {item.description}
+                </p>
+              ) : null}
+            </div>
+            {stockThumb ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={stockThumb}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                title={item.stockImage?.credit ? `Photo: ${item.stockImage.credit}` : undefined}
+                onError={() => setThumbFailed(true)}
+                className="mt-4 h-[72px] w-[72px] shrink-0 rounded-up-md object-cover"
+              />
+            ) : null}
+          </div>
 
           {metaParts.length > 0 ? (
             <div className="mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[13px] text-muted-foreground">

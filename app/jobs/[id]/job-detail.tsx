@@ -240,6 +240,7 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
         <DetailHero
           eyebrow={eyebrow}
           title={job.title}
+          flyer={((job as { image?: string | null }).image) ? { url: (job as { image?: string | null }).image as string, site: applyHost(job.url) } : null}
           subtitle={subtitle}
           tiles={tiles}
           accent="orange"

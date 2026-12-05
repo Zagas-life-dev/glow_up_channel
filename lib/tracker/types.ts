@@ -88,6 +88,8 @@ export interface TrackerEntry {
    * would quietly empty out someone's own history as listings aged out.
    */
   contentTitle: string | null
+  /** The listing's flyer or stock photo, looked up live; null once the listing is gone. */
+  contentImage?: string | null
   contentCategory: string | null
   contentProvider: string | null
   contentUrl: string | null
