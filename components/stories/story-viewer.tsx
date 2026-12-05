@@ -40,6 +40,7 @@ import {
 import { StoryIcon, storyDisc, storySlide } from "@/components/stories/story-look"
 import { cn } from "@/lib/utils"
 import { queueListingImpression, SEEN_DWELL_MS } from "@/lib/listing-impressions"
+import { trackOutbound } from "@/lib/traffic"
 
 const SLIDE_MS = 7000
 const HOLD_MS = 220
@@ -567,6 +568,7 @@ export function StoryViewer({
     ApiClient.recordApply(it.type, it.id).catch(() => {})
     trackApply(it.type, it.id)
     void tracker?.startTracking(it.type, it.id, "story")
+    trackOutbound(cleanUrl(it.applyUrl), "apply", { contentType: it.type, contentId: it.id })
     window.open(cleanUrl(it.applyUrl), "_blank", "noopener,noreferrer")
   }
 

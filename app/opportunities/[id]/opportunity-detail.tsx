@@ -205,6 +205,7 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
       <Button asChild size="lg" className="h-14 w-full rounded-full text-base font-bold">
         <a
           href={cleanUrl(applyUrl)}
+          data-outbound="apply"
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => {

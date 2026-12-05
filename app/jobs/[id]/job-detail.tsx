@@ -203,6 +203,7 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
     <Button asChild size="lg" className="h-14 w-full rounded-full text-base font-bold">
       <a
         href={cleanUrl(job.url)}
+        data-outbound="apply"
         target="_blank"
         rel="noopener noreferrer"
         onClick={handleApplyClick}

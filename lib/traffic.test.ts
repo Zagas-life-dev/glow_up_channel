@@ -104,3 +104,73 @@ describe("discovery helpers", () => {
     vi.unstubAllEnvs()
   })
 })
+
+describe("links out and coming back (#28, #30)", () => {
+  const setup = async () => {
+    localStorage.clear()
+    const fetchMock = vi.fn(() => Promise.resolve(new Response("{}")))
+    vi.stubGlobal("fetch", fetchMock)
+    vi.stubEnv("NEXT_PUBLIC_BACKEND_URL", "http://backend.test")
+    vi.resetModules()
+    const t = await import("./traffic")
+    const sent = () => (fetchMock.mock.calls as unknown as [string, RequestInit][]).flatMap(([, init]) => JSON.parse(init.body as string).events)
+    return { t, sent }
+  }
+  const done = () => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  }
+
+  it("keeps only the other site's host", async () => {
+    const { outboundHost } = await import("./traffic")
+    expect(outboundHost("https://www.Careers.Example.com/apply?token=secret", "https://up.test")).toBe("careers.example.com")
+    expect(outboundHost("https://up.test/jobs/1", "https://up.test")).toBeNull()
+    expect(outboundHost("/jobs/1", "https://up.test")).toBeNull()
+    expect(outboundHost("mailto:hr@example.com", "https://up.test")).toBeNull()
+  })
+
+  it("marks apply links and sends no address", async () => {
+    const { t, sent } = await setup()
+    document.body.innerHTML = `<div data-outbound-type="job" data-outbound-id="64f1a2b3c4d5e6f708091a2b"><a id="go" data-outbound="apply" target="_blank" href="https://jobs.example.com/apply?ref=me">Apply</a></div><a id="x" href="https://blog.example.org/p">Blog</a>`
+    const go = document.getElementById("go")!
+    go.addEventListener("click", (e) => e.preventDefault())
+    document.addEventListener("click", t.handleOutboundClick, true)
+    go.dispatchEvent(new MouseEvent("click", { bubbles: true, button: 0 }))
+    const x = document.getElementById("x")!
+    x.addEventListener("click", (e) => e.preventDefault())
+    x.dispatchEvent(new MouseEvent("click", { bubbles: true, button: 0, ctrlKey: true }))
+    document.removeEventListener("click", t.handleOutboundClick, true)
+    const out = sent().filter((e: { type: string }) => e.type === "outbound")
+    expect(out).toHaveLength(2)
+    expect(out[0]).toMatchObject({ host: "jobs.example.com", via: "apply", contentType: "job", contentId: "64f1a2b3c4d5e6f708091a2b" })
+    expect(JSON.stringify(out[0])).not.toContain("ref=me")
+    expect(out[1]).toMatchObject({ host: "blog.example.org", via: "link" })
+    done()
+  })
+
+  it("counts a return only after the tab was really left, once", async () => {
+    const { t, sent } = await setup()
+    const now = Date.now()
+    t.trackOutbound("https://jobs.example.com/a", "apply")
+    expect(t.noteReturn("tab", now + 60_000)).toBe(false) // never hidden: did not go
+    t.noteHidden()
+    expect(t.noteReturn("tab", now + 1_000)).toBe(false) // a mis-tap
+    expect(t.noteReturn("tab", now + 90_000)).toBe(true)
+    expect(t.noteReturn("tab", now + 95_000)).toBe(false)
+    const back = sent().find((e: { type: string }) => e.type === "return")
+    expect(back).toMatchObject({ how: "tab" })
+    expect(back.awayMs).toBeGreaterThanOrEqual(89_000)
+    done()
+  })
+
+  it("a later page load counts as revisit; after a day nothing", async () => {
+    const { t } = await setup()
+    const now = Date.now()
+    t.trackOutbound("https://jobs.example.com/a", "apply")
+    expect(t.noteReturn("revisit", now + 30 * 60_000)).toBe(true)
+    t.trackOutbound("https://jobs.example.com/b", "apply")
+    expect(t.noteReturn("revisit", now + 25 * 60 * 60_000)).toBe(false)
+    expect(localStorage.getItem("up_out")).toBeNull()
+    done()
+  })
+})

@@ -206,6 +206,7 @@ export function trackPageView(path: string): void {
   if (lastTracked && lastTracked.path === path && now - lastTracked.at < 2000) return
   lastTracked = { path, at: now }
   const landing = firstView ? landingSource(window.location.href, document.referrer, navigator.userAgent) : null
+  const pageLoad = firstView
   firstView = false
   const s = nextSession(now, landing)
   let prev: string | null = null
@@ -230,6 +231,8 @@ export function trackPageView(path: string): void {
     medium: s.medium,
     tzo: new Date().getTimezoneOffset(),
   })
+  // UP loaded again after a link out (#28): Back in the same tab, or a new visit.
+  if (pageLoad) noteReturn("revisit", now)
 }
 
 const perfMetrics: Record<string, number> = {}
@@ -388,4 +391,104 @@ export function trackSearch(s: SearchReport): string {
   const id = randomId()
   enqueue({ type: "search", id, vid: getOrCreateAnonId(), path: "/search", ...s })
   return id
+}
+
+/* Links out to other sites (#28, #30), and coming back from them. */
+export type OutboundVia = "apply" | "card" | "story" | "link"
+type PendingOut = { id: string; at: number; hidden?: boolean }
+
+const OUT_KEY = "up_out"
+/** Back this soon is a mis-tap, not a trip to the other site. */
+const MIN_AWAY_MS = 3000
+const RETURN_WINDOW_MS = 24 * 60 * 60 * 1000
+
+/** The other site's host (`www.` dropped), or null for our own pages and non-web links. */
+export function outboundHost(href: string, origin = typeof window === "undefined" ? "" : window.location.origin): string | null {
+  try {
+    const u = new URL(href, origin || undefined)
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null
+    if (origin && u.origin === new URL(origin).origin) return null
+    return u.hostname.toLowerCase().replace(/^www\./, "")
+  } catch {
+    return null
+  }
+}
+
+function readOut(): PendingOut | null {
+  try {
+    const raw = localStorage.getItem(OUT_KEY)
+    return raw ? (JSON.parse(raw) as PendingOut) : null
+  } catch {
+    return null
+  }
+}
+
+function writeOut(v: PendingOut | null) {
+  try {
+    if (v) localStorage.setItem(OUT_KEY, JSON.stringify(v))
+    else localStorage.removeItem(OUT_KEY)
+  } catch {
+    // storage blocked: returns go uncounted
+  }
+}
+
+/**
+ * Someone followed a link off UP. Only the host is sent, never the address
+ * (application links can carry personal tokens). `leaving`: the link replaces
+ * this page, so the event goes by beacon before the browser moves on.
+ */
+export function trackOutbound(
+  href: string,
+  via: OutboundVia,
+  content?: { contentType: string; contentId: string } | null,
+  leaving = false,
+): void {
+  if (typeof window === "undefined") return
+  const host = outboundHost(href)
+  if (!host) return
+  const id = randomId()
+  enqueue({ type: "outbound", id, vid: getOrCreateAnonId(), path: window.location.pathname, host, via, ...(content || {}) })
+  writeOut({ id, at: Date.now() })
+  flushTraffic(leaving)
+}
+
+/** The tab is going out of view: if a link out is pending, the visitor really went. */
+export function noteHidden(): void {
+  const p = readOut()
+  if (p && !p.hidden) writeOut({ ...p, hidden: true })
+}
+
+/**
+ * Back on UP after a link out: `tab` when this tab comes back into view,
+ * `revisit` when UP is loaded again (same tab via Back, or a new visit).
+ * Counted once, within a day of leaving.
+ */
+export function noteReturn(how: "tab" | "revisit", now = Date.now()): boolean {
+  const p = readOut()
+  if (!p) return false
+  const away = now - p.at
+  if (away > RETURN_WINDOW_MS) {
+    writeOut(null)
+    return false
+  }
+  if (away < MIN_AWAY_MS || (how === "tab" && !p.hidden)) return false
+  writeOut(null)
+  enqueue({ type: "return", id: p.id, vid: getOrCreateAnonId(), path: window.location.pathname, awayMs: away, how })
+  flushTraffic()
+  return true
+}
+
+/** Document-wide click listener (capture): every link off the site, marked by what it was. */
+export function handleOutboundClick(e: MouseEvent): void {
+  const target = e.target as Element | null
+  const a = target?.closest?.("a[href]") as HTMLAnchorElement | null
+  if (!a || (e.type === "auxclick" && e.button !== 1)) return
+  const marked = (a.closest("[data-outbound]") as HTMLElement | null)?.dataset.outbound as OutboundVia | undefined
+  const via: OutboundVia = marked ?? (a.closest("[data-story]") ? "story" : a.closest("[data-feed-card]") ? "card" : "link")
+  const holder = a.closest("[data-outbound-id]") as HTMLElement | null
+  const content = holder?.dataset.outboundType && holder.dataset.outboundId
+    ? { contentType: holder.dataset.outboundType, contentId: holder.dataset.outboundId }
+    : null
+  const newTab = a.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1
+  trackOutbound(a.href, via, content, !newTab)
 }

@@ -17,6 +17,7 @@ export const DAILY = [
   ["08:00", "countdowns"], // 09:00 Lagos: 4d / 1d / day-of before saved + tracked deadlines
   ["08:30", "groupDeadlineNudges"], // 09:30: group members who have not applied, 2 days out
   ["09:00", "savedNudge"], // 10:00: saved, not applied yet, closing in 6-14 days
+  ["16:00", "savedReopen"], // 17:00: saved 3-10 days ago, never opened again ("still interested?")
   ["09:00", "emailTrickle"], // 10:00: campaign emails, best users first
   ["09:15", "adventEmail"], // 10:15: advent email wave (13-31 Dec only; the job no-ops otherwise)
   ["10:00", "funReminders"], // 11:00

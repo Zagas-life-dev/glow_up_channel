@@ -1,12 +1,26 @@
 "use client"
 
-/** Sends page views, page speed, scroll depth and active time (lib/traffic.ts). Mounted once, in the root layout. */
+/**
+ * Sends page views, page speed, scroll depth, active time, links out and returns
+ * from them (lib/traffic.ts). Mounted once, in the root layout.
+ */
 
 import { usePathname } from "next/navigation"
 import { useReportWebVitals } from "next/web-vitals"
 import { useEffect } from "react"
 
-import { flushTraffic, noteActivity, recordWebVital, reportPage, resumePage, sendPerf, trackPageView } from "@/lib/traffic"
+import {
+  flushTraffic,
+  handleOutboundClick,
+  noteActivity,
+  noteHidden,
+  noteReturn,
+  recordWebVital,
+  reportPage,
+  resumePage,
+  sendPerf,
+  trackPageView,
+} from "@/lib/traffic"
 
 export function TrafficBeacon() {
   const pathname = usePathname()
@@ -23,10 +37,21 @@ export function TrafficBeacon() {
       sendPerf()
       flushTraffic(true)
     }
-    const leave = () => (document.visibilityState === "hidden" ? report() : resumePage())
+    const leave = () => {
+      if (document.visibilityState === "hidden") {
+        noteHidden()
+        report()
+      } else {
+        resumePage()
+        noteReturn("tab")
+      }
+    }
     // Leaving for another site or a full page load: the tab can still read as
     // visible here, so report regardless.
-    const unload = () => report()
+    const unload = () => {
+      noteHidden()
+      report()
+    }
     // Scroll depth and active time (#23, #25): any input keeps the clock running.
     let last = 0
     const active = () => {
@@ -40,7 +65,13 @@ export function TrafficBeacon() {
     for (const name of inputs) window.addEventListener(name, active, { passive: true })
     document.addEventListener("visibilitychange", leave)
     window.addEventListener("pagehide", unload)
+    // Links off the site (#28, #30), in the capture phase so a handler that
+    // stops the click cannot hide it; middle clicks arrive as auxclick.
+    document.addEventListener("click", handleOutboundClick, true)
+    document.addEventListener("auxclick", handleOutboundClick, true)
     return () => {
+      document.removeEventListener("click", handleOutboundClick, true)
+      document.removeEventListener("auxclick", handleOutboundClick, true)
       clearTimeout(t)
       for (const name of inputs) window.removeEventListener(name, active)
       document.removeEventListener("visibilitychange", leave)
