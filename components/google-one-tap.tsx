@@ -19,6 +19,7 @@ import { GOOGLE_CLIENT_ID, loadGoogleScript } from "@/components/up/google-sign-
 import { useAuth } from "@/lib/auth-context"
 import { inAppBrowserOf } from "@/lib/in-app-browser"
 import { useVisitorState } from "@/lib/visitor-state"
+import { authReason, trackAuth, visitorId } from "@/lib/traffic"
 
 const SHOWN_KEY = "up_one_tap_shown"
 const AUTH_PAGES = /^\/(login|signup|register|verify-email|onboarding|forgot-password|reset-password|auth)(\/|$)/
@@ -60,12 +61,15 @@ export function GoogleOneTap() {
             client_id: GOOGLE_CLIENT_ID,
             callback: async (resp: { credential?: string }) => {
               if (!resp?.credential) return
+              const vid = visitorId()
               try {
                 const { isNewUser } = await signIn.current(resp.credential)
+                trackAuth("account", { mode: "one_tap", method: "one_tap", newUser: isNewUser, vid })
                 if (isNewUser) router.push("/onboarding")
                 else router.refresh()
-              } catch {
+              } catch (err) {
                 // The sign-in pages show errors; here a failure just leaves them signed out.
+                trackAuth("google_failed", { mode: "one_tap", method: "one_tap", reason: authReason(err) })
               }
             },
             auto_select: false,
@@ -75,6 +79,7 @@ export function GoogleOneTap() {
             use_fedcm_for_prompt: true,
           })
           gid.prompt()
+          trackAuth("one_tap_offered", { mode: "one_tap", method: "one_tap" })
         })
         .catch(() => undefined)
     }, 2500)

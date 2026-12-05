@@ -12,6 +12,7 @@ import { GoogleSignInButton, googleSignInEnabled } from '@/components/up/google-
 import ApiClient from '@/lib/api-client'
 import { useAuth } from '@/lib/auth-context'
 import { takeReturnTo } from '@/lib/pending-intent'
+import { authReason, trackAuth, visitorId } from '@/lib/traffic'
 
 /**
  * Sign in and sign up are the same thing now: Google, or a one-time code sent
@@ -29,6 +30,11 @@ export function PasswordlessAuth({ mode }: { mode: 'signin' | 'signup' }) {
   const [error, setError] = useState('')
   const [resendIn, setResendIn] = useState(0)
 
+  // Sign-up funnel (#37, #38): the form was shown, and whether Google was offered too.
+  useEffect(() => {
+    trackAuth('start', { mode, google: googleSignInEnabled && mode === 'signin' })
+  }, [mode])
+
   useEffect(() => {
     if (resendIn <= 0) return
     const t = setTimeout(() => setResendIn((s) => s - 1), 1000)
@@ -44,10 +50,13 @@ export function PasswordlessAuth({ mode }: { mode: 'signin' | 'signup' }) {
   const handleGoogle = async (credential: string) => {
     setBusy(true)
     setError('')
+    const vid = visitorId()
     try {
       const { isNewUser } = await signInWithGoogle(credential)
+      trackAuth('account', { mode, method: 'google', newUser: isNewUser, vid })
       goOn(isNewUser)
     } catch (err: any) {
+      trackAuth('google_failed', { mode, method: 'google', reason: authReason(err) })
       setError(err?.message || 'Google sign-in failed. Try again.')
       setBusy(false)
     }
@@ -58,12 +67,15 @@ export function PasswordlessAuth({ mode }: { mode: 'signin' | 'signup' }) {
     if (!email.trim()) return
     setBusy(true)
     setError('')
+    if (step === 'email') trackAuth('email', { mode })
     try {
       await ApiClient.requestSignInCode(email.trim())
+      trackAuth('code_sent', { mode })
       setStep('code')
       setCode('')
       setResendIn(60)
     } catch (err: any) {
+      trackAuth('code_failed', { mode, reason: authReason(err) })
       setError(err?.message || 'Could not send the code. Try again.')
     } finally {
       setBusy(false)
@@ -74,10 +86,14 @@ export function PasswordlessAuth({ mode }: { mode: 'signin' | 'signup' }) {
     if (value.length !== 6 || busy) return
     setBusy(true)
     setError('')
+    trackAuth('code_entered', { mode })
+    const vid = visitorId()
     try {
       const { isNewUser } = await signInWithCode(email.trim(), value)
+      trackAuth('account', { mode, method: 'code', newUser: isNewUser, vid })
       goOn(isNewUser)
     } catch (err: any) {
+      trackAuth('code_wrong', { mode, reason: authReason(err) })
       setError(err?.message || 'That code did not work. Try again.')
       setCode('')
       setBusy(false)

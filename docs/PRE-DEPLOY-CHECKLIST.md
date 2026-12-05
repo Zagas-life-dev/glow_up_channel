@@ -14,6 +14,15 @@ Kept up to date as each batch of the tracking list is finished.
 - [ ] Pull `claude/youthful-euler-tbmlpk` in both repos and merge with the laptop work.
       Expect conflicts in `src/routes/auth.js`, `src/controllers/authController.js`,
       `lib/api-client.ts`, `middleware.ts`.
+- [ ] When merging the laptop's sign-in code, keep the sign-up tracking (#37-38):
+      `components/up/passwordless-auth.tsx` and `components/google-one-tap.tsx` call
+      `trackAuth(...)` at each step and read `visitorId()` **before** signing in
+      (signing in clears the visitor id). If the laptop version of these files wins
+      the merge, add those calls back.
+- [ ] The laptop's `/api/auth/code/request`, `/code/verify` and `/google` must answer
+      errors with a real HTTP status (400 wrong code, 429 too many, ...): the funnel
+      records the status as the failure reason. `lib/api-client.ts` now puts
+      `status` on thrown errors.
 - [ ] After merging, run the tests in both repos (`npx jest` in the backend,
       `npx vitest run` and `npx tsc --noEmit` in the frontend) and fix anything
       the merge broke.
@@ -55,6 +64,7 @@ New collections and indexes are created automatically when the backend starts
 - [ ] `page_views`, `page_perf` (traffic, 400-day TTL).
 - [ ] `card_events`, `search_events`, `user_interests` (discovery; first two 400-day TTL).
 - [ ] `outbound_clicks` (journey, 400-day TTL).
+- [ ] `auth_events` (sign-up and sign-in steps, 400-day TTL).
 - [ ] `tap_counts` (taps, dead and rage clicks, 400-day TTL), `subscription_events`
       (dated subscribe/unsubscribe history; no TTL, small).
 - [ ] Watch the first index build on large collections (`page_views` partial index on
@@ -76,6 +86,8 @@ New collections and indexes are created automatically when the backend starts
 - [ ] Open UP inside Instagram/TikTok: the "Open in browser" bar shows.
 - [ ] Admin > Analytics > Interactions: taps start counting within minutes; check the
       Dead clicks table after a day for buttons that really are broken.
+- [ ] Sign up with a fresh email on the live site: Admin > Analytics > Sign-up shows
+      one visitor through every step, and the new account under "Email code".
 - [ ] Spot-check `tap_counts` labels in production for anything personal (names,
       typed text). Names are stripped from profile links and `[data-private]` areas;
       add `data-private` to any other place that shows a person's name on a button.
@@ -92,6 +104,10 @@ New collections and indexes are created automatically when the backend starts
 - List item 36 asks for video plays. UP has no video player, so "plays" are story
   decks (completion and the frame people stop at) and walking through a playlist.
   If video is added later, it needs its own play/progress events.
+- Sign-up steps, method per account and the per-method split of time to first
+  action start at deploy; accounts made before show as "Before tracking".
+- Google sign-up is paused on the sign-up page (button shows on sign-in only), so
+  the Google button row will only show sign-ins until that is switched back on.
 - Subscribe history starts at deploy (`subscription_events`); earlier subscribes
   show in the live counts but not in the per-day report.
 

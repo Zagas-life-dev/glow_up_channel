@@ -343,22 +343,25 @@ export class ApiClient {
     const data: ApiResponse<T> = await response.json();
 
     if (!response.ok) {
+      // The status rides along on the error, so callers can tell failures apart
+      // without reading the message (the sign-up funnel logs it, #37).
+      const fail = (message: string) => Object.assign(new Error(message), { status: response.status })
       // Handle rate limiting specifically
       if (response.status === 429) {
-        throw new Error('Too many requests from this IP, please try again later.');
+        throw fail('Too many requests from this IP, please try again later.');
       }
 
       // Handle authentication errors specifically
       if (response.status === 401) {
-        throw new Error('Authentication required. Please sign in to perform this action.');
+        throw fail('Authentication required. Please sign in to perform this action.');
       }
 
       // Handle validation errors with more detail (errors may be strings or objects)
       if (data.errors && Array.isArray(data.errors)) {
         const errorMessages = data.errors.map((err: any) => err?.message ?? err?.field ?? (typeof err === 'string' ? err : String(err))).join(', ');
-        throw new Error(`${data.message || 'Validation failed'}: ${errorMessages}`);
+        throw fail(`${data.message || 'Validation failed'}: ${errorMessages}`);
       }
-      throw new Error(data.message || data.error || `HTTP ${response.status}`);
+      throw fail(data.message || data.error || `HTTP ${response.status}`);
     }
 
     if (!data.success) {

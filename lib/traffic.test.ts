@@ -251,3 +251,32 @@ describe("taps, dead clicks and rage clicks (#32-34)", () => {
     vi.unstubAllEnvs()
   })
 })
+
+describe("sign-up steps (#37, #38)", () => {
+  it("short failure codes, never messages", async () => {
+    const { authReason } = await import("./traffic")
+    expect(authReason({ status: 429, message: "Too many codes for ada@x.com" })).toBe("http_429")
+    expect(authReason(new TypeError("Failed to fetch"))).toBe("network")
+    expect(authReason(new Error("kachi@example.com is not allowed"))).toBe("error")
+  })
+
+  it("the account step keeps the visitor id from before sign-in", async () => {
+    localStorage.clear()
+    const fetchMock = vi.fn(() => Promise.resolve(new Response("{}")))
+    vi.stubGlobal("fetch", fetchMock)
+    vi.stubEnv("NEXT_PUBLIC_BACKEND_URL", "http://backend.test")
+    vi.resetModules()
+    const t = await import("./traffic")
+    t.trackAuth("start", { mode: "signup" })
+    const before = t.visitorId()
+    localStorage.removeItem("up_vid") // what clearAnonId does on sign-in
+    t.trackAuth("account", { mode: "signup", method: "code", newUser: true, vid: before })
+    const sent = (fetchMock.mock.calls as unknown as [string, RequestInit][]).flatMap(([, init]) => JSON.parse(init.body as string).events)
+    const auth = sent.filter((e: { type: string }) => e.type === "auth")
+    expect(auth.map((e: { step: string }) => e.step)).toEqual(["start", "account"])
+    expect(auth[1].vid).toBe(auth[0].vid)
+    expect(JSON.stringify(auth)).not.toContain("@")
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+})

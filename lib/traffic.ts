@@ -609,3 +609,38 @@ export function handleTap(e: MouseEvent, now = Date.now()): void {
 
   if (expectsEffect(el, hit)) watchForEffect(() => sendTap("dead", el))
 }
+
+/* Sign-up and sign-in steps (#37, #38). */
+export type AuthStep = "start" | "email" | "code_sent" | "code_failed" | "code_entered" | "code_wrong" | "google_failed" | "one_tap_offered" | "account"
+export type AuthInfo = {
+  mode?: "signup" | "signin" | "one_tap"
+  method?: "code" | "google" | "one_tap"
+  newUser?: boolean
+  google?: boolean
+  reason?: string
+  /** The visitor id from before signing in: signing in replaces it (clearAnonId). */
+  vid?: string
+}
+
+/** This browser's visitor id now; read it before signing in to keep the funnel on one visitor. */
+export function visitorId(): string {
+  return getOrCreateAnonId()
+}
+
+/** A short code for why a step failed, never the message or the email. */
+export function authReason(err: unknown): string {
+  const e = err as { status?: number; statusCode?: number; response?: { status?: number }; name?: string } | null
+  const status = e?.status ?? e?.statusCode ?? e?.response?.status
+  if (typeof status === "number") return `http_${status}`
+  if (e?.name === "TypeError") return "network"
+  return "error"
+}
+
+/** One step of signing up or in. The email itself is never sent. */
+export function trackAuth(step: AuthStep, info: AuthInfo = {}): void {
+  if (typeof window === "undefined") return
+  const { vid, ...rest } = info
+  enqueue({ type: "auth", id: randomId(), vid: vid || getOrCreateAnonId(), path: window.location.pathname, step, ...rest })
+  // Signed in: send now, so the row carries the new account.
+  if (step === "account" || step === "code_sent") flushTraffic()
+}
