@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 
 const TABS = [
   { href: "/dashboard/admin/analytics", label: "Overview" },
+  { href: "/dashboard/admin/analytics/traffic", label: "Traffic" },
   { href: "/dashboard/admin/analytics/listings", label: "Listings" },
   { href: "/dashboard/admin/analytics/playlists", label: "Playlists" },
   { href: "/dashboard/admin/analytics/locations", label: "Locations" },

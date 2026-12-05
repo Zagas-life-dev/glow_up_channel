@@ -1,6 +1,7 @@
 import type React from "react"
 import { GoogleOneTap } from "@/components/google-one-tap"
 import { OpenInBrowserBar } from "@/components/open-in-browser-bar"
+import { TrafficBeacon } from "@/components/traffic-beacon"
 import { Suspense } from "react"
 import type { Metadata, Viewport } from "next/types"
 import { Unbounded, Plus_Jakarta_Sans } from "next/font/google"
@@ -205,6 +206,7 @@ export default function RootLayout({
                             <InAppHistoryTracker />
                             <OfflineBanner />
                             <OpenInBrowserBar />
+                            <TrafficBeacon />
                             <GoogleOneTap />
                             {/* Installed app only; a browser tab keeps its own. */}
                             <PullToRefresh />
