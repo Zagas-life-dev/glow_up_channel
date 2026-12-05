@@ -21,6 +21,8 @@ export interface SignupReport {
     errors: { step: string; reason: string; count: number }[]
   }
   methods: { method: string; offered: number; accounts: number; newAccounts: number; conversion: number | null; newConversion: number | null; shareOfNew: number | null }[]
+  /** The guest sign-up nudge: why it showed, dismissals, and sign-ups that followed. */
+  nudges?: Record<"seen" | "engaged", { shown: number; dismissed: number; signedUp: number; signUpRate: number | null }>
   firstAction: {
     newUsers: number
     acted: number

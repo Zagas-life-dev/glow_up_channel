@@ -653,7 +653,7 @@ export function handleTap(e: MouseEvent, now = Date.now()): void {
 }
 
 /* Sign-up and sign-in steps (#37, #38). */
-export type AuthStep = "start" | "email" | "code_sent" | "code_failed" | "code_entered" | "code_wrong" | "google_failed" | "password_failed" | "one_tap_offered" | "account"
+export type AuthStep = "start" | "email" | "code_sent" | "code_failed" | "code_entered" | "code_wrong" | "google_failed" | "password_failed" | "one_tap_offered" | "nudge_shown" | "nudge_dismissed" | "account"
 export type AuthInfo = {
   mode?: "signup" | "signin" | "one_tap"
   method?: "code" | "google" | "one_tap" | "password"

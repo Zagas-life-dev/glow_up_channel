@@ -15,6 +15,7 @@
  * background tab has not been looked at.
  */
 
+import { recordGuestSeen } from "@/lib/guest-interest"
 import { useCallback, useEffect, useRef } from "react"
 import { getOrCreateAnonId } from "@/lib/anon-id"
 import { viewerGeoHeaders } from "@/lib/geo/viewer-geo"
@@ -154,6 +155,8 @@ function startClock(el: Element) {
       const item = itemByEl.get(el)
       if (!item) return
       queueListingImpression(item)
+      // Guests: five listings seen in a day opens the sign-up nudge (lib/guest-interest).
+      recordGuestSeen(keyOf(item))
       // Per place, with position (#24): the counter above is once a day anywhere.
       trackCard("impression", item.type, item.id, el)
       observer?.unobserve(el)

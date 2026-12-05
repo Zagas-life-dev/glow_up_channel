@@ -1,5 +1,7 @@
 "use client"
 
+import { GUEST_NUDGE_EVENT, GUEST_SEEN_NUDGE } from "@/lib/guest-interest"
+import { trackAuth } from "@/lib/traffic"
 import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
 import { Bookmark, Clock, Sparkles, X } from "lucide-react"
@@ -19,11 +21,11 @@ const PERKS = [
 ]
 
 const STORAGE_KEY = "glowup-signup-better-experience-dismissed"
-const ENGAGEMENT_EVENT = "glowup-guest-engaged"
+const ENGAGEMENT_EVENT = GUEST_NUDGE_EVENT
 
 export function dispatchGuestEngaged() {
   if (typeof window === "undefined") return
-  window.dispatchEvent(new CustomEvent(ENGAGEMENT_EVENT))
+  window.dispatchEvent(new CustomEvent(ENGAGEMENT_EVENT, { detail: { reason: "engaged" } }))
 }
 
 /**
@@ -76,13 +78,18 @@ function setDismissed() {
 export default function SignUpBetterExperiencePopup() {
   const { isAuthenticated } = useAuth()
   const [show, setShow] = useState(false)
+  // Why it opened: a tap that needs an account, or GUEST_SEEN_NUDGE listings seen.
+  const [reason, setReason] = useState<"engaged" | "seen">("engaged")
 
   useEffect(() => {
     if (isAuthenticated) return
 
-    const handleEngaged = () => {
+    const handleEngaged = (e: Event) => {
       if (wasDismissed()) return
+      const why = (e as CustomEvent<{ reason?: string }>).detail?.reason === "seen" ? "seen" : "engaged"
+      setReason(why)
       setShow(true)
+      trackAuth("nudge_shown", { mode: "signup", reason: why })
     }
 
     window.addEventListener(ENGAGEMENT_EVENT, handleEngaged)
@@ -98,11 +105,15 @@ export default function SignUpBetterExperiencePopup() {
     setDismissed()
     setShow(false)
   }
+  const handleMaybeLater = () => {
+    trackAuth("nudge_dismissed", { mode: "signup", reason })
+    handleDismiss()
+  }
 
   if (isAuthenticated) return null
 
   return (
-    <Dialog open={show} onOpenChange={(open) => !open && handleDismiss()}>
+    <Dialog open={show} onOpenChange={(open) => !open && handleMaybeLater()}>
       <DialogContent className="max-w-[420px] gap-0 overflow-hidden p-0 sm:p-0 [&>button:last-child]:hidden">
         {/* Navy hero with the tile stack, matching the sign-up page it leads to. */}
         <div className="relative overflow-hidden bg-up-navy px-6 pb-6 pt-7 text-up-on-navy dark:bg-up-lead">
@@ -110,7 +121,7 @@ export default function SignUpBetterExperiencePopup() {
           <span aria-hidden className="absolute -top-6 right-14 h-[76px] w-[100px] rotate-[7deg] rounded-[18px] bg-up-lime" />
           <button
             type="button"
-            onClick={handleDismiss}
+            onClick={handleMaybeLater}
             aria-label="Dismiss"
             className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-[rgba(11,18,51,0.55)] text-up-on-navy transition-colors hover:bg-[rgba(11,18,51,0.75)]"
           >
@@ -124,7 +135,11 @@ export default function SignUpBetterExperiencePopup() {
               {known ? (
                 <>Welcome <span className="text-up-orange">back</span></>
               ) : (
-                <>Sign up for a better <span className="text-up-orange">experience</span></>
+                reason === "seen" ? (
+                  <>You&apos;ve looked at {GUEST_SEEN_NUDGE} <span className="text-up-orange">listings</span></>
+                ) : (
+                  <>Sign up for a better <span className="text-up-orange">experience</span></>
+                )
               )}
             </DialogTitle>
           </div>
@@ -157,7 +172,7 @@ export default function SignUpBetterExperiencePopup() {
                 {known ? "Sign up" : "Sign in"}
               </Link>
             </span>
-            <button type="button" onClick={handleDismiss} className="font-bold text-muted-foreground hover:text-foreground">
+            <button type="button" onClick={handleMaybeLater} className="font-bold text-muted-foreground hover:text-foreground">
               Maybe later
             </button>
           </div>

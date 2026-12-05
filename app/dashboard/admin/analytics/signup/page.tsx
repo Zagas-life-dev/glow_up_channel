@@ -182,6 +182,23 @@ export default function AdminSignup() {
           )}
         </AdminSection>
 
+        <AdminSection title="Guest sign-up nudge" description="Guests are asked to sign up after 5 listings seen in a day, or straight away when they tap something that needs an account. Signed up: made an account after seeing it.">
+          {!data?.nudges || !(data.nudges.seen.shown + data.nudges.engaged.shown) ? (
+            <AdminEmpty title="No nudges shown yet" />
+          ) : (
+            <Table
+              head={["Why it showed", "Shown", "Waved away", "Signed up", "Signed up of shown"]}
+              rows={(["seen", "engaged"] as const).map((k) => [
+                k === "seen" ? "Saw 5 listings" : "Tapped like, save, share…",
+                num(data.nudges![k].shown),
+                num(data.nudges![k].dismissed),
+                num(data.nudges![k].signedUp),
+                pct(data.nudges![k].signUpRate),
+              ])}
+            />
+          )}
+        </AdminSection>
+
         <AdminSection
           title="Time to a new member's first real action"
           description="Saving, applying, liking, sharing, or adding to or making a playlist. Only accounts old enough count for each mark."
