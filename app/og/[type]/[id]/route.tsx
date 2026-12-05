@@ -85,10 +85,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ type: s
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: NAVY }}>
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo} width={1200} height={630} alt="" style={{ position: "absolute", inset: 0, width: 1200, height: 630, objectFit: "cover" }} />
+          <img src={photo} width={1200} height={630} alt="" style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, objectFit: "cover" }} />
         ) : null}
         {photo ? (
-          <div style={{ position: "absolute", inset: 0, display: "flex", background: "linear-gradient(90deg, rgba(11,18,51,0.96) 0%, rgba(11,18,51,0.88) 45%, rgba(11,18,51,0.35) 100%)" }} />
+          <div style={{ position: "absolute", top: 0, left: 0, width: 1200, height: 630, display: "flex", backgroundImage: "linear-gradient(90deg, rgba(11,18,51,0.97) 0%, rgba(11,18,51,0.9) 48%, rgba(11,18,51,0.35) 100%)" }} />
         ) : null}
         {credit ? (
           <div style={{ position: "absolute", right: 24, bottom: 20, display: "flex", fontSize: 18, color: "rgba(255,255,255,0.75)" }}>{credit}</div>
@@ -114,7 +114,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ type: s
     {
       width: 1200,
       height: 630,
-      headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" },
+      // An hour at the edge: a listing that gains a flyer or stock photo shows it in new shares the same day.
+      headers: { "Cache-Control": "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400" },
     },
   )
 }

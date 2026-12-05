@@ -13,6 +13,7 @@
  * with a full-screen view. Stock photos never appear here; only real flyers.
  */
 
+import { useMediaHidden } from "@/lib/media/holdout"
 import { useState } from "react"
 import { RiArrowLeftLine, RiFullscreenLine } from "react-icons/ri"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -63,7 +64,9 @@ export function DetailHero({
   const goBack = useGoBack()
   const [flyerFailed, setFlyerFailed] = useState(false)
   const [flyerOpen, setFlyerOpen] = useState(false)
-  const showFlyer = !!flyer?.url && /^https:\/\//.test(flyer.url) && !flyerFailed
+  // The media holdout (lib/media/holdout): 10% of members see no flyer hero for 14 days.
+  const hideMedia = useMediaHidden()
+  const showFlyer = !!flyer?.url && /^https:\/\//.test(flyer.url) && !flyerFailed && !hideMedia
 
   return (
     <header className="relative overflow-hidden bg-up-lead text-up-on-navy lg:rounded-[28px] dark:lg:shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">

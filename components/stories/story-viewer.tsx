@@ -13,6 +13,7 @@
  * as engagement (`story_engaged`); opening and leaving on slide one does not.
  */
 
+import { useMediaHidden } from "@/lib/media/holdout"
 import { useSeason } from "@/components/seasonal/season-context"
 import { StorySeasonFrame, StorySeasonString } from "@/components/seasonal/story-season-frame"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -204,7 +205,9 @@ export function StoryViewer({
     [story.items, story.id],
   )
   const [failedFlyers, setFailedFlyers] = useState<Set<string>>(() => new Set())
-  const pickedLook = item?.image && !failedFlyers.has(item.id) ? flyerLooks[frame] : null
+  // The media holdout (lib/media/holdout): 10% of members see text-only slides for 14 days.
+  const hideMedia = useMediaHidden()
+  const pickedLook = item?.image && !failedFlyers.has(item.id) && !hideMedia ? flyerLooks[frame] : null
   // A video can't be shown uncropped or zoomed in two acts: those looks play it full bleed.
   const flyerLook = pickedLook && item?.video && (pickedLook === "stage" || pickedLook === "reveal") ? "bleed" : pickedLook
   // What this slide shows, sent with its events so the media test can compare slides.

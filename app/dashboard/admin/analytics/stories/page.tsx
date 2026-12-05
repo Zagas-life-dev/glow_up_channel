@@ -12,6 +12,7 @@
  *   4. Did flyers, photos and videos on slides lift activity and retention?
  */
 
+import { MediaHoldoutCard } from "@/components/admin/overview-trends"
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 
@@ -190,6 +191,13 @@ export default function StoriesAnalyticsPage() {
         ) : null}
 
         <StoryMediaTestSection />
+
+        <AdminSection
+          title="5. Is media worth it? The holdout"
+          description="The clean answer: 10% of members see no flyers, photos or videos for 14 days. Their retention against everyone else's, same days."
+        >
+          <MediaHoldoutCard full />
+        </AdminSection>
       </div>
     </AdminShell>
   )

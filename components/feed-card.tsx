@@ -1,5 +1,6 @@
 "use client"
 
+import { useMediaHidden } from '@/lib/media/holdout'
 import { trackCard } from "@/lib/traffic"
 import { useState, useEffect, useMemo } from 'react'
 import type { IconType } from 'react-icons'
@@ -293,9 +294,11 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
   // F3: the real flyer as a banner, else a stock photo as a small square, else nothing.
   const [flyerFailed, setFlyerFailed] = useState(false)
   const [thumbFailed, setThumbFailed] = useState(false)
-  const flyer = item.image && /^https:\/\//.test(item.image) && !flyerFailed ? item.image : null
+  // The media holdout (lib/media/holdout): 10% of members get plain cards for 14 days.
+  const hideMedia = useMediaHidden()
+  const flyer = item.image && /^https:\/\//.test(item.image) && !flyerFailed && !hideMedia ? item.image : null
   const flyerSite = flyer ? siteOf(item.url, item.applicationLink, item.externalUrl, item.externalLink) : null
-  const stockThumb = !flyer && item.stockImage?.url && !thumbFailed ? stockThumbUrl(item.stockImage.url) : null
+  const stockThumb = !flyer && !hideMedia && item.stockImage?.url && !thumbFailed ? stockThumbUrl(item.stockImage.url) : null
 
   // Load engagement status (like/save) when component mounts
   useEffect(() => {

@@ -9,6 +9,7 @@
  * /api/analytics/health (services/healthAnalyticsService.js).
  */
 
+import { MediaHoldoutCard, OverviewTrendsSection } from "@/components/admin/overview-trends"
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import {
@@ -200,6 +201,15 @@ export default function AdminAnalyticsOverview() {
             </div>
           ) : null}
         </section>
+
+        <MediaHoldoutCard />
+
+        <AdminSection
+          title="Visitors, active members and sign-ups"
+          description="The day-by-day chart and table, split by type: who visited, who was active, how people joined."
+        >
+          <OverviewTrendsSection days={Number(range)} />
+        </AdminSection>
 
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <AdminSection
