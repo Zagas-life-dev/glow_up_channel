@@ -329,13 +329,14 @@ export default function AppSidebar({ isCollapsed, onToggleCollapse }: AppSidebar
             <Link
               href={`/profile/${user._id}`}
               data-track="Your profile"
+              data-private
               title={isCollapsed ? "Profile" : undefined}
               className={cn(
                 "mt-2 flex items-center rounded-up-lg bg-up-navy-subtle transition-shadow hover:shadow-[inset_0_0_0_1px_var(--up-border-on-navy)]",
                 isCollapsed ? "justify-center p-2" : "gap-3 px-3 py-2.5",
               )}
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-up-lime font-display text-xs font-bold text-up-navy">
+              <div data-no-replay className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-up-lime font-display text-xs font-bold text-up-navy">
                 {user.profileImage ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img

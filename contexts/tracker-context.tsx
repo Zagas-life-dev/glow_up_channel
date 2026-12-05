@@ -109,6 +109,9 @@ interface TrackerContextValue {
   answeredAt: number
 }
 
+/** Sent on window after an answer is saved: `{ status, contentType, contentId }`. */
+export const TRACKER_ANSWERED_EVENT = "up:tracker-answered"
+
 const TrackerContext = createContext<TrackerContextValue | null>(null)
 
 function readArmed(): ArmedExit | null {
@@ -332,6 +335,7 @@ export function TrackerProvider({ children }: { children: ReactNode }) {
 
   const answer = useCallback(
     async (entryId: string, status: TrackerAnswer, options?: TrackerAnswerOptions) => {
+      const asked = activeEntryRef.current
       // Closed first, deliberately: the user has answered, and holding the
       // sheet open behind a spinner would make an honest answer feel expensive.
       showEntry(null)
@@ -347,6 +351,12 @@ export function TrackerProvider({ children }: { children: ReactNode }) {
 
       trackTrackerAnswer()
       setAnsweredAt(Date.now())
+      // A one-question follow-up may ask how it went (components/surveys, #45).
+      if (asked?._id === entryId) {
+        window.dispatchEvent(
+          new CustomEvent(TRACKER_ANSWERED_EVENT, { detail: { status, contentType: asked.contentType, contentId: asked.contentId } }),
+        )
+      }
     },
     [showEntry],
   )

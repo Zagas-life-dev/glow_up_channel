@@ -1,12 +1,12 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { RiExternalLinkLine } from "react-icons/ri"
-import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { authHref, savePendingIntent } from "@/lib/pending-intent"
 import { guestApplyArm, recordGuestApplyEvent, type GuestApplyArm } from "@/lib/guest-apply-test"
+import { offerTracking } from "@/lib/surveys"
 
 type Kind = "job" | "opportunity" | "event" | "resource"
 
@@ -34,7 +34,6 @@ export default function GuestApplyButton({
   wallLabel?: string
 }) {
   const [arm, setArm] = useState<GuestApplyArm>("wall")
-  const leftToApply = useRef(false)
   const returnTo = `/${kind === "opportunity" ? "opportunities" : `${kind}s`}/${id}`
 
   useEffect(() => {
@@ -42,31 +41,6 @@ export default function GuestApplyButton({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setArm(guestApplyArm())
   }, [])
-
-  // Open arm: when the guest comes back from the application, offer to track it.
-  useEffect(() => {
-    if (arm !== "open") return
-    const onVisible = () => {
-      if (document.visibilityState !== "visible" || !leftToApply.current) return
-      leftToApply.current = false
-      recordGuestApplyEvent("track_ask_shown", kind, id, arm)
-      const signup = authHref("/signup", { returnTo, action: "track", kind, id })
-      toast("Did you apply?", {
-        description: "Track it on UP and we'll remind you before it closes. Free, takes a minute.",
-        duration: 15000,
-        action: {
-          label: "Track it",
-          onClick: () => {
-            recordGuestApplyEvent("signup_start", kind, id, arm)
-            savePendingIntent({ returnTo, action: "track", kind, id, source: "guest_apply_track" })
-            window.location.assign(signup)
-          },
-        },
-      })
-    }
-    document.addEventListener("visibilitychange", onVisible)
-    return () => document.removeEventListener("visibilitychange", onVisible)
-  }, [arm, kind, id, returnTo])
 
   if (arm === "open") {
     return (
@@ -77,8 +51,17 @@ export default function GuestApplyButton({
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => {
-            leftToApply.current = true
             recordGuestApplyEvent("guest_apply", kind, id, arm)
+            // When they come back, the "Did you apply?" card (components/surveys)
+            // asks, then offers tracking: one prompt, not two.
+            offerTracking(id, {
+              onShown: () => recordGuestApplyEvent("track_ask_shown", kind, id, arm),
+              onTrack: () => {
+                recordGuestApplyEvent("signup_start", kind, id, arm)
+                savePendingIntent({ returnTo, action: "track", kind, id, source: "guest_apply_track" })
+                window.location.assign(authHref("/signup", { returnTo, action: "track", kind, id }))
+              },
+            })
           }}
         >
           <span className="truncate">{label}</span>

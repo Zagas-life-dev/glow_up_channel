@@ -21,6 +21,7 @@ import { AdminEmpty, AdminSection, AdminSkeletonRows, AdminStat, AdminStatGrid }
 import { SegmentedTabs } from "@/components/provider/provider-ui"
 import { TYPE_PATH } from "@/lib/analytics/discovery"
 import { AREA_LABELS, STORY_KIND_LABELS, VIA_LABELS, fetchInteractionsReport, type InteractionsReport } from "@/lib/analytics/interactions"
+import { CLARITY_ID, POSTHOG_HOST, POSTHOG_KEY, REPLAY_SAMPLE, keyPageLabels } from "@/lib/analytics/replay"
 import { num, pct } from "@/lib/analytics/traffic"
 import { cn } from "@/lib/utils"
 
@@ -316,7 +317,46 @@ export default function AdminInteractions() {
             />
           )}
         </AdminSection>
+
+        <AdminSection
+          title="Session replays and heatmaps"
+          description="Recorded on key pages only, and only for visitors who agreed to non-essential tracking. Typing, names and emails are masked."
+        >
+          <div className="space-y-4 text-sm">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <ToolStatus
+                name="PostHog: replays and click heatmaps"
+                on={!!POSTHOG_KEY}
+                href={POSTHOG_KEY ? `${POSTHOG_HOST.replace(".i.posthog.com", ".posthog.com")}/replay/home` : undefined}
+                detail={POSTHOG_KEY ? `${pct(REPLAY_SAMPLE)} of sessions recorded` : "Set NEXT_PUBLIC_POSTHOG_KEY to turn on"}
+              />
+              <ToolStatus
+                name="Microsoft Clarity: heatmaps (optional)"
+                on={!!CLARITY_ID}
+                href={CLARITY_ID ? `https://clarity.microsoft.com/projects/view/${CLARITY_ID}/heatmaps` : undefined}
+                detail={CLARITY_ID ? "Heatmaps and recordings in Clarity" : "Set NEXT_PUBLIC_CLARITY_ID to turn on"}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">Key pages: {keyPageLabels().join(" · ")}</p>
+          </div>
+        </AdminSection>
       </div>
     </AdminShell>
+  )
+}
+
+function ToolStatus({ name, on, href, detail }: { name: string; on: boolean; href?: string; detail: string }) {
+  return (
+    <div className="rounded-up-lg border border-border p-3" data-tool-status={on ? "on" : "off"}>
+      <p className="font-semibold text-foreground">{name}</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        <span className={on ? "font-semibold text-foreground" : ""}>{on ? "On" : "Off"}</span> · {detail}
+      </p>
+      {href ? (
+        <a href={href} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-primary hover:underline">
+          Open dashboard
+        </a>
+      ) : null}
+    </div>
   )
 }

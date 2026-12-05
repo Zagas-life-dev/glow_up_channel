@@ -395,7 +395,11 @@ export function trackSearch(s: SearchReport): string {
 
 /* Links out to other sites (#28, #30), and coming back from them. */
 export type OutboundVia = "apply" | "card" | "story" | "link"
-type PendingOut = { id: string; at: number; hidden?: boolean }
+type PendingOut = { id: string; at: number; hidden?: boolean; via?: OutboundVia; contentType?: string; contentId?: string }
+
+/** Sent on window when someone comes back from an apply link (#45 asks them how it went). */
+export const APPLY_RETURN_EVENT = "up:apply-return"
+export type ApplyReturn = { via: OutboundVia; contentType?: string; contentId?: string; awayMs: number }
 
 const OUT_KEY = "up_out"
 /** Back this soon is a mis-tap, not a trip to the other site. */
@@ -448,7 +452,7 @@ export function trackOutbound(
   if (!host) return
   const id = randomId()
   enqueue({ type: "outbound", id, vid: getOrCreateAnonId(), path: window.location.pathname, host, via, ...(content || {}) })
-  writeOut({ id, at: Date.now() })
+  writeOut({ id, at: Date.now(), via, ...(content || {}) })
   flushTraffic(leaving)
 }
 
@@ -475,6 +479,16 @@ export function noteReturn(how: "tab" | "revisit", now = Date.now()): boolean {
   writeOut(null)
   enqueue({ type: "return", id: p.id, vid: getOrCreateAnonId(), path: window.location.pathname, awayMs: away, how })
   flushTraffic()
+  if (p.via === "apply" || (p.via === "story" && p.contentId)) {
+    const detail: ApplyReturn = { via: p.via, contentType: p.contentType, contentId: p.contentId, awayMs: away }
+    // Also kept for a moment, in case nothing is listening yet on a fresh page load.
+    try {
+      sessionStorage.setItem(APPLY_RETURN_EVENT, JSON.stringify({ ...detail, at: Date.now() }))
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(new CustomEvent(APPLY_RETURN_EVENT, { detail }))
+  }
   return true
 }
 
@@ -665,4 +679,32 @@ export function trackPay(step: PayStep, info: PayInfo = {}): void {
   // Pressing pay leaves for Paystack straight away; the outcome is worth sending now.
   if (step === "pay_click") flushTraffic(true)
   else if (step === "paid" || step === "unpaid") flushTraffic()
+}
+
+/** A return from an apply link noted in the last minute and not yet picked up (then forgotten). */
+export function takeApplyReturn(now = Date.now()): ApplyReturn | null {
+  try {
+    const raw = sessionStorage.getItem(APPLY_RETURN_EVENT)
+    sessionStorage.removeItem(APPLY_RETURN_EVENT)
+    if (!raw) return null
+    const v = JSON.parse(raw) as ApplyReturn & { at: number }
+    return now - v.at < 60_000 ? v : null
+  } catch {
+    return null
+  }
+}
+
+/* One-question surveys after an apply (#45). */
+export type SurveyId = "apply_ease" | "apply_blocker" | "guest_applied"
+export type SurveyStep = "shown" | "answered" | "dismissed"
+
+/** A survey shown, answered or closed. Only the chosen option is sent, never typed text. */
+export function trackSurvey(
+  survey: SurveyId,
+  step: SurveyStep,
+  info: { answer?: string; contentType?: string; contentId?: string } = {},
+): void {
+  if (typeof window === "undefined") return
+  enqueue({ type: "survey", id: randomId(), vid: getOrCreateAnonId(), path: window.location.pathname, survey, step, ...info })
+  if (step !== "shown") flushTraffic()
 }

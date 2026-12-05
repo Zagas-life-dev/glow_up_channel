@@ -298,3 +298,27 @@ describe("payment steps (#43)", () => {
     vi.unstubAllEnvs()
   })
 })
+
+describe("apply return (#45)", () => {
+  it("coming back from an apply link tells the survey which listing", async () => {
+    localStorage.clear()
+    sessionStorage.clear()
+    vi.stubEnv("NEXT_PUBLIC_BACKEND_URL", "")
+    vi.resetModules()
+    const t = await import("./traffic")
+    const seen: unknown[] = []
+    window.addEventListener(t.APPLY_RETURN_EVENT, (e) => seen.push((e as CustomEvent).detail))
+    t.trackOutbound("https://jobs.example.com/apply", "apply", { contentType: "job", contentId: "64f1a2b3c4d5e6f708091a2b" })
+    t.noteHidden()
+    expect(t.noteReturn("tab", Date.now() + 60_000)).toBe(true)
+    expect(seen).toEqual([expect.objectContaining({ via: "apply", contentType: "job", contentId: "64f1a2b3c4d5e6f708091a2b" })])
+    expect(t.takeApplyReturn()).toMatchObject({ contentId: "64f1a2b3c4d5e6f708091a2b" })
+    expect(t.takeApplyReturn()).toBeNull()
+    // An ordinary link out asks nothing.
+    t.trackOutbound("https://news.example.com/", "link")
+    t.noteHidden()
+    t.noteReturn("tab", Date.now() + 60_000)
+    expect(seen).toHaveLength(1)
+    vi.unstubAllEnvs()
+  })
+})

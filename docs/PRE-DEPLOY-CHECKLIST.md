@@ -49,6 +49,20 @@ Frontend (Vercel):
 - [ ] Google Cloud console: add the production domain (and `www.`) to the OAuth client's
       Authorised JavaScript origins, or One Tap will not show.
 - [ ] `NEXT_PUBLIC_BACKEND_URL`: unchanged, confirm it points at production.
+- [ ] Session replays and heatmaps (#44), all optional; leave unset to keep them off:
+  - `NEXT_PUBLIC_POSTHOG_KEY`: the PostHog project key (`phc_...`).
+  - `NEXT_PUBLIC_POSTHOG_HOST`: `https://eu.i.posthog.com` (default) or
+    `https://us.i.posthog.com`, matching where the project was made.
+  - `NEXT_PUBLIC_REPLAY_SAMPLE`: share of sessions recorded, `0.25` by default.
+  - `NEXT_PUBLIC_CLARITY_ID`: Microsoft Clarity project id (optional, free heatmaps).
+- [ ] PostHog project settings: turn on "Discard client IP data", session replay,
+      and heatmaps; set the recording domain to the production domain. Leave
+      autocapture off (UP's own beacon counts pages and taps).
+- [ ] Clarity project settings (if used): masking "Strict" or "Balanced", and add the
+      production domain. Clarity also masks inputs by default.
+- [ ] Replays and heatmaps only start after the visitor agrees to non-essential
+      tracking. The cookie notice that asks comes with #48; **until #48 is live,
+      nothing is recorded** even with the keys set.
 
 ## 3. One-off scripts (backend, after deploy)
 
@@ -67,6 +81,7 @@ New collections and indexes are created automatically when the backend starts
 - [ ] `auth_events` (sign-up and sign-in steps, 400-day TTL).
 - [ ] `tap_counts` (taps, dead and rage clicks, 400-day TTL), `subscription_events`
       (dated subscribe/unsubscribe history; no TTL, small).
+- [ ] `survey_responses` (one-question surveys after an apply, 400-day TTL).
 - [ ] `pay_events` (Work with us payment steps, 400-day TTL), `churn_flags` (one row
       per spell away for at-risk members; no TTL, small).
 - [ ] New indexes on existing big collections (#40-42): `page_views` `{userId, at}`
@@ -102,6 +117,11 @@ New collections and indexes are created automatically when the backend starts
       `pay_events` shows `price_view`, `pay_click`, `unpaid` with Paystack's method and
       status. Then one real (small) paid order: a `paid` row and the order's
       `payment.channel` show under "How they paid".
+- [ ] Apply to a listing while signed in, come back after 20+ seconds, answer
+      "Submitted": the "How easy was it to apply?" card follows. Answers show in
+      Admin > Analytics > Journey under "After an apply".
+- [ ] With PostHog set and consent given: open a listing and check a replay appears
+      in PostHog, with typed text and your name in the sidebar masked.
 - [ ] Spot-check `tap_counts` labels in production for anything personal (names,
       typed text). Names are stripped from profile links and `[data-private]` areas;
       add `data-private` to any other place that shows a person's name on a button.
@@ -112,7 +132,9 @@ New collections and indexes are created automatically when the backend starts
       (`up_vid`), first-touch referral cookie (`up_ref`), visitor-state cookies (`up_new`, `up_known`), page views, scroll and time on
       page, searches, outbound clicks (site only), learned interests, hashed IPs,
       payment steps (amount, method, order ref; no card or contact details), and the
-      "away 14+ days" flag on accounts.
+      "away 14+ days" flag on accounts, answers to one-question surveys, and (with
+      consent) session replays and heatmaps by PostHog and Microsoft Clarity on key
+      pages, with typed text and names masked. Name both as processors.
 - [ ] Retention limits stated: tracking data kept 400 days (enforced by TTL indexes).
 
 ## 8. Notes for the record
@@ -139,5 +161,18 @@ New collections and indexes are created automatically when the backend starts
   `/work-with-us/api/verify` now also returns `channel`, `state` and `ref`.
 - At-risk (#42) only flags; it does not send a win-back push. The existing comeback
   pushes are unchanged.
+
+- Replays and heatmaps (#44) run on key pages only: home, listing pages, search,
+  playlists, sign-up/sign-in, Work with us. Account, dashboard, admin and settings
+  pages are never recorded. Add `data-private` to anything that shows a person's
+  name or email on a key page, and `data-no-replay` to hide a whole area.
+  PostHog's heatmaps load its own small dead-click helper; that is expected.
+- Surveys (#45): members get a follow-up after answering the tracker sheet
+  ("Submitted": how easy; "Started": what's holding you up). Visitors not signed in
+  get "Did you apply?" after a story apply link. The guest apply A/B test ended
+  4 Dec (everyone gets "Sign in to apply"); if it is switched back on, its "track
+  it" offer now appears inside the "Did you apply?" card instead of a separate toast,
+  and still records `track_ask_shown` / `signup_start`.
+- New frontend dependency: `posthog-js` (loaded only after consent, on key pages).
 
 <!-- Items still to be built are added below as each batch is finished. -->

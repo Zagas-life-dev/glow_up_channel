@@ -19,6 +19,8 @@ import { TrackerProvider } from "@/contexts/tracker-context"
 import { GiftProvider } from "@/contexts/gift-context"
 import { PromotionAnnouncementProvider } from "@/contexts/promotion-announcement-context"
 import TrackerReturnSheet from "@/components/tracker/return-sheet"
+import MicroSurvey from "@/components/surveys/micro-survey"
+import ReplayHost from "@/components/analytics/replay-host"
 import GiftPopup from "@/components/gifts/gift-popup"
 import ProgramInvitePopup from "@/components/creator/program-invite-popup"
 import PromotionAnnouncementPopup from "@/components/promotion/promotion-announcement-popup"
@@ -207,12 +209,16 @@ export default function RootLayout({
                             <OfflineBanner />
                             <OpenInBrowserBar />
                             <TrafficBeacon />
+                            {/* Replays and heatmaps on key pages, after consent (#44). */}
+                            <ReplayHost />
                             <GoogleOneTap />
                             {/* Installed app only; a browser tab keeps its own. */}
                             <PullToRefresh />
                             <PwaInstallBanner />
                             {children}
                             <TrackerReturnSheet />
+                            {/* One question after an apply (#45). */}
+                            <MicroSurvey />
                             {/* Mounted app-wide rather than per page: a gift can
                                 land while the user is anywhere, and the popup is
                                 fixed-position so it overlays whichever layout

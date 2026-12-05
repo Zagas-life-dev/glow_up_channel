@@ -19,6 +19,7 @@ import { AdminEmpty, AdminSection, AdminSkeletonRows, AdminStat, AdminStatGrid }
 import { SegmentedTabs } from "@/components/provider/provider-ui"
 import { TYPE_LABEL, TYPE_PATH } from "@/lib/analytics/discovery"
 import { STATE_LABELS, awayTime, fetchJourneyReport, type JourneyReport } from "@/lib/analytics/journey"
+import { SURVEY_WHO, answerLabel, fetchSurveyReport, surveyQuestion, type SurveyReport } from "@/lib/analytics/surveys"
 import { num, pct } from "@/lib/analytics/traffic"
 import { cn } from "@/lib/utils"
 
@@ -96,12 +97,15 @@ function FunnelBars({ row }: { row: JourneyReport["funnel"]["totals"] }) {
 export default function AdminJourney() {
   const [range, setRange] = useState<Range>("30")
   const [data, setData] = useState<JourneyReport | null>(null)
+  const [surveys, setSurveys] = useState<SurveyReport | null>(null)
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      setData(await fetchJourneyReport(Number(range)))
+      const [journey, survey] = await Promise.all([fetchJourneyReport(Number(range)), fetchSurveyReport(Number(range)).catch(() => null)])
+      setData(journey)
+      setSurveys(survey)
     } catch (error: any) {
       toast.error(error?.message || "Failed to load journey")
     } finally {
@@ -249,6 +253,56 @@ export default function AdminJourney() {
             )}
           </AdminSection>
         </div>
+
+        <AdminSection
+          title="After an apply: one quick question"
+          description="Asked in a small card after an apply, at most once every two days per person. Members are asked how it went; visitors not signed in are asked whether they applied."
+        >
+          {!surveys?.surveys.some((x) => x.shown) ? (
+            <AdminEmpty title="No answers yet" />
+          ) : (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {surveys.surveys.map((x) => (
+                <div key={x.survey} className="space-y-3" data-survey-report={x.survey}>
+                  <div>
+                    <p className="text-sm font-bold text-foreground">{surveyQuestion(x.survey)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {SURVEY_WHO[x.survey]} · asked {num(x.shown)} · {pct(x.responseRate)} answered
+                    </p>
+                  </div>
+                  {x.answers.map((a) => (
+                    <div key={a.answer} className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-3" title={`${answerLabel(x.survey, a.answer)}: ${num(a.count)}`}>
+                      <p className="truncate text-sm">{answerLabel(x.survey, a.answer)}</p>
+                      <div className="h-2 overflow-hidden rounded-full bg-muted">
+                        <div className="h-full rounded-full bg-[#d95f00]" style={{ width: `${(a.share ?? 0) * 100}%` }} />
+                      </div>
+                      <p className="w-20 text-right text-sm tabular-nums">
+                        {num(a.count)} <span className="text-xs text-muted-foreground">{pct(a.share)}</span>
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </AdminSection>
+
+        <AdminSection title="Apply pages people struggle with" description="Listings where people said applying was hard, or that they couldn't apply: check the link and the form.">
+          {!surveys?.troubleListings.length ? (
+            <AdminEmpty title="No complaints yet" />
+          ) : (
+            <Table
+              head={["Listing", "Answers", "Hard", "Couldn't apply", "Share with trouble"]}
+              rows={surveys.troubleListings.map((r) => [
+                <ListingLink key="l" contentType={r.contentType} contentId={r.contentId} title={r.title} />,
+                num(r.answers),
+                num(r.hard),
+                num(r.couldnt),
+                pct(r.troubleShare),
+              ])}
+            />
+          )}
+        </AdminSection>
       </div>
     </AdminShell>
   )
