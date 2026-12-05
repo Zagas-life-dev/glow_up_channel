@@ -23,6 +23,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { whatsappHref } from "@/lib/contact"
+import { trackPay } from "@/lib/traffic"
 import { PARTNER_PROGRAMME_ENABLED } from "@/lib/feature-flags"
 import { cn } from "@/lib/utils"
 
@@ -34,6 +35,7 @@ import {
   buildOrder,
   earliestStart,
   naira,
+  trackForKind,
   normaliseLink,
   type Contact,
   type Kind,
@@ -526,6 +528,18 @@ export default function QuestionFlow({
 
   const payload = payloadFrom(a, earlier)
   const order = buildOrder(payload)
+
+  // The price is on screen (#43): once per visit to the check page, paid orders only.
+  const pricedAt = useRef<number | null>(null)
+  useEffect(() => {
+    if (step !== "check") {
+      pricedAt.current = null
+      return
+    }
+    if (order.total <= 0 || pricedAt.current === order.total) return
+    pricedAt.current = order.total
+    trackPay("price_view", { amountNg: order.total, track: trackForKind(payload.kind) })
+  }, [step, order.total, payload.kind])
 
   // --- Chrome around every screen -----------------------------------------
   const frame = (title: string, hint: string, body: ReactNode, footer?: ReactNode) => (

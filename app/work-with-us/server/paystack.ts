@@ -105,6 +105,8 @@ export type PaystackVerification = {
   successful: boolean
   amountNg: number
   channel?: string
+  /** Paystack's own status: success, failed, abandoned, ... */
+  state?: string
 }
 
 /** Asks Paystack whether a reference was actually paid. Never trust the browser for this. */
@@ -118,6 +120,7 @@ export function verifyPayment(reference: string): Promise<PaystackResult<Paystac
             successful: json.data.status === "success",
             amountNg: Math.round((json.data.amount ?? 0) / 100),
             channel: json.data.channel,
+            state: typeof json.data.status === "string" ? json.data.status : undefined,
           }
         : null,
   )

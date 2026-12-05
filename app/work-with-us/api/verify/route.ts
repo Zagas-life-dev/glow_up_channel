@@ -21,13 +21,15 @@ export async function POST(request: Request) {
   try {
     const result = await confirmPayment(reference)
     if (!result.ok) {
-      return NextResponse.json({ error: result.error }, { status: result.status })
+      const { error, status, channel, state, ref } = result
+      return NextResponse.json({ error, channel, state, ref }, { status })
     }
     return NextResponse.json({
       ref: result.ref,
       amountNg: result.amountNg,
       alreadyPaid: result.alreadyPaid,
       track: result.track,
+      channel: result.channel,
     })
   } catch (error) {
     console.error("work-with-us verify failed:", error)

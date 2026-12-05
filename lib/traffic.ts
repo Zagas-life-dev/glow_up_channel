@@ -644,3 +644,25 @@ export function trackAuth(step: AuthStep, info: AuthInfo = {}): void {
   // Signed in: send now, so the row carries the new account.
   if (step === "account" || step === "code_sent") flushTraffic()
 }
+
+/* Paying for a Work with us order (#43). */
+export type PayStep = "price_view" | "pay_click" | "paid" | "unpaid" | "resume_offered"
+export type PayInfo = {
+  amountNg?: number
+  track?: string
+  /** Paystack's channel: card, bank_transfer, ussd, ... */
+  method?: string
+  /** Paystack's status for a payment that did not go through: abandoned, failed, ... */
+  state?: string
+  /** The order reference (not personal). */
+  ref?: string
+}
+
+/** One step towards paying. No contact details are sent. */
+export function trackPay(step: PayStep, info: PayInfo = {}): void {
+  if (typeof window === "undefined") return
+  enqueue({ type: "pay", id: randomId(), vid: getOrCreateAnonId(), path: window.location.pathname, step, ...info })
+  // Pressing pay leaves for Paystack straight away; the outcome is worth sending now.
+  if (step === "pay_click") flushTraffic(true)
+  else if (step === "paid" || step === "unpaid") flushTraffic()
+}

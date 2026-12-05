@@ -3,8 +3,9 @@ import { notifySubmitter, notifyTeam } from "./notify"
 import { verifyPayment } from "./paystack"
 
 export type ConfirmResult =
-  | { ok: true; ref: string; amountNg: number; alreadyPaid: boolean; track: string }
-  | { ok: false; status: number; error: string }
+  | { ok: true; ref: string; amountNg: number; alreadyPaid: boolean; track: string; channel?: string }
+  // channel/state/ref are only for the payment funnel (#43), on a payment that did not go through.
+  | { ok: false; status: number; error: string; channel?: string; state?: string; ref?: string }
 
 /**
  * Marks an order paid once Paystack agrees it was, and releases its items into
@@ -46,11 +47,11 @@ export async function confirmPayment(reference: string): Promise<ConfirmResult> 
 
   const result = checked.data
   if (!result.successful) {
-    return { ok: false, status: 400, error: "That payment did not go through" }
+    return { ok: false, status: 400, error: "That payment did not go through", channel: result.channel, state: result.state, ref: doc.ref }
   }
   if (result.amountNg < doc.amountNg) {
     console.error(`work-with-us ${doc.ref}: paid ${result.amountNg}, expected ${doc.amountNg}`)
-    return { ok: false, status: 400, error: "The amount paid does not match" }
+    return { ok: false, status: 400, error: "The amount paid does not match", channel: result.channel, state: "short", ref: doc.ref }
   }
 
   const recorded = await markOrderPaid(doc.ref, {
@@ -82,5 +83,5 @@ export async function confirmPayment(reference: string): Promise<ConfirmResult> 
   const { order, items } = recorded.data
   await Promise.all([notifyTeam(order, items), notifySubmitter(order, items)])
 
-  return { ok: true, ref: doc.ref, amountNg: doc.amountNg, alreadyPaid: false, track: doc.track }
+  return { ok: true, ref: doc.ref, amountNg: doc.amountNg, alreadyPaid: false, track: doc.track, channel: result.channel }
 }

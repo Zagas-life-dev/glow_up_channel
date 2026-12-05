@@ -280,3 +280,21 @@ describe("sign-up steps (#37, #38)", () => {
     vi.unstubAllEnvs()
   })
 })
+
+describe("payment steps (#43)", () => {
+  it("pressing pay is sent at once, before Paystack opens", async () => {
+    localStorage.clear()
+    const beacon = vi.fn(() => true)
+    Object.defineProperty(navigator, "sendBeacon", { value: beacon, configurable: true })
+    vi.stubEnv("NEXT_PUBLIC_BACKEND_URL", "http://backend.test")
+    vi.resetModules()
+    const t = await import("./traffic")
+    t.trackPay("price_view", { amountNg: 26875, track: "listing" })
+    t.trackPay("pay_click", { amountNg: 26875, track: "listing" })
+    expect(beacon).toHaveBeenCalledTimes(1)
+    const body = JSON.parse(await ((beacon.mock.calls[0] as unknown[])[1] as Blob).text())
+    expect(body.events.map((e: { type: string; step: string }) => `${e.type}:${e.step}`)).toEqual(["pay:price_view", "pay:pay_click"])
+    expect(body.events[0].vid).toBe(body.events[1].vid)
+    vi.unstubAllEnvs()
+  })
+})

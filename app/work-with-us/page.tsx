@@ -8,9 +8,10 @@ import { RiCheckboxCircleFill, RiLoader4Line, RiWhatsappLine } from "react-icons
 import { PageShell } from "@/components/layout/page-shell"
 import { Button } from "@/components/ui/button"
 import { whatsappHref } from "@/lib/contact"
+import { trackPay } from "@/lib/traffic"
 import { PARTNER_PROGRAMME_ENABLED } from "@/lib/feature-flags"
 
-import { CONTACT, buildOrder, naira, type SubmissionPayload } from "./config"
+import { CONTACT, buildOrder, naira, trackForKind, type SubmissionPayload } from "./config"
 import { FLOW, SUCCESS, UNPAID } from "./copy"
 import {
   clearPending,
@@ -94,6 +95,8 @@ function Flow() {
       .then(async (response) => {
         const json = await response.json().catch(() => ({}))
         if (response.ok) {
+          // Only the call that marked the order paid; a reload reads "already paid".
+          if (!json.alreadyPaid) trackPay("paid", { amountNg: json.amountNg, track: json.track, ref: json.ref, method: json.channel })
           clearPending()
           setResult({ ref: json.ref, amountNg: json.amountNg, paid: true, track: json.track ?? "" })
           setStack(["done"])
@@ -102,6 +105,7 @@ function Flow() {
         // 400 is Paystack's own answer: not paid. Anything else means we could
         // not find out, and offering a retry then risks charging twice.
         const saved = loadPending()
+        if (response.status === 400) trackPay("unpaid", { method: json.channel, state: json.state, ref: json.ref })
         if (response.status === 400 && saved) {
           setDraft(saved.payload)
           setStack(["unpaid"])
@@ -136,6 +140,17 @@ function Flow() {
     return () => window.removeEventListener("pageshow", onShow)
   }, [])
 
+  // A half-paid order offered back (#43), once per order shown.
+  const offered = useRef<string | null>(null)
+  const offerShown = screen === "flow" && !!pending && !draft
+  useEffect(() => {
+    if (!offerShown || !pending) return
+    const key = JSON.stringify(pending.payload)
+    if (offered.current === key) return
+    offered.current = key
+    trackPay("resume_offered", { amountNg: buildOrder(pending.payload).total, track: trackForKind(pending.payload.kind) })
+  }, [offerShown, pending])
+
   /**
    * Saves the order and, when there is something to pay, goes straight to
    * Paystack. There is no separate review screen — the form shows the total
@@ -146,6 +161,8 @@ function Flow() {
     setError(null)
     setDraft(payload)
     saveContact(payload.contact)
+    const total = buildOrder(payload).total
+    if (total > 0) trackPay("pay_click", { amountNg: total, track: trackForKind(payload.kind) })
     try {
       const response = await fetch("/work-with-us/api/submissions", {
         method: "POST",

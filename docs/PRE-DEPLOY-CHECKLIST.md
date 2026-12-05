@@ -67,6 +67,11 @@ New collections and indexes are created automatically when the backend starts
 - [ ] `auth_events` (sign-up and sign-in steps, 400-day TTL).
 - [ ] `tap_counts` (taps, dead and rage clicks, 400-day TTL), `subscription_events`
       (dated subscribe/unsubscribe history; no TTL, small).
+- [ ] `pay_events` (Work with us payment steps, 400-day TTL), `churn_flags` (one row
+      per spell away for at-risk members; no TTL, small).
+- [ ] New indexes on existing big collections (#40-42): `page_views` `{userId, at}`
+      (partial) and `{vid, at}`; `users` `atRisk.flaggedAt` (sparse). `page_views` is
+      the largest collection: let these build off-peak.
 - [ ] Watch the first index build on large collections (`page_views` partial index on
       `contentType, contentId, at`); run it off-peak if the data is big.
 
@@ -75,6 +80,10 @@ New collections and indexes are created automatically when the backend starts
 - [ ] Redeploy the worker (`cron-worker/src/schedule.js` changed).
 - [ ] New job: `savedReopen` daily 16:00 UTC (17:00 Lagos), "Still interested?" push
       for saves 3-10 days old never opened again.
+- [ ] New job: `atRiskFlags` daily 03:15 UTC (04:15 Lagos). Sends nothing: flags
+      members away 14+ days (`users.atRisk`) and clears the flag when they return.
+      Admin > Analytics > Retention says "Not checked yet" until it has run once; to
+      fill it straight away, trigger it once by hand after deploy.
 - [ ] Check `CRON_SECRET` is still set on both the worker and the backend.
 
 ## 6. Check in production after deploy
@@ -88,6 +97,11 @@ New collections and indexes are created automatically when the backend starts
       Dead clicks table after a day for buttons that really are broken.
 - [ ] Sign up with a fresh email on the live site: Admin > Analytics > Sign-up shows
       one visitor through every step, and the new account under "Email code".
+- [ ] Admin > Analytics > Retention loads; push "came back" fills within a day.
+- [ ] Start a Work with us promotion order, press pay, close Paystack and come back:
+      `pay_events` shows `price_view`, `pay_click`, `unpaid` with Paystack's method and
+      status. Then one real (small) paid order: a `paid` row and the order's
+      `payment.channel` show under "How they paid".
 - [ ] Spot-check `tap_counts` labels in production for anything personal (names,
       typed text). Names are stripped from profile links and `[data-private]` areas;
       add `data-private` to any other place that shows a person's name on a button.
@@ -96,7 +110,9 @@ New collections and indexes are created automatically when the backend starts
 
 - [ ] Privacy policy update covering: share-link attribution, visitor id cookie
       (`up_vid`), first-touch referral cookie (`up_ref`), visitor-state cookies (`up_new`, `up_known`), page views, scroll and time on
-      page, searches, outbound clicks (site only), learned interests, hashed IPs.
+      page, searches, outbound clicks (site only), learned interests, hashed IPs,
+      payment steps (amount, method, order ref; no card or contact details), and the
+      "away 14+ days" flag on accounts.
 - [ ] Retention limits stated: tracking data kept 400 days (enforced by TTL indexes).
 
 ## 8. Notes for the record
@@ -110,5 +126,18 @@ New collections and indexes are created automatically when the backend starts
   the Google button row will only show sign-ins until that is switched back on.
 - Subscribe history starts at deploy (`subscription_events`); earlier subscribes
   show in the live counts but not in the per-day report.
+
+- Retention (#40): day 1 = the next day, day 7 = any day 7-13, day 30 = any day
+  30-59 after signing up; members too new for a window are left out. "First came
+  from" uses the share referral, else the earliest page view of the account's
+  visitor ids, so accounts made before the traffic beacon read "Before tracking".
+- Notifications (#41): `notification_log` keeps 90 days, so ranges over 90 show 90.
+  Email opens are unreliable (Apple Mail opens everything); clicks and "came back
+  within 24 h" are the firmer numbers.
+- Payments (#43): Paystack only reports the method for finished payments and for
+  people who come back from Paystack. Closing the Paystack tab shows as "Not known".
+  `/work-with-us/api/verify` now also returns `channel`, `state` and `ref`.
+- At-risk (#42) only flags; it does not send a win-back push. The existing comeback
+  pushes are unchanged.
 
 <!-- Items still to be built are added below as each batch is finished. -->
