@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { captureIntentFromSearch } from '@/lib/pending-intent'
 import Link from 'next/link'
 import { RiFlashlightLine, RiPlayList2Line, RiUserLine } from 'react-icons/ri'
+import { UppieCheer } from '@/components/uppie-cheer'
 import { AuthShell, AuthHeading } from '@/components/up/auth-shell'
 import { PasswordlessAuth } from '@/components/up/passwordless-auth'
 
@@ -23,6 +24,7 @@ export default function SignupPage() {
         { icon: RiPlayList2Line, title: 'Built for growth', text: 'Use playlists, sessions, and tracking to stay consistent.' },
       ]}
     >
+      <UppieCheer mode="signup" className="mb-5" />
       <AuthHeading title="Create your account">Free for seekers. Use an emailed code or set a password.</AuthHeading>
 
       <PasswordlessAuth mode="signup" />

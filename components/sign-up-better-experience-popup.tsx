@@ -8,7 +8,7 @@ import { Bookmark, Clock, Sparkles, X } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { UpLogo } from "@/components/up/up-logo"
+import { UppieSays } from "@/components/uppie-says"
 import { toast } from "sonner"
 import { authHref, savePendingIntent, type IntentAction, type IntentKind } from "@/lib/pending-intent"
 import { useIsKnownVisitor, visitorStateFor } from "@/lib/visitor-state"
@@ -23,10 +23,18 @@ const PERKS = [
 const STORAGE_KEY = "glowup-signup-better-experience-dismissed"
 const ENGAGEMENT_EVENT = GUEST_NUDGE_EVENT
 
-export function dispatchGuestEngaged() {
+export function dispatchGuestEngaged(reason: "engaged" | "save" = "engaged") {
   if (typeof window === "undefined") return
-  window.dispatchEvent(new CustomEvent(ENGAGEMENT_EVENT, { detail: { reason: "engaged" } }))
+  window.dispatchEvent(new CustomEvent(ENGAGEMENT_EVENT, { detail: { reason } }))
 }
+
+/** What Uppie says in the pop-up, by why it opened. */
+const UPPIE_LINES = {
+  save: "Ooh, good pick! Sign up and I'll keep it safe for you 🔖",
+  seen: "You've got taste! Sign up and I'll find more like these.",
+  engaged: "Hey! Sign up, it's free, and I'll make UP all about you.",
+  known: "Hey, you're back! Log in and pick up where you left off.",
+} as const
 
 /**
  * A guest tapped something that needs an account. Remember the page and the tap
@@ -38,6 +46,12 @@ export function promptGuestSignUp(intent?: { action: IntentAction; kind: IntentK
   if (typeof window === "undefined") return
   const returnTo = window.location.pathname + window.location.search
   savePendingIntent({ returnTo, ...(intent ?? {}), source: intent ? `guest_${intent.action}` : "guest_tap" })
+  // A save (or add to playlist) is the clearest "I want this": Uppie asks every
+  // time, even after the pop-up was dismissed, instead of a toast.
+  if (intent && (intent.action === "save" || intent.action === "playlist")) {
+    dispatchGuestEngaged("save")
+    return
+  }
   if (!wasDismissed()) {
     dispatchGuestEngaged()
     return
@@ -79,14 +93,15 @@ export default function SignUpBetterExperiencePopup() {
   const { isAuthenticated } = useAuth()
   const [show, setShow] = useState(false)
   // Why it opened: a tap that needs an account, or GUEST_SEEN_NUDGE listings seen.
-  const [reason, setReason] = useState<"engaged" | "seen">("engaged")
+  const [reason, setReason] = useState<"engaged" | "seen" | "save">("engaged")
 
   useEffect(() => {
     if (isAuthenticated) return
 
     const handleEngaged = (e: Event) => {
-      if (wasDismissed()) return
-      const why = (e as CustomEvent<{ reason?: string }>).detail?.reason === "seen" ? "seen" : "engaged"
+      const r = (e as CustomEvent<{ reason?: string }>).detail?.reason
+      const why = r === "seen" || r === "save" ? r : "engaged"
+      if (why !== "save" && wasDismissed()) return
       setReason(why)
       setShow(true)
       trackAuth("nudge_shown", { mode: "signup", reason: why })
@@ -128,15 +143,17 @@ export default function SignUpBetterExperiencePopup() {
             <X className="h-4 w-4" />
           </button>
           <div className="relative">
-            <span className="grid h-10 w-10 place-items-center rounded-up-sm bg-up-orange">
-              <UpLogo tone="navy" height={24} alt="" className="w-[74%]" />
-            </span>
-            <DialogTitle className="mt-7 max-w-[80%] pr-0 text-2xl leading-tight text-up-on-navy">
+            <UppieSays size="sm" bubbleClassName="bg-card text-foreground dark:bg-card max-w-[230px]">
+              {UPPIE_LINES[known ? "known" : reason]}
+            </UppieSays>
+            <DialogTitle className="mt-4 max-w-[80%] pr-0 text-2xl leading-tight text-up-on-navy">
               {known ? (
                 <>Welcome <span className="text-up-orange">back</span></>
               ) : (
                 reason === "seen" ? (
                   <>You&apos;ve looked at {GUEST_SEEN_NUDGE} <span className="text-up-orange">listings</span></>
+                ) : reason === "save" ? (
+                  <>Save it to your <span className="text-up-orange">UP</span></>
                 ) : (
                   <>Sign up for a better <span className="text-up-orange">experience</span></>
                 )

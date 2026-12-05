@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { captureIntentFromSearch } from '@/lib/pending-intent';
 import Link from 'next/link';
 import { RiFocus3Line, RiLockLine, RiSparkling2Line } from 'react-icons/ri';
+import { UppieCheer } from '@/components/uppie-cheer'
 import { AuthShell, AuthHeading } from '@/components/up/auth-shell';
 import { PasswordlessAuth } from '@/components/up/passwordless-auth';
 
@@ -23,6 +24,7 @@ export default function LoginPage() {
         { icon: RiFocus3Line, title: "Stay locked in", text: "Keep your progress, playlists, and saved items in one place." },
       ]}
     >
+      <UppieCheer mode="login" className="mb-5" />
       <AuthHeading title="Sign in">Get a one-time code by email, or use your password.</AuthHeading>
 
       <PasswordlessAuth mode="signin" />

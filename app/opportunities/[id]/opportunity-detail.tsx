@@ -214,7 +214,7 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
             ApiClient.recordPromotionClick(id, 'opportunity', 'apply').catch(() => {})
             ApiClient.recordApply('opportunity', id).catch(() => {})
             trackApply('opportunity', id)
-            markValueMoment('apply')
+            markValueMoment('apply', id)
             // Arms the honesty tracker: this is the last moment the platform can
             // see anything, so the exit is recorded before the browser leaves.
             void tracker?.startTracking('opportunity', id, 'apply_button')

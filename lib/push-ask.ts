@@ -14,10 +14,11 @@ export const VALUE_EVENT = "up-value-moment"
 
 export type ValueMoment = "save" | "apply"
 
-export function markValueMoment(kind: ValueMoment): void {
+/** `contentId`: the listing, for the lucky drop after an apply (components/lucky-drop). */
+export function markValueMoment(kind: ValueMoment, contentId?: string): void {
   if (typeof window === "undefined") return
   addValue()
-  window.dispatchEvent(new CustomEvent(VALUE_EVENT, { detail: { kind } }))
+  window.dispatchEvent(new CustomEvent(VALUE_EVENT, { detail: { kind, contentId } }))
 }
 
 const ASKED_KEY = "up-push-after-value-asked"

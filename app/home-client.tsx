@@ -54,6 +54,8 @@ import { StoriesRail } from "@/components/stories/stories-rail"
 import { useFeedSeen } from "@/hooks/use-feed-seen"
 import { useViewingCountry, viewingCountryName, withViewingCountryParam } from "@/lib/geo/viewing-country"
 import LandingPage from "@/components/landing/landing-page"
+import { DailyDrop } from "@/components/progress/daily-drop"
+import { WeeklyGoalCard } from "@/components/progress/weekly-goal-card"
 
 type TabType = 'all' | 'opportunities' | 'jobs' | 'events' | 'resources'
 
@@ -561,7 +563,13 @@ export default function Home() {
 
         {activeTab === "all" && allContent.length > 0 ? (
           <div className="w-full max-w-full space-y-3">
-            {isAuthenticated && <ProfileStrengthStrip />}
+            {isAuthenticated && (
+              <>
+                <DailyDrop items={rankedContent.slice(0, 6) as never} />
+                <WeeklyGoalCard />
+                <ProfileStrengthStrip />
+              </>
+            )}
             {buildFeedWithSponsored(rankedContent, promotedRail, { postsBetween: 4 }).map((item, i) =>
               item.type === "post" ? (
                 i === 3 ? (

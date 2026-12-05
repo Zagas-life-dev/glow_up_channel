@@ -120,7 +120,7 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
     ApiClient.recordPromotionClick(id, 'event', 'apply').catch(() => {})
     // Registering for an event is this page's apply.
     trackApply('event', id)
-    markValueMoment('apply')
+    markValueMoment('apply', id)
     void tracker?.startTracking('event', id, 'register_button')
   }, [id, tracker])
 

@@ -43,6 +43,8 @@ import {
 import { cn } from "@/lib/utils"
 import { thumbUrl } from "@/lib/media/thumb"
 import { DeadlinePill, KindChip, toUpKind } from "@/components/up/kind"
+import { WeeklyGoalCard } from "@/components/progress/weekly-goal-card"
+import { WinsPanel } from "@/components/progress/wins-panel"
 
 /** What a person can move an entry to from this page, per bucket. */
 const NEXT_STATUSES: Partial<Record<TrackerBucket, TrackerStatus[]>> = {
@@ -284,6 +286,9 @@ function TrackerContent() {
 
   return (
     <div className="space-y-[26px] pt-6">
+      {/* Weekly goal, level, month stats and win cards (lib/progress). */}
+      <WeeklyGoalCard />
+      <WinsPanel />
       {BUCKET_ORDER.map((bucket) => {
         const entries = buckets[bucket]
         if (entries.length === 0) return null

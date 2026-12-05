@@ -114,7 +114,7 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
     ApiClient.recordPromotionClick(id, 'job', 'apply').catch(() => {})
     ApiClient.recordApply('job', id).catch(() => {})
     trackApply('job', id)
-    markValueMoment('apply')
+    markValueMoment('apply', id)
     void tracker?.startTracking('job', id, 'apply_button')
   }, [id, tracker])
 
