@@ -11,7 +11,7 @@ describe("admin navigation", () => {
     expect(activeAdminHref(`${A}/growth`)).toBe(`${A}/growth`)
     expect(activeAdminHref(`${A}/shares`)).toBe(`${A}/growth`)
     expect(activeAdminHref(`${A}/journey`)).toBe(`${A}/flow`)
-    expect(activeAdminHref(`${A}/listings`)).toBe(`${A}/retention`)
+    expect(activeAdminHref(`${A}/listings`)).toBe(`${A}/engagement`)
     expect(activeAdminHref(`${A}/digest-test`)).toBe(`${A}/digest-test`)
     expect(activeAdminHref("/dashboard/admin/users/pending")).toBe("/dashboard/admin/users/pending")
     expect(activeAdminHref("/dashboard/admin")).toBe("/dashboard/admin")

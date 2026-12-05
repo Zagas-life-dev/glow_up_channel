@@ -255,4 +255,10 @@ New collections and indexes are created automatically when the backend starts
 - Shows "What to fix first" findings, 4 stages (becoming a member, finding a listing, applying, after applying) and tables of problems.
 - After deploy: open Analytics → User flow. Check that the findings and stage cards load, and that each "See detail" link opens the right sub-page.
 
+### Admin rebuild, batch 4: Engagement summary (frontend only)
+- New page `/dashboard/admin/analytics/engagement` (was a redirect to Coming back). Built from the existing retention, email deliverability, interactions, listings and playlists reports, so there's **no new backend route**.
+- Shows 4 headline numbers, "What to look at first" findings, week-2 return by sign-up week and by channel, which messages bring people back, email health, usage cards and top listings and playlists.
+- Week-2 return always looks back at least 30 days of sign-ups, even on the 7-day view, so it has people to measure.
+- After deploy: open Analytics → Engagement. Check that it opens on Summary, the cards load and each detail link works.
+
 <!-- Items still to be built are added below as each batch is finished. -->

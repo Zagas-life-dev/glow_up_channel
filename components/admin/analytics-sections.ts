@@ -63,6 +63,7 @@ export const ANALYTICS_SECTIONS: AnalyticsSection[] = [
     question: "Do people come back, and what do they use?",
     href: `${A}/engagement`,
     pages: [
+      { href: `${A}/engagement`, label: "Summary" },
       { href: `${A}/retention`, label: "Coming back" },
       { href: `${A}/email`, label: "Email" },
       { href: `${A}/interactions`, label: "Taps and clicks" },
