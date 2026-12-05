@@ -4,6 +4,9 @@ import { COUNTRY_COOKIE, LOCALE_COOKIE, localeFromAcceptLanguage, localeFromCoun
 import { NEW_COOKIE, REF_COOKIE, REF_MAX_AGE_S, VISITOR_COOKIE, VISITOR_MAX_AGE_S } from '@/lib/attribution-cookies'
 
 const SHARE_PARAM = 's'
+/** A visitor id carried over from an in-app browser (lib/in-app-browser). */
+const CARRY_PARAM = 'v'
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SHARE_CODE_RE = /^[A-Za-z0-9]{6,16}$/
 
 /**
@@ -53,12 +56,19 @@ export function isPreviewBot(userAgent: string | null): boolean {
   return Boolean(userAgent && PREVIEW_BOT_RE.test(userAgent))
 }
 
+/** The carried visitor id, if the link has a well-formed one. */
+function carriedVisitor(request: NextRequest): string | null {
+  const v = request.nextUrl.searchParams.get(CARRY_PARAM)
+  return v && UUID_RE.test(v) ? v.toLowerCase() : null
+}
+
 function handleShareLink(request: NextRequest, event: NextFetchEvent): NextResponse | null {
   const code = request.nextUrl.searchParams.get(SHARE_PARAM)
   if (code === null) return null
 
   const clean = request.nextUrl.clone()
   clean.searchParams.delete(SHARE_PARAM)
+  clean.searchParams.delete(CARRY_PARAM)
   if (!SHARE_CODE_RE.test(code)) return NextResponse.redirect(clean, 307)
 
   // Link-preview fetchers (WhatsApp, X, Telegram…) get a preview card naming
@@ -78,8 +88,9 @@ function handleShareLink(request: NextRequest, event: NextFetchEvent): NextRespo
   const response = NextResponse.redirect(clean, 307)
 
   const existingVisitor = request.cookies.get(VISITOR_COOKIE)?.value
-  const visitorId = existingVisitor || crypto.randomUUID()
-  if (!existingVisitor) setVisitorCookie(response, visitorId)
+  const carried = carriedVisitor(request)
+  const visitorId = existingVisitor || carried || crypto.randomUUID()
+  if (!existingVisitor) setVisitorCookie(response, visitorId, Boolean(carried))
 
   if (!request.cookies.get(REF_COOKIE)?.value) {
     response.cookies.set(REF_COOKIE, code, { path: '/', maxAge: REF_MAX_AGE_S, sameSite: 'lax' })
@@ -94,10 +105,27 @@ function handleShareLink(request: NextRequest, event: NextFetchEvent): NextRespo
  * lib/anon-id can keep its localStorage copy in step. No personal data, and no
  * third-party cookie or fingerprint anywhere.
  */
-function setVisitorCookie(response: NextResponse, id: string) {
+function setVisitorCookie(response: NextResponse, id: string, carried = false) {
   response.cookies.set(VISITOR_COOKIE, id, { path: '/', maxAge: VISITOR_MAX_AGE_S, sameSite: 'lax' })
   // No maxAge: lasts this browser session, which is what "new visitor" means.
-  response.cookies.set(NEW_COOKIE, '1', { path: '/', sameSite: 'lax' })
+  // Someone carried over from an in-app browser has been here before.
+  if (!carried) response.cookies.set(NEW_COOKIE, '1', { path: '/', sameSite: 'lax' })
+}
+
+/**
+ * `?v=` without a share code: someone moving from an in-app browser to their
+ * real one. Keep their visitor id (unless this browser already has its own,
+ * which wins: the backend links both to the account at sign-in) and drop the
+ * parameter from the address.
+ */
+function handleCarriedVisitor(request: NextRequest): NextResponse | null {
+  if (!request.nextUrl.searchParams.has(CARRY_PARAM)) return null
+  const clean = request.nextUrl.clone()
+  clean.searchParams.delete(CARRY_PARAM)
+  const response = NextResponse.redirect(clean, 307)
+  const carried = carriedVisitor(request)
+  if (carried && !request.cookies.get(VISITOR_COOKIE)?.value) setVisitorCookie(response, carried, true)
+  return response
 }
 
 /**
@@ -112,7 +140,7 @@ function setVisitorCookie(response: NextResponse, id: string) {
  * in the UI must not be overwritten on the next navigation.
  */
 export async function middleware(request: NextRequest, event: NextFetchEvent) {
-  const shared = handleShareLink(request, event)
+  const shared = handleShareLink(request, event) ?? handleCarriedVisitor(request)
   if (shared) return shared
 
   // BetterAuth handles its own sessions; nothing to check here.

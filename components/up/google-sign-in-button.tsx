@@ -16,6 +16,8 @@ const SCRIPT_SRC = 'https://accounts.google.com/gsi/client'
 type GoogleId = {
   initialize: (opts: Record<string, unknown>) => void
   renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void
+  prompt: () => void
+  cancel: () => void
 }
 declare global {
   interface Window {
@@ -24,7 +26,7 @@ declare global {
 }
 
 let scriptPromise: Promise<void> | null = null
-function loadGoogleScript(): Promise<void> {
+export function loadGoogleScript(): Promise<void> {
   if (typeof window === 'undefined') return Promise.reject(new Error('no window'))
   if (window.google?.accounts?.id) return Promise.resolve()
   if (scriptPromise) return scriptPromise
@@ -44,6 +46,7 @@ function loadGoogleScript(): Promise<void> {
 }
 
 export const googleSignInEnabled = Boolean(CLIENT_ID)
+export const GOOGLE_CLIENT_ID = CLIENT_ID
 
 export function GoogleSignInButton({
   text = 'continue_with',

@@ -89,3 +89,36 @@ describe("middleware link previews", () => {
     expect(isPreviewBot(null)).toBe(false)
   })
 })
+
+describe("middleware visitor carried from an in-app browser", () => {
+  const VID = "00201a10-24fd-48b2-92ba-721cee450e3d"
+
+  it("adopts the carried id and strips it", async () => {
+    const res = await middleware(new NextRequest(`https://up.test/jobs/1?v=${VID}&tab=x`), event())
+    expect(res.status).toBe(307)
+    expect(new URL(res.headers.get("location")!).search).toBe("?tab=x")
+    expect(res.cookies.get("up_vid")?.value).toBe(VID)
+    expect(res.cookies.get("up_new")).toBeUndefined()
+  })
+
+  it("keeps this browser's own id when it has one", async () => {
+    const req = new NextRequest(`https://up.test/?v=${VID}`, { headers: { cookie: "up_vid=mine" } })
+    const res = await middleware(req, event())
+    expect(res.cookies.get("up_vid")).toBeUndefined()
+  })
+
+  it("ignores a malformed id but still cleans the address", async () => {
+    const res = await middleware(new NextRequest("https://up.test/?v=<x>"), event())
+    expect(new URL(res.headers.get("location")!).search).toBe("")
+    expect(res.cookies.get("up_vid")).toBeUndefined()
+  })
+
+  it("uses the carried id for a share link and credits the share", async () => {
+    const res = await middleware(new NextRequest(`https://up.test/jobs/1?s=Abcdef1234&v=${VID}`), event())
+    const to = new URL(res.headers.get("location")!)
+    expect(to.searchParams.get("v")).toBeNull()
+    expect(to.searchParams.get("src")).toBe("share")
+    expect(res.cookies.get("up_vid")?.value).toBe(VID)
+    expect(res.cookies.get("up_ref")?.value).toBe("Abcdef1234")
+  })
+})
