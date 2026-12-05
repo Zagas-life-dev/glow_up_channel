@@ -1,5 +1,6 @@
 "use client"
 
+import { seenOf } from '@/lib/listing-seen'
 import { useMediaHidden } from '@/lib/media/holdout'
 import { trackCard } from "@/lib/traffic"
 import { useState, useEffect, useMemo } from 'react'
@@ -101,6 +102,8 @@ interface FeedCardProps {
       viewCount?: number
       /** Card on screen 1s+, shown as "seen". One per viewer per day. */
       impressionCount?: number
+      /** Clicks from before seen tracking began; see lib/listing-seen. */
+      seenBeforeTracking?: number
       likeCount?: number
       saveCount?: number
       /** Share button completions (native share or copy link). */
@@ -296,8 +299,10 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
   const [thumbFailed, setThumbFailed] = useState(false)
   // The media holdout (lib/media/holdout): 10% of members get plain cards for 14 days.
   const hideMedia = useMediaHidden()
-  const flyer = item.image && /^https:\/\//.test(item.image) && !flyerFailed && !hideMedia ? item.image : null
-  const flyerSite = flyer ? siteOf(item.url, item.applicationLink, item.externalUrl, item.externalLink) : null
+  // A promoted listing's image is the cover its promoter uploaded: always shown (the media
+  // holdout never hides it) and not credited as a flyer from a site.
+  const flyer = item.image && /^https:\/\//.test(item.image) && !flyerFailed && (!hideMedia || item.isPromoted) ? item.image : null
+  const flyerSite = flyer && !item.isPromoted ? siteOf(item.url, item.applicationLink, item.externalUrl, item.externalLink) : null
   const stockThumb = !flyer && !hideMedia && item.stockImage?.url && !thumbFailed ? stockThumbUrl(item.stockImage.url) : null
 
   // Load engagement status (like/save) when component mounts
@@ -730,7 +735,7 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
   // listings whose clicks predate seen counting.
   // Icons, not words, to keep the meta line short. Seen is public; clicks are
   // staff-only (admins and monitors). Neither number feeds ranking.
-  const seenCount = Math.max(impressionCount, viewCount)
+  const seenCount = seenOf(item.metrics)
   if (seenCount > 0) {
     metaParts.push(
       <span key="seen" className="inline-flex items-center gap-1 tabular-nums" title="Seen" aria-label={`${seenCount.toLocaleString()} seen`}>
@@ -851,6 +856,18 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
               ) : null}
             </div>
 
+            {/* The promotion's uploaded cover, on its own navy card. */}
+            {flyer ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={flyer}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                onError={() => setFlyerFailed(true)}
+                className="mt-[18px] h-[180px] w-full rounded-up-lg object-cover shadow-[0_0_0_1px_var(--up-border-on-navy)] sm:h-[220px]"
+              />
+            ) : null}
             <h3 className="mt-[18px] max-w-[78%] font-display text-lg font-bold leading-tight sm:text-[21px]">
               <Link href={detailHref} onClick={handleReadMore} className="line-clamp-3 before:absolute before:inset-0">
                 {item.title}

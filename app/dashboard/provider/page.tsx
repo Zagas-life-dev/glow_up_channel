@@ -1,5 +1,6 @@
 "use client"
 
+import { seenOf as seenOfMetrics } from "@/lib/listing-seen"
 import { FlyerNudge } from "@/components/provider/listing-flyer"
 import { useState, useEffect, useCallback } from 'react'
 import { ConfirmDialog } from "@/components/up/confirm-dialog"
@@ -94,8 +95,8 @@ interface ProviderStats {
  * "Seen" for one listing: feed cards on screen 1s+. Every click was also a sighting,
  * and seen was only counted from 2 Dec 2026, so it is floored at clicks.
  */
-function seenOf(item: { metrics?: { viewCount?: number; impressionCount?: number } }): number {
-  return Math.max(item.metrics?.impressionCount || 0, item.metrics?.viewCount || 0)
+function seenOf(item: { metrics?: { viewCount?: number; impressionCount?: number; seenBeforeTracking?: number } }): number {
+  return seenOfMetrics(item.metrics)
 }
 
 interface PostedItem {
