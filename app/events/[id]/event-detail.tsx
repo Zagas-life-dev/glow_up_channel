@@ -48,6 +48,8 @@ import { formatListingPrice } from '@/lib/currency/listing-price'
 import { useOptionalTracker } from '@/contexts/tracker-context'
 import { markValueMoment } from '@/lib/push-ask'
 import { shareOrCopy } from "@/lib/share-links"
+import { DeadlineNote } from '@/components/add-to-calendar'
+import { getSiteUrl } from '@/lib/site-url'
 
 type EventPageProps = {
   id: string
@@ -268,9 +270,17 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
       action={registerButton}
       secondaryAction={addToPlaylistButton}
       actionNote={
-        event.dates?.registrationDeadline && registrationOpen
-          ? `Registration closes ${formatDate(event.dates.registrationDeadline, event.dates.timezone)}`
-          : null
+        event.dates?.registrationDeadline && registrationOpen ? (
+          <DeadlineNote
+            label={`Registration closes ${formatDate(event.dates.registrationDeadline, event.dates.timezone)}`}
+            item={{ title: `Register: ${event.title}`, url: `${getSiteUrl()}/events/${event._id}`, start: event.dates.registrationDeadline, allDay: true }}
+          />
+        ) : event.dates?.startDate ? (
+          <DeadlineNote
+            label={`Starts ${formatDate(event.dates.startDate, event.dates.timezone)}`}
+            item={{ title: event.title, url: `${getSiteUrl()}/events/${event._id}`, start: event.dates.startDate, end: event.dates.endDate ?? null }}
+          />
+        ) : null
       }
       rail={
         similarRows.length > 0 ? (

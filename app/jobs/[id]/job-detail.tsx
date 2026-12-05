@@ -47,6 +47,8 @@ import { formatListingPrice } from '@/lib/currency/listing-price'
 import { useOptionalTracker } from '@/contexts/tracker-context'
 import { markValueMoment } from '@/lib/push-ask'
 import { shareOrCopy } from "@/lib/share-links"
+import { DeadlineNote } from '@/components/add-to-calendar'
+import { getSiteUrl } from '@/lib/site-url'
 
 type JobPageProps = {
   id: string
@@ -250,7 +252,7 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
       action={applyButton}
       secondaryAction={addToPlaylistButton}
       guestGate={id ? { kind: 'job', id } : undefined}
-      actionNote={deadline ? `Closes ${formatDate(deadline)}` : null}
+      actionNote={deadline ? <DeadlineNote label={`Closes ${formatDate(deadline)}`} item={{ title: `Deadline: ${job.title}`, url: `${getSiteUrl()}/jobs/${job._id}`, start: deadline, allDay: true }} /> : null}
       rail={
         similarRows.length > 0 ? (
           <div className="rounded-[1.5rem] border border-border/70 bg-card/60 p-5">

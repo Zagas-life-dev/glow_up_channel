@@ -18,8 +18,11 @@ export function markValueMoment(kind: ValueMoment): void {
 }
 
 const ASKED_KEY = "up-push-after-value-asked"
-/** Ask at most once a fortnight; a "not now" is respected. */
-const COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000
+/**
+ * Ask at most once every 3 days (was 14 until 5 Dec 2026): the ask is a toast tied
+ * to what they just did, easy to miss, and only 205 of ~11k members had push.
+ */
+const COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000
 
 export function mayAsk(now = Date.now()): boolean {
   try {

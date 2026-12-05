@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UP · Onboarding, sign-up pull and come-back hooks</title>
+<style>
+  :root{--navy:#0B1233;--orange:#FF6A00;--lime:#D6FF3F;--cream:#FBFAF7;--ink:#0B1233;--muted:#5b6175;--line:#e7e3da;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{background:var(--navy);color:#fff;padding:40px 24px 34px}
+  header .wrap,main{max-width:1180px;margin:0 auto}
+  h1{font-size:34px;line-height:1.1;margin:0 0 10px;letter-spacing:-.02em}
+  h1 em{font-style:normal;color:var(--orange)}
+  header p{max-width:720px;color:#c9cde0;margin:0}
+  main{padding:10px 24px 80px}
+  section{margin-top:52px}
+  h2{font-size:24px;margin:0 0 6px;letter-spacing:-.01em}
+  h2 small{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;background:var(--orange);color:#fff;border-radius:99px;padding:3px 10px;vertical-align:middle}
+  .lead{color:var(--muted);max-width:780px;margin:0 0 22px}
+  .row{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start}
+  .col{flex:0 0 300px}
+  .cap{font-size:13px;color:var(--muted);margin:10px 4px 0}
+  .cap b{color:var(--ink)}
+  /* phone */
+  .phone{width:300px;height:600px;border-radius:38px;background:var(--cream);border:10px solid var(--navy);position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(11,18,51,.18)}
+  .phone .sb{height:26px;display:flex;justify-content:space-between;padding:6px 18px 0;font-size:11px;font-weight:700}
+  .scr{padding:10px 16px 16px;height:calc(100% - 26px);display:flex;flex-direction:column}
+  .bar{display:flex;gap:5px;margin:4px 0 14px}.bar i{flex:1;height:5px;border-radius:9px;background:#e6e2d8}.bar i.on{background:var(--orange)}
+  .skip{position:absolute;right:16px;top:34px;font-size:12px;font-weight:700;color:var(--muted)}
+  .q{font-size:22px;font-weight:800;line-height:1.15;letter-spacing:-.01em;margin:6px 0 4px}
+  .sub{font-size:13px;color:var(--muted);margin:0 0 14px}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .tile{border:2px solid var(--line);background:#fff;border-radius:16px;padding:12px;font-weight:700;font-size:13.5px;cursor:pointer;user-select:none;transition:.15s}
+  .tile span{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}
+  .tile.on{border-color:var(--orange);background:#fff4ec}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 11px;font-size:12px;font-weight:700}
+  .chip.dark{background:var(--navy);color:#fff;border:0}
+  .chip.lime{background:var(--lime);border:0}
+  .btn{margin-top:auto;background:var(--orange);color:#fff;border:0;border-radius:99px;padding:14px;font-weight:800;font-size:15px;width:100%;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--navy);border:2px solid var(--navy)}
+  .btn.navy{background:var(--navy)}
+  /* swipe deck */
+  .deck{position:relative;height:300px;margin:4px 0 10px}
+  .lc{position:absolute;inset:0;background:#fff;border-radius:22px;box-shadow:0 8px 22px rgba(11,18,51,.12);overflow:hidden;transition:transform .35s ease,opacity .35s}
+  .lc .img{height:150px;background:linear-gradient(135deg,var(--navy),#27306b);position:relative}
+  .lc .img .k{position:absolute;left:12px;top:12px}
+  .lc .img .d{position:absolute;right:12px;top:12px}
+  .lc .body{padding:12px 14px}
+  .lc h4{margin:0 0 4px;font-size:16px;line-height:1.2}
+  .lc p{margin:0;font-size:12px;color:var(--muted)}
+  .lc.out-l{transform:translateX(-140%) rotate(-14deg);opacity:0}
+  .lc.out-r{transform:translateX(140%) rotate(14deg);opacity:0}
+  .vote{display:flex;justify-content:center;gap:22px}
+  .vote button{width:58px;height:58px;border-radius:50%;border:0;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 6px 14px rgba(11,18,51,.12)}
+  .vote .no{background:#fff;color:var(--navy)}.vote .yes{background:var(--orange);color:#fff}
+  .learn{font-size:12px;text-align:center;color:var(--muted);margin-top:8px;min-height:18px}
+  .big{font-size:56px;font-weight:900;color:var(--orange);line-height:1;margin:22px 0 4px;letter-spacing:-.03em}
+  /* feed bits */
+  .fc{background:#fff;border-radius:18px;padding:12px;margin-bottom:10px;box-shadow:0 3px 10px rgba(11,18,51,.07);position:relative}
+  .fc h5{margin:0 0 3px;font-size:14px}
+  .fc .m{font-size:11.5px;color:var(--muted)}
+  .match{position:absolute;right:10px;top:10px;font-size:11px;font-weight:800;background:var(--lime);border-radius:99px;padding:3px 8px}
+  .blur{filter:blur(4px)}
+  .lock{display:flex;gap:8px;align-items:center;background:var(--navy);color:#fff;border-radius:14px;padding:10px 12px;font-size:12.5px;font-weight:700;margin-top:8px}
+  .ask{background:var(--navy);color:#fff;border-radius:18px;padding:14px;margin-bottom:10px}
+  .ask .t{font-weight:800;font-size:14px;margin-bottom:8px}
+  .ask .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .ask .opts span{background:rgba(255,255,255,.12);border-radius:99px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}
+  .ask .gain{font-size:11px;color:var(--lime);margin-top:8px;font-weight:700}
+  .ring{width:54px;height:54px;border-radius:50%;background:conic-gradient(var(--orange) var(--p),#e6e2d8 0);display:grid;place-items:center;flex:0 0 auto}
+  .ring b{width:42px;height:42px;border-radius:50%;background:var(--cream);display:grid;place-items:center;font-size:12px}
+  .strip{display:flex;gap:10px;align-items:center;background:#fff;border-radius:18px;padding:10px 12px;margin-bottom:10px;box-shadow:0 3px 10px rgba(11,18,51,.07)}
+  .strip .t{font-weight:800;font-size:13.5px}.strip .s{font-size:11.5px;color:var(--muted)}
+  .weeks{display:flex;gap:5px;margin-top:6px}.weeks i{width:18px;height:18px;border-radius:6px;background:#e6e2d8}.weeks i.on{background:var(--orange)}.weeks i.fz{background:#bfe3ff}
+  .scratch{position:relative;height:150px;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 6px 16px rgba(11,18,51,.1);margin-bottom:10px}
+  .scratch .under{position:absolute;inset:0;padding:14px}
+  .scratch .cover{position:absolute;inset:0;background:repeating-linear-gradient(45deg,var(--orange),var(--orange) 14px,#ff8a33 14px,#ff8a33 28px);display:grid;place-items:center;color:#fff;font-weight:900;font-size:18px;cursor:pointer;transition:opacity .5s}
+  .scratch.open .cover{opacity:0;pointer-events:none}
+  .win{background:var(--navy);color:#fff;border-radius:22px;padding:18px;text-align:center}
+  .win .gl{font-size:12px;font-weight:800;color:var(--lime);letter-spacing:.08em}
+  .win h4{font-size:22px;margin:6px 0}
+  .toast{background:var(--navy);color:#fff;border-radius:16px;padding:12px 14px;font-size:12.5px;box-shadow:0 10px 24px rgba(11,18,51,.25)}
+  .toast b{display:block;font-size:13.5px;margin-bottom:2px}
+  .toast .a{display:inline-block;margin-top:8px;background:var(--orange);border-radius:99px;padding:6px 12px;font-weight:800}
+  table{border-collapse:collapse;width:100%;background:#fff;border-radius:16px;overflow:hidden;font-size:13.5px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--navy);color:#fff;font-size:12px;letter-spacing:.04em}
+  .tag{display:inline-block;font-size:11px;font-weight:800;border-radius:99px;padding:2px 9px}
+  .tag.yes{background:var(--lime)}.tag.no{background:#ffe1e1}.tag.maybe{background:#ffe9d6}
+  .note{background:#fff;border-left:4px solid var(--orange);border-radius:10px;padding:14px 16px;max-width:900px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Onboarding, sign-up pull and <em>come-back hooks</em></h1>
+  <p>Design demo, 5 Dec 2026. Today onboarding is 9 required screens with no skip. Proposal: 3 quick screens (about 30 seconds), and the rest of the profile asked later, one question at a time inside the feed, each answer paying back with more matches. The hooks below use the same tricks games use (variable rewards, streaks, progress you can see), but every one of them points at applying to something real.</p>
+</div></header>
+<main>
+
+<section>
+  <h2>1 · Onboarding in 30 seconds <small>try it</small></h2>
+  <p class="lead">Three screens, each skippable. Country is auto-detected (we already do IP + timezone), so it is a chip to confirm, not a question. Screen 2 is the fun part: swipe real listings and the feed learns from it. That captures more signal than the old tick-box screens, without feeling like a form.</p>
+  <div class="row">
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="bar"><i class="on"></i><i></i><i></i></div><span class="skip">Skip</span>
+        <div class="q">What are you going for?</div>
+        <p class="sub">Tap all that fit. You can change this any time.</p>
+        <div class="tiles" id="goals">
+          <div class="tile on">Scholarships<span>Masters, PhD, undergrad</span></div>
+          <div class="tile">Jobs<span>Full-time, remote</span></div>
+          <div class="tile">Internships<span>Grads + students</span></div>
+          <div class="tile">Grants &amp; funding<span>Founders, creatives</span></div>
+          <div class="tile">Fellowships<span>Leadership, research</span></div>
+          <div class="tile">Events<span>Summits, meetups</span></div>
+        </div>
+        <div style="margin:14px 0 0"><span class="chip">📍 Lagos, Nigeria · <u>change</u></span></div>
+        <button class="btn">Next</button>
+      </div></div>
+      <p class="cap"><b>Screen 1.</b> Goals as big tap cards + a pre-filled location chip. Replaces the location, interests and industry screens.</p>
+    </div>
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="bar"><i class="on"></i><i class="on"></i><i></i></div><span class="skip">Skip</span>
+        <div class="q">Teach your feed</div>
+        <p class="sub">Yes or no on a few real listings. 5 is enough.</p>
+        <div class="deck" id="deck"></div>
+        <div class="vote"><button class="no" data-v="0" aria-label="No">✕</button><button class="yes" data-v="1" aria-label="Yes">♥</button></div>
+        <div class="learn" id="learn">Learning what you like…</div>
+      </div></div>
+      <p class="cap"><b>Screen 2.</b> Each yes/no records the listing's tags as a liked/disliked signal: the same canonical tags the ranker already uses. A yes also saves it, so the new member starts with a tracker that has something in it.</p>
+    </div>
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+        <div class="big" id="count">47</div>
+        <div class="q" style="margin-top:0">matches ready for you</div>
+        <p class="sub">8 close this month. We saved the <b id="saved">0</b> you liked, and we'll remind you before they close.</p>
+        <div class="fc"><span class="match">94% match</span><h5>Chevening Scholarship 2027</h5><div class="m">UK · Masters · closes in 9 days</div></div>
+        <div class="fc"><span class="match">88% match</span><h5>MTN Graduate Trainee</h5><div class="m">Lagos · Job · closes in 4 days</div></div>
+        <button class="btn">See my matches</button>
+      </div></div>
+      <p class="cap"><b>Screen 3.</b> The payoff, then straight into the feed. No gift pop-up on day 1 (that is already built). Phone, education, skills and "how did you hear" move into the feed (next row).</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>2 · The rest of the profile, asked inside the feed</h2>
+  <p class="lead">Progressive profiling. One question card every few listings, at most one a day, each one saying what it unlocks. A profile-strength ring makes the gap visible (people like closing it). This is how we get education, skills, phone and source without the "bank withdrawal slip" feel.</p>
+  <div class="row">
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="strip"><div class="ring" style="--p:40%"><b>40%</b></div><div><div class="t">Your profile: 40%</div><div class="s">Each answer adds better matches</div></div></div>
+        <div class="fc"><span class="match">91% match</span><h5>Mastercard Foundation Scholars</h5><div class="m">Remote · closes in 12 days</div></div>
+        <div class="ask"><div class="t">Quick one: what are you studying?</div>
+          <div class="opts"><span>Engineering</span><span>Business</span><span>Health</span><span>Law</span><span>Tech</span><span>Arts</span><span>Other…</span></div>
+          <div class="gain">+12 scholarships for your field</div></div>
+        <div class="fc"><span class="match">85% match</span><h5>Google Africa Developer Fund</h5><div class="m">Africa · Grant · closes in 20 days</div></div>
+      </div></div>
+      <p class="cap"><b>In-feed question card.</b> Tapping an answer saves it to the profile and re-ranks the feed under it straight away.</p>
+    </div>
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="q">Profile</div>
+        <p class="sub">Finish these for sharper matches.</p>
+        <div class="strip"><div class="ring" style="--p:70%"><b>70%</b></div><div><div class="t">Almost a pro hunter</div><div class="s">3 quick things left</div></div></div>
+        <div class="fc"><h5>✓ Goals</h5><div class="m">Scholarships, Jobs</div></div>
+        <div class="fc"><h5>✓ Field of study</h5><div class="m">Engineering</div></div>
+        <div class="fc"><h5>○ Skills</h5><div class="m">Unlocks job matches by skill · 20 sec</div></div>
+        <div class="fc"><h5>○ WhatsApp number</h5><div class="m">Deadline alerts where you actually look</div></div>
+        <div class="fc"><h5>○ Degree level</h5><div class="m">Hides what you can't apply for</div></div>
+      </div></div>
+      <p class="cap"><b>Profile checklist.</b> Starts at 40% after onboarding (endowed progress: people finish what is already started). The WhatsApp number ties into WhatsApp alerts.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>3 · Making visitors <em style="font-style:normal;color:var(--orange)">want</em> to sign up</h2>
+  <p class="lead">Show the value, then gate the personal part. Visitors already browse freely; these make the sign-up feel like getting something, not a wall. All on top of the 5-listing nudge we just shipped.</p>
+  <div class="row">
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="fc"><span class="match blur">93% match</span><h5>Chevening Scholarship 2027</h5><div class="m">UK · Masters · closes in 9 days</div>
+          <div class="lock">🔒 See your match score and why it fits you · <u>Sign up free</u></div></div>
+        <div class="fc"><span class="match blur">87% match</span><h5>Shell LiveWIRE Grant</h5><div class="m">Nigeria · Grant · 1,240 viewed this week</div></div>
+        <div class="fc"><span class="match blur">80% match</span><h5>UN Volunteers 2027</h5><div class="m">Remote · closes in 3 days</div></div>
+      </div></div>
+      <p class="cap"><b>Locked match score.</b> Visitors see that a personal score exists, blurred. Curiosity is the strongest sign-up reason we can offer honestly.</p>
+    </div>
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="fc"><h5>♥ Saved: Chevening 2027</h5><div class="m">Saved on this phone only</div></div>
+        <div class="fc"><h5>♥ Saved: MTN Graduate Trainee</h5><div class="m">Saved on this phone only</div></div>
+        <div class="fc"><h5>♥ Saved: Shell LiveWIRE</h5><div class="m">Saved on this phone only</div></div>
+        <div class="toast" style="margin-top:auto"><b>Keep your 3 saves?</b>Create a free account and we'll remind you 4 days and 1 day before each closes.<br><span class="a">Keep them</span></div>
+      </div></div>
+      <p class="cap"><b>Guest saves.</b> Let visitors save without an account (on the device), then offer to keep them. People protect what they already own (loss aversion), so this converts better than asking first.</p>
+    </div>
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="win" style="margin-top:20px"><div class="gl">YOUR WEEKLY MATCH REPORT</div><h4>23 new for someone like you</h4><p style="font-size:13px;color:#c9cde0;margin:0 0 12px">Engineering · Lagos · Scholarships + Jobs</p>
+          <div class="fc" style="color:var(--ink);text-align:left"><h5>Chevening 2027</h5><div class="m">closes in 9 days</div></div>
+          <div class="fc blur" style="color:var(--ink);text-align:left"><h5>Hidden listing</h5><div class="m">closes soon</div></div>
+          <button class="btn" style="margin-top:6px">Unlock all 23 · free</button></div>
+      </div></div>
+      <p class="cap"><b>Teaser report.</b> After a visitor's 2nd visit, a personalised count built from what they viewed. One real listing shown, the rest unlocked by signing up.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>4 · Come-back hooks <small>"good gambler" tricks</small></h2>
+  <p class="lead">These borrow game mechanics, tuned so they reward progress in real life (applying, finishing a profile, winning something) rather than time spent scrolling.</p>
+  <div class="row">
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="q">Today's drop</div><p class="sub">3 picks, new every morning at 9.</p>
+        <div class="scratch" id="scratch"><div class="under"><span class="chip lime">Today's top pick</span><h4 style="margin:10px 0 2px">Aga Khan Foundation Scholarship</h4><div class="m" style="font-size:12px;color:var(--muted)">97% match · full funding · closes in 6 days</div></div><div class="cover">Tap to reveal ✨</div></div>
+        <div class="fc"><h5>Pick 2 · tomorrow's might be bigger</h5><div class="m">Locked until 9:00</div></div>
+      </div></div>
+      <p class="cap"><b>Variable reward, daily.</b> A small reveal each morning (the 9:00 daily-picks push already exists). The reveal is the slot-machine moment, but the prize is a real, closing-soon listing.</p>
+    </div>
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="strip"><div class="ring" style="--p:50%"><b>1/2</b></div><div><div class="t">This week: apply to 2</div><div class="s">1 done · 3 days left</div></div></div>
+        <div class="strip" style="display:block"><div class="t">🔥 4-week streak</div><div class="s">Weeks you hit your goal</div><div class="weeks"><i class="on"></i><i class="on"></i><i class="fz" title="freeze"></i><i class="on"></i><i class="on"></i><i></i></div><div class="s" style="margin-top:6px">❄ 1 freeze left this month: a busy week won't break it</div></div>
+        <div class="fc"><span class="match">closes in 2 days</span><h5>Finish your streak with this one</h5><div class="m">Lagos Business School · MBA Scholarship</div></div>
+      </div></div>
+      <p class="cap"><b>Weekly goal + streak.</b> Weekly, not daily, so there's no 11pm panic. Freezes forgive a bad week. You pick the goal (1, 2 or 3 applies).</p>
+    </div>
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="win"><div class="gl">YOU GOT IT 🎉</div><h4>Accepted: Chevening 2027</h4><p style="font-size:13px;color:#c9cde0;margin:0">Found on UP · applied 14 Oct</p></div>
+        <div class="strip" style="margin-top:12px;display:block"><div class="t">Your December on UP</div><div class="s">7 applied · 2 interviews · 1 win</div></div>
+        <div class="strip" style="display:block"><div class="t">🏅 Level 3 · Serious Applicant</div><div class="s">3 more applications to Level 4</div></div>
+        <button class="btn">Share my win</button>
+      </div></div>
+      <p class="cap"><b>Wins + milestones.</b> Tracker outcomes become a win card to share. Every share is an ad for UP from a real person, and it's the "UP changed my life" proof.</p>
+    </div>
+    <div class="col">
+      <div class="phone"><div class="sb"><span>9:41</span><span>UP</span></div><div class="scr">
+        <div class="toast"><b>🎁 Surprise for applying</b>You unlocked a free CV template pack. Lucky drop: about 1 in 5 applications gets one.<br><span class="a">Open it</span></div>
+        <div style="height:12px"></div>
+        <div class="toast"><b>2 of your saves close this week</b>Chevening (4 days) and MTN Trainee (2 days). Don't let them go.<br><span class="a">Apply now</span></div>
+        <div style="height:12px"></div>
+        <div class="toast"><b>Someone from Lagos just won with UP</b>Tolu got the Mastercard Foundation scholarship. Your turn: 3 like it are open.<br><span class="a">See them</span></div>
+      </div></div>
+      <p class="cap"><b>Lucky drops, gentle loss aversion, social proof.</b> Random gifts after an apply (the gifts system already exists), "your saves are closing" nudges, and real wins from people near you.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>5 · Guardrails, so it stays "for good"</h2>
+  <div class="note">
+    <p style="margin:0 0 8px"><b>Every reward is tied to a real-life action</b>: applying, finishing the profile, winning. Nothing rewards time spent scrolling.</p>
+    <p style="margin:0 0 8px"><b>No fake scarcity.</b> Countdowns and "people viewed" counts come from real deadlines and real views only.</p>
+    <p style="margin:0 0 8px"><b>Streaks are weekly with freezes.</b> Nobody loses a streak over one bad day. A broken streak gets "start again" copy, never shame.</p>
+    <p style="margin:0"><b>Quiet hours stay (22:00-07:00), and so do the push caps</b> (8 a day, just raised). Lucky drops are capped at one a day.</p>
+  </div>
+</section>
+
+<section>
+  <h2>6 · What to build, in order</h2>
+  <table>
+    <tr><th>#</th><th>Piece</th><th>Why it moves retention</th><th>Size</th><th>Status</th></tr>
+    <tr><td>1</td><td>3-screen onboarding with swipe + skip</td><td>More people finish sign-up and land in a feed that already fits them</td><td>2 days</td><td><span class="tag maybe">needs your pick</span></td></tr>
+    <tr><td>2</td><td>In-feed profile questions + strength ring</td><td>Rest of the profile collected without a wall; better matches over time</td><td>2 days</td><td><span class="tag maybe">needs your pick</span></td></tr>
+    <tr><td>3</td><td>Weekly goal + streak with freezes</td><td>A reason to come back every week</td><td>2 days</td><td><span class="tag yes">you said yes</span></td></tr>
+    <tr><td>4</td><td>Guest saves + locked match score</td><td>Visitors want an account to keep what they found</td><td>1.5 days</td><td><span class="tag maybe">needs your pick</span></td></tr>
+    <tr><td>5</td><td>Daily drop reveal</td><td>A small daily reason to open the app (push already exists)</td><td>1 day</td><td><span class="tag maybe">needs your pick</span></td></tr>
+    <tr><td>6</td><td>Wins card + milestones + levels</td><td>Shows the life change; shares bring new members</td><td>2 days</td><td><span class="tag maybe">you said maybe</span></td></tr>
+    <tr><td>7</td><td>Lucky drops after applying</td><td>Variable reward for the action that matters most</td><td>1 day</td><td><span class="tag maybe">needs your pick</span></td></tr>
+    <tr><td>8</td><td>WhatsApp deadline alerts</td><td>Reaches people where they actually look</td><td>2 days + Meta setup</td><td><span class="tag no">blocked: needs a WhatsApp Business account</span></td></tr>
+  </table>
+</section>
+</main>
+<script>
+  // Screen 1: goal tiles toggle.
+  document.querySelectorAll('#goals .tile').forEach(t => t.onclick = () => t.classList.toggle('on'));
+  // Screen 2: swipe deck.
+  const items = [
+    ['Scholarship','closes 9 Dec','Chevening Scholarship 2027','UK · Masters · fully funded','Masters'],
+    ['Job','closes 4 Dec','MTN Graduate Trainee','Lagos · 2-year programme','Graduate jobs'],
+    ['Event','20 Dec','Lagos Tech Fest','Landmark Centre · free entry','Tech events'],
+    ['Grant','closes 30 Dec','Tony Elumelu Entrepreneurship','Africa · $5,000 seed','Founder grants'],
+    ['Fellowship','closes 15 Jan','Mandela Washington Fellowship','USA · young leaders','Leadership'],
+  ];
+  const deck = document.getElementById('deck'), learn = document.getElementById('learn');
+  let i = 0, liked = [];
+  function draw(){
+    deck.innerHTML = '';
+    items.slice(i, i + 2).reverse().forEach(([k,d,t,p]) => {
+      const el = document.createElement('div'); el.className = 'lc';
+      el.innerHTML = `<div class="img"><span class="chip k ${k==='Event'?'lime':'dark'}">${k}</span><span class="chip d">${d}</span></div><div class="body"><h4>${t}</h4><p>${p}</p></div>`;
+      deck.appendChild(el);
+    });
+    if (i >= items.length) deck.innerHTML = '<div class="lc" style="display:grid;place-items:center;text-align:center;padding:20px"><div><div class="big" style="margin:0">✓</div><b>Feed tuned</b><p>Your matches are ready.</p></div></div>';
+  }
+  document.querySelectorAll('.vote button').forEach(b => b.onclick = () => {
+    if (i >= items.length) return;
+    const yes = b.dataset.v === '1', top = deck.lastElementChild;
+    top.classList.add(yes ? 'out-r' : 'out-l');
+    if (yes) liked.push(items[i][4]);
+    learn.textContent = yes ? `Got it: more ${items[i][4].toLowerCase()}` : `Okay, fewer ${items[i][4].toLowerCase()}`;
+    document.getElementById('saved').textContent = liked.length;
+    document.getElementById('count').textContent = 30 + liked.length * 6 + (items.length - liked.length);
+    i++; setTimeout(draw, 320);
+  });
+  draw();
+  // Daily drop reveal.
+  document.getElementById('scratch').onclick = e => e.currentTarget.classList.add('open');
+</script>
+</body>
+</html>

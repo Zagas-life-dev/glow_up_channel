@@ -50,6 +50,8 @@ import ApiClient from '@/lib/api-client'
 import { useOptionalTracker } from '@/contexts/tracker-context'
 import { markValueMoment } from '@/lib/push-ask'
 import { shareOrCopy } from "@/lib/share-links"
+import { DeadlineNote } from '@/components/add-to-calendar'
+import { getSiteUrl } from '@/lib/site-url'
 
 type OpportunityPageProps = {
   id: string
@@ -265,7 +267,7 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
       }
       action={applyButton}
       secondaryAction={addToPlaylistButton}
-      actionNote={deadline ? `Closes ${formatDate(deadline)}` : null}
+      actionNote={deadline ? <DeadlineNote label={`Closes ${formatDate(deadline)}`} item={{ title: `Deadline: ${opportunity.title}`, url: `${getSiteUrl()}/opportunities/${opportunity._id}`, start: deadline, allDay: true }} /> : null}
       rail={
         similarRows.length > 0 ? (
           <div className="rounded-[1.5rem] border border-border/70 bg-card/60 p-5">

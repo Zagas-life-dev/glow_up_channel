@@ -58,8 +58,34 @@ function writeHolder(name: Interruption): void {
   }
 }
 
+/**
+ * A brand-new account's first day: no gift, announcement or advent pop-up, so a
+ * new member can get straight into the feed. Set on sign-up (auth-context),
+ * expires by itself after 24 hours.
+ */
+const NEWCOMER_KEY = "up-newcomer-until"
+const NEWCOMER_MS = 24 * 60 * 60 * 1000
+const QUIET_FOR_NEWCOMERS: Interruption[] = ["gift", "extreme", "advent", "digest"]
+
+export function markNewcomer(now = Date.now()): void {
+  try {
+    localStorage.setItem(NEWCOMER_KEY, String(now + NEWCOMER_MS))
+  } catch {
+    // Storage blocked: the pop-ups simply behave as for anyone else.
+  }
+}
+
+export function isNewcomer(now = Date.now()): boolean {
+  try {
+    return Number(localStorage.getItem(NEWCOMER_KEY) || 0) > now
+  } catch {
+    return false
+  }
+}
+
 /** Claim the visit's slot. True when it is free, already ours, or ours to take. */
 export function claimInterruption(name: Interruption): boolean {
+  if (QUIET_FOR_NEWCOMERS.includes(name) && isNewcomer()) return false
   const holder = readHolder()
   if (holder === null || holder === name || TAKES_OVER[name]?.includes(holder)) {
     writeHolder(name)

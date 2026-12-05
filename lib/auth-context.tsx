@@ -1,5 +1,6 @@
 'use client';
 
+import { markNewcomer } from "@/lib/interruptions";
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { getOrCreateAnonId } from './anon-id';
 import ApiClient, { PasswordlessResponse, User, UserProfile } from './api-client';
@@ -190,6 +191,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile(null);
         setNormalizedUser(normalizeUser(response.user, null));
       }
+      if (response.isNewUser) markNewcomer();
       return { isNewUser: response.isNewUser };
     } catch (error) {
       clearUserState();
@@ -211,6 +213,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await ApiClient.registerOpportunitySeeker(email, password, firstName, lastName, dateOfBirth);
       setUser(response.user);
       setProfile(null); // New user won't have profile yet
+      markNewcomer();
       setNormalizedUser(normalizeUser(response.user, null));
     } catch (error) {
       console.error('Registration failed:', error);
