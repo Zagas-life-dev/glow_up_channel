@@ -45,6 +45,14 @@ function logShareClick(request: NextRequest, event: NextFetchEvent, code: string
  * through (signup attaches it to the account), then send them to the clean URL.
  * `?src=share` replaces the code, because the older view-source counting reads it.
  */
+/** User agents of apps that fetch a link to draw its preview card. */
+const PREVIEW_BOT_RE =
+  /facebookexternalhit|Facebot|^WhatsApp\/|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview|Pinterest|Applebot|redditbot|Embedly/i
+
+export function isPreviewBot(userAgent: string | null): boolean {
+  return Boolean(userAgent && PREVIEW_BOT_RE.test(userAgent))
+}
+
 function handleShareLink(request: NextRequest, event: NextFetchEvent): NextResponse | null {
   const code = request.nextUrl.searchParams.get(SHARE_PARAM)
   if (code === null) return null
@@ -52,6 +60,19 @@ function handleShareLink(request: NextRequest, event: NextFetchEvent): NextRespo
   const clean = request.nextUrl.clone()
   clean.searchParams.delete(SHARE_PARAM)
   if (!SHARE_CODE_RE.test(code)) return NextResponse.redirect(clean, 307)
+
+  // Link-preview fetchers (WhatsApp, X, Telegram…) get a preview card naming
+  // the sharer instead of a redirect; no cookies, and the click is logged so the
+  // backend can flag it as a bot.
+  if (isPreviewBot(request.headers.get('user-agent'))) {
+    const preview = request.nextUrl.clone()
+    preview.pathname = '/share-preview'
+    preview.search = ''
+    preview.searchParams.set('code', code)
+    preview.searchParams.set('to', `${clean.pathname}${clean.search}`)
+    logShareClick(request, event, code, 'bot-preview', false)
+    return NextResponse.rewrite(preview)
+  }
 
   clean.searchParams.set('src', 'share')
   const response = NextResponse.redirect(clean, 307)

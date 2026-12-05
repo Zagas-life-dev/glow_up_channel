@@ -66,3 +66,26 @@ describe("middleware share links", () => {
     expect(res.cookies.get("up_new")).toBeUndefined()
   })
 })
+
+describe("middleware link previews", () => {
+  it("shows preview apps a personalised card instead of redirecting", async () => {
+    const req = new NextRequest("https://up.test/jobs/1?s=Abcdef1234&tab=x", { headers: { "user-agent": "WhatsApp/2.23.20.0 A" } })
+    const res = await middleware(req, event())
+    expect(res.status).toBe(200)
+    const to = new URL(res.headers.get("x-middleware-rewrite")!)
+    expect(to.pathname).toBe("/share-preview")
+    expect(to.searchParams.get("code")).toBe("Abcdef1234")
+    expect(to.searchParams.get("to")).toBe("/jobs/1?tab=x")
+    expect(res.cookies.get("up_ref")).toBeUndefined()
+    expect(res.cookies.get("up_vid")).toBeUndefined()
+  })
+
+  it("knows preview apps from browsers", async () => {
+    const { isPreviewBot } = await import("@/middleware")
+    expect(isPreviewBot("facebookexternalhit/1.1")).toBe(true)
+    expect(isPreviewBot("Twitterbot/1.0")).toBe(true)
+    expect(isPreviewBot("TelegramBot (like TwitterBot)")).toBe(true)
+    expect(isPreviewBot("Mozilla/5.0 (iPhone) Mobile Safari WhatsApp")).toBe(false)
+    expect(isPreviewBot(null)).toBe(false)
+  })
+})
