@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { SESSION_IDLE_MS, landingSource, nextSession } from "./traffic"
 
 const CHROME = "Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile Safari/537.36"
@@ -70,5 +70,37 @@ describe("trackPageView", () => {
     trackPageView("/a")
     trackPageView("/b")
     expect(JSON.parse(localStorage.getItem("up_traffic")!).seq).toBe(2)
+  })
+})
+
+describe("discovery helpers", () => {
+  it("names the place a card is shown", async () => {
+    const { cardSurfaceFor } = await import("./traffic")
+    expect(cardSurfaceFor(null, "/")).toBe("feed")
+    expect(cardSurfaceFor(null, "/jobs")).toBe("listing")
+    expect(cardSurfaceFor(null, "/jobs/64f1a2b3c4d5e6f708091a2b")).toBe("related")
+    expect(cardSurfaceFor(null, "/playlists/abc")).toBe("playlist")
+    document.body.innerHTML = `<div data-card-surface="search" data-search-id="s1"><article id="c"></article></div>`
+    expect(cardSurfaceFor(document.getElementById("c"), "/")).toBe("search")
+  })
+
+  it("active time stops after 30 s without input", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(() => Promise.resolve(new Response("{}")))
+    vi.stubGlobal("fetch", fetchMock)
+    vi.stubEnv("NEXT_PUBLIC_BACKEND_URL", "http://backend.test")
+    vi.resetModules()
+    const t = await import("./traffic")
+    const start = Date.now()
+    t.trackPageView("/jobs/64f1a2b3c4d5e6f708091a2b")
+    t.noteActivity(start + 10_000)
+    t.reportPage(start + 120_000) // idle from 10 s: counts 10 s + 30 s grace
+    t.flushTraffic()
+    const sent = (fetchMock.mock.calls as unknown as [string, RequestInit][]).flatMap(([, init]) => JSON.parse(init.body as string).events)
+    const dwell = sent.find((e: { type: string }) => e.type === "dwell")
+    expect(dwell).toMatchObject({ ms: 40_000, contentType: "job", contentId: "64f1a2b3c4d5e6f708091a2b" })
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
   })
 })

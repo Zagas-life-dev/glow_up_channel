@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef } from "react"
 import { getOrCreateAnonId } from "@/lib/anon-id"
 import { viewerGeoHeaders } from "@/lib/geo/viewer-geo"
 import type { FeedContentKind } from "@/lib/feed-content-type"
+import { trackCard } from "@/lib/traffic"
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080"
 
@@ -153,6 +154,8 @@ function startClock(el: Element) {
       const item = itemByEl.get(el)
       if (!item) return
       queueListingImpression(item)
+      // Per place, with position (#24): the counter above is once a day anywhere.
+      trackCard("impression", item.type, item.id, el)
       observer?.unobserve(el)
       visible.delete(el)
     }, SEEN_DWELL_MS),
@@ -196,7 +199,8 @@ function getObserver(): IntersectionObserver | null {
 }
 
 function watch(el: Element, item: Item) {
-  if (sentToday().has(keyOf(item)) || pending.has(keyOf(item))) return
+  // Watched even when already counted today: the per-place report (#24) still
+  // wants it, and queueListingImpression skips the counter's repeat.
   const io = getObserver()
   if (!io) return
   itemByEl.set(el, item)

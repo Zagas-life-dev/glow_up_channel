@@ -1,5 +1,6 @@
 "use client"
 
+import { trackCard } from "@/lib/traffic"
 import { useState, useEffect, useMemo } from 'react'
 import type { IconType } from 'react-icons'
 import Link from 'next/link'
@@ -514,7 +515,8 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
    * Deliberately no `preventDefault` — the link must be allowed to navigate — and
    * no guest popup, since reading the page is not a blocked action for guests.
    */
-  const handleReadMore = () => {
+  const handleReadMore = (event?: React.MouseEvent) => {
+    trackCard("click", contentKind, item._id, (event?.currentTarget as Element | undefined) ?? null)
     onPromotionReadMore?.()
     ApiClient.recordPromotionClick(item._id, contentKind, 'show_more').catch(() => {})
     // The view was already reported when this card rendered, and the server

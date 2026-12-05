@@ -150,12 +150,26 @@ type TrafficEvent = Record<string, unknown>
 let queue: TrafficEvent[] = []
 let timer: ReturnType<typeof setTimeout> | null = null
 
-export function flushTraffic(): void {
+/**
+ * Send what is queued. `leaving`: the page is going away, so use sendBeacon
+ * with a plain-text body. A JSON fetch to the API's host needs a CORS preflight,
+ * which browsers do not run for a page that is unloading, and the request is
+ * dropped. A beacon carries no token, which is fine: what is sent on leaving
+ * (scroll depth, active time, speed) updates rows already tied to the account.
+ */
+export function flushTraffic(leaving = false): void {
   if (timer) clearTimeout(timer)
   timer = null
   if (!queue.length || !API) {
     queue = []
     return
+  }
+  if (leaving && typeof navigator !== "undefined" && navigator.sendBeacon) {
+    while (queue.length) {
+      const body = JSON.stringify({ events: queue.splice(0, 20) })
+      if (!navigator.sendBeacon(`${API}/api/metrics/traffic`, new Blob([body], { type: "text/plain" }))) break
+    }
+    if (!queue.length) return
   }
   const events = queue.splice(0, 20)
   let token: string | null = null
@@ -170,7 +184,7 @@ export function flushTraffic(): void {
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ events }),
   }).catch(() => undefined)
-  if (queue.length) flushTraffic()
+  if (queue.length) flushTraffic(leaving)
 }
 
 function enqueue(e: TrafficEvent) {
@@ -203,6 +217,7 @@ export function trackPageView(path: string): void {
   }
   if (prev === path) prev = null
   lastViewId = randomId()
+  startPage(lastViewId, path, now)
   enqueue({
     type: "view",
     id: lastViewId,
@@ -235,4 +250,142 @@ export function sendPerf(): void {
   perfSent = true
   const net = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType
   enqueue({ type: "perf", id: lastViewId || randomId(), path: perfPath, net, metrics: { ...perfMetrics } })
+}
+
+/* ---------- discovery (tracking list #23–27) ---------- */
+
+const DETAIL_RE = /^\/(opportunities|jobs|events|resources)\/([a-f0-9]{24})(?:\/|$)/i
+const DETAIL_TYPES: Record<string, string> = { opportunities: "opportunity", jobs: "job", events: "event", resources: "resource" }
+/** No input for this long and the visitor is not counted as reading. */
+const IDLE_MS = 30 * 1000
+
+type PageState = {
+  id: string
+  path: string
+  maxDepth: number
+  cards: number
+  activeMs: number
+  activeSince: number | null
+  lastInput: number
+}
+let page: PageState | null = null
+const reportedCards = new Set<string>()
+
+const scrollDepthNow = () => {
+  const doc = document.documentElement
+  const total = Math.max(doc.scrollHeight, document.body?.scrollHeight ?? 0)
+  if (!total) return 0
+  return Math.min(100, Math.round(((window.scrollY + window.innerHeight) / total) * 100))
+}
+
+function pauseClock(now: number) {
+  if (page?.activeSince != null) {
+    page.activeMs += Math.max(0, Math.min(now, page.lastInput + IDLE_MS) - page.activeSince)
+    page.activeSince = null
+  }
+}
+
+/** Visible and touched in the last 30 s: the clock runs. */
+export function noteActivity(now = Date.now()): void {
+  if (!page) return
+  if (page.activeSince != null && now - page.lastInput > IDLE_MS) pauseClock(page.lastInput + IDLE_MS)
+  page.lastInput = now
+  if (page.activeSince == null && document.visibilityState !== "hidden") page.activeSince = now
+  const d = scrollDepthNow()
+  if (d > page.maxDepth) page.maxDepth = d
+}
+
+/** Report the current page's scroll depth and active time (on leaving it, or hiding the tab). */
+export function reportPage(now = Date.now()): void {
+  if (!page) return
+  pauseClock(now)
+  const vid = getOrCreateAnonId()
+  const m = DETAIL_RE.exec(page.path)
+  enqueue({ type: "scroll", id: page.id, vid, path: page.path, depth: page.maxDepth, items: page.cards })
+  enqueue({
+    type: "dwell",
+    id: page.id,
+    vid,
+    path: page.path,
+    ms: Math.round(page.activeMs),
+    ...(m ? { contentType: DETAIL_TYPES[m[1].toLowerCase()], contentId: m[2].toLowerCase() } : {}),
+  })
+}
+
+/** Called by trackPageView: close the previous page and start this one. */
+function startPage(id: string, path: string, now: number) {
+  if (page) reportPage(now)
+  page = { id, path, maxDepth: 0, cards: 0, activeMs: 0, activeSince: document.visibilityState === "hidden" ? null : now, lastInput: now }
+  requestAnimationFrame?.(() => {
+    if (page?.id === id) page.maxDepth = Math.max(page.maxDepth, scrollDepthNow())
+  })
+}
+
+/** The page tab came back into view. */
+export function resumePage(now = Date.now()): void {
+  if (page && page.activeSince == null) {
+    page.activeSince = now
+    page.lastInput = now
+  }
+}
+
+/* Cards. Places are named by the page (data-card-surface), else by the route. */
+export type CardSurface = "feed" | "search" | "listing" | "playlist" | "story" | "profile" | "related" | "other"
+
+export function cardSurfaceFor(el: Element | null, path = typeof window === "undefined" ? "/" : window.location.pathname): CardSurface {
+  const named = (el?.closest("[data-card-surface]") as HTMLElement | null)?.dataset.cardSurface
+  if (named) return named as CardSurface
+  if (path === "/" || path === "/home") return "feed"
+  if (path.startsWith("/search")) return "search"
+  if (/^\/(opportunities|jobs|events|resources)\/?$/.test(path)) return "listing"
+  if (path.startsWith("/playlists")) return "playlist"
+  if (path.startsWith("/profile")) return "profile"
+  if (DETAIL_RE.test(path)) return "related"
+  return "other"
+}
+
+function cardPosition(el: Element | null): number | undefined {
+  if (!el) return undefined
+  const all = Array.from(document.querySelectorAll("[data-feed-card]"))
+  const i = all.indexOf(el.closest("[data-feed-card]") ?? el)
+  return i >= 0 ? i + 1 : undefined
+}
+
+/**
+ * A listing card seen (half on screen for 1 s, lib/listing-impressions) or
+ * opened, on this page. Once per card, place and action per page load; the
+ * server keeps one per person per day.
+ */
+export function trackCard(action: "impression" | "click", contentType: string, contentId: string, el: Element | null): void {
+  if (typeof window === "undefined" || !contentId) return
+  const surface = cardSurfaceFor(el)
+  const key = `${action}:${surface}:${contentType}:${contentId}`
+  if (action === "impression") {
+    if (reportedCards.has(key)) return
+    reportedCards.add(key)
+    if (page) page.cards += 1
+  }
+  const searchId = (el?.closest("[data-search-id]") as HTMLElement | null)?.dataset.searchId
+  enqueue({
+    type: "card",
+    action,
+    contentType,
+    contentId,
+    surface,
+    pos: cardPosition(el),
+    vid: getOrCreateAnonId(),
+    path: window.location.pathname,
+    ...(searchId ? { searchId } : {}),
+  })
+  if (action === "click") flushTraffic()
+}
+
+/* Search. */
+export type SearchReport = { q: string; tab: string; filters: string[]; results: number; more: boolean }
+
+/** Log one settled search; returns its id, so the results' clicks can point back to it. */
+export function trackSearch(s: SearchReport): string {
+  const id = randomId()
+  enqueue({ type: "search", id, vid: getOrCreateAnonId(), path: "/search", ...s })
+  return id
 }

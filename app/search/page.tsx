@@ -1,5 +1,6 @@
 "use client"
 
+import { trackSearch } from "@/lib/traffic"
 import { Fragment, Suspense, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -99,6 +100,25 @@ function SearchContent() {
     requestAnimationFrame(() => window.scrollTo(0, scrollY))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the first results land
   }, [isLoading, items.length])
+
+  // Search analytics (#26): one report per settled search, once the first page
+  // of results is in and the query has stopped changing. Its id goes on the
+  // results, so opening one counts as a click after this search.
+  const [searchId, setSearchId] = useState<string | null>(null)
+  const loggedKeyRef = useRef("")
+  useEffect(() => {
+    if (!hasQuery || isLoading || error) return
+    const filterList = Array.from(searchFiltersToParams(filters).entries()).map(([k, v]) => `${k}:${v}`.slice(0, 60))
+    const key = `${searchQuery.trim().toLowerCase()}|${activeTab}|${filterList.join(",")}`
+    if (key === loggedKeyRef.current) return
+    const timer = setTimeout(() => {
+      loggedKeyRef.current = key
+      setSearchId(
+        trackSearch({ q: searchQuery.trim(), tab: activeTab, filters: filterList, results: items.length, more: hasMore }),
+      )
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [hasQuery, isLoading, error, searchQuery, activeTab, filters, items.length, hasMore])
 
   const { sentinelRef, threshold } = useInfiniteScroll({
     hasMore,
@@ -318,7 +338,7 @@ function SearchContent() {
               </Button>
             </div>
           ) : hasQuery && items.length > 0 ? (
-            <div className="space-y-3 sm:space-y-4">
+            <div className="space-y-3 sm:space-y-4" data-card-surface="search" data-search-id={searchId ?? undefined}>
               {items.map((item, index) => (
                 <Fragment key={item._id}>
                   <div
