@@ -462,10 +462,12 @@ export default function PwaInstallBanner() {
             <img src="/icons/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-up-md" />
             <div className="min-w-0">
               <h2 id="pwa-install-title" className="font-display text-lg font-bold leading-tight text-foreground">
-                {native ? "Install UP" : "Add UP to your home screen"}
+                Hey, make it a better experience
               </h2>
               <p id="pwa-install-desc" className="mt-0.5 text-[13px] text-muted-foreground">
-                {native ? "Download to your device and use it like an app." : "Add to your home screen for quick access."}
+                {native
+                  ? "Install the UP app: one tap to open, lighter on data, and deadline alerts reach you."
+                  : "Add UP to your home screen: one tap to open, and deadline alerts reach you."}
               </p>
             </div>
           </div>

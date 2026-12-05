@@ -8,12 +8,15 @@
  * experience"; asking right after a save says exactly what the push is for.
  */
 
+import { addValue } from "@/lib/visits"
+
 export const VALUE_EVENT = "up-value-moment"
 
 export type ValueMoment = "save" | "apply"
 
 export function markValueMoment(kind: ValueMoment): void {
   if (typeof window === "undefined") return
+  addValue()
   window.dispatchEvent(new CustomEvent(VALUE_EVENT, { detail: { kind } }))
 }
 

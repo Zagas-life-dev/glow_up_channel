@@ -11,6 +11,10 @@ import { useInterruption } from "@/lib/interruptions"
 import { PWA_DISMISSED_EVENT, PWA_SETTLED_EVENT, PWA_SETTLED_KEY } from "@/components/pwa-install-banner"
 import { trackPushEnable } from '@/lib/tracking'
 import { isPromptDue, snoozePrompt } from "@/lib/prompt-cadence"
+import { countVisit, pushAskCopy, valueCount } from "@/lib/visits"
+
+/** Asks from the 2nd visit on (5 Dec 2026): visitors too, so guests can be won back by push. */
+const FROM_VISIT = 2
 
 /** Lets the page, and the install prompt ahead of it, settle first. */
 const SETTLE_MS = 3000
@@ -57,17 +61,20 @@ export default function PushPromptBanner() {
     setMounted(true)
   }, [])
 
-  // Signed-in readers only: a subscription is saved against the account.
+  // Members and visitors alike, from the 2nd visit (guests are saved as guest
+  // devices: hooks/use-push-notifications).
+  const [saved, setSaved] = useState(0)
   useEffect(() => {
-    if (!mounted || !user) return
-    setDue(isPromptDue("push"))
+    if (!mounted) return
+    const visit = countVisit()
+    setSaved(valueCount())
+    setDue(visit >= FROM_VISIT && isPromptDue("push"))
   }, [mounted, user])
 
   useEffect(() => {
-    if (!user) return
     const t = setTimeout(() => setAllowAfterDelay(true), SETTLE_MS)
     return () => clearTimeout(t)
-  }, [user])
+  }, [])
 
   // After the install prompt has had its turn this visit, never on top of it.
   useEffect(() => {
@@ -85,7 +92,6 @@ export default function PushPromptBanner() {
   const wantsToShow =
     !PROMPT_ON_HOLD &&
     mounted &&
-    !!user &&
     allowAfterDelay &&
     due &&
     pwaDismissed &&
@@ -107,7 +113,7 @@ export default function PushPromptBanner() {
   const handleAllow = async () => {
     const ok = await push.subscribe()
     if (ok) {
-      trackPushEnable()
+      trackPushEnable(user ? "visit_prompt" : "visit_prompt_guest")
       handleDismiss()
     }
   }
@@ -122,11 +128,11 @@ export default function PushPromptBanner() {
           <span className="mb-2 grid h-11 w-11 place-items-center rounded-up-md bg-up-orange-tint text-up-orange-ink">
             <Bell className="h-5 w-5" aria-hidden />
           </span>
-          <DialogTitle>Get the best experience</DialogTitle>
+          <DialogTitle>{pushAskCopy(saved, !!user).title}</DialogTitle>
           <DialogDescription>
             {blocked
               ? "Notifications are blocked for UP. Turn them on in your browser's site settings (the icon left of the address bar), then come back."
-              : "Allow notifications for deadline reminders and the occasional nudge."}
+              : pushAskCopy(saved, !!user).body}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="sm:justify-between">

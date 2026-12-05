@@ -2,6 +2,27 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { ApiClient } from "@/lib/api-client"
+import { getOrCreateAnonId } from "@/lib/anon-id"
+import { countryFromBrowser } from "@/lib/geo/timezone"
+
+/**
+ * Signed-out visitors: the device is saved as a guest (backend
+ * guestPushService, one push a day at most). Signing in moves it onto the
+ * account through the usual save, which deletes the guest row.
+ */
+async function saveGuestSubscription(subscription: PushSubscriptionJSON): Promise<Response> {
+  const base = (process.env.NEXT_PUBLIC_BACKEND_URL || "").replace(/\/$/, "")
+  return fetch(`${base}/api/metrics/guest-push`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      subscription,
+      visitorId: getOrCreateAnonId(),
+      countryCode: countryFromBrowser()?.code ?? null,
+      timezone: browserTimezone(),
+    }),
+  })
+}
 
 const SW_URL = "/sw.js"
 
@@ -243,10 +264,13 @@ export function usePushNotifications(): UsePushNotificationsResult {
         }
       }
 
-      const subRes = await authedFetch("/api/push/subscribe", {
-        method: "POST",
-        body: JSON.stringify({ subscription: subscription.toJSON(), timezone: browserTimezone() }),
-      })
+      const signedIn = !!localStorage.getItem("accessToken")
+      const subRes = signedIn
+        ? await authedFetch("/api/push/subscribe", {
+            method: "POST",
+            body: JSON.stringify({ subscription: subscription.toJSON(), timezone: browserTimezone() }),
+          })
+        : await saveGuestSubscription(subscription.toJSON())
       if (!subRes.ok) {
         // Do not leave the browser holding a subscription the server never stored.
         await subscription.unsubscribe().catch(() => {})

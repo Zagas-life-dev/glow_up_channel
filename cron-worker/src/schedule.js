@@ -26,6 +26,7 @@ export const DAILY = [
   ["10:00", "onboarding"], // 11:00
   ["11:00", "havenVisitedReminder"], // 12:00
   ["11:00", "playlistNudge"], // 12:00
+  ["11:00", "guestPush"], // 12:00: one push to signed-out visitors with push on (best closing-soon in their country)
   ["11:30", "extremeAnnouncements"], // 12:30
   ["12:00", "trackerOutcomeNudges"], // 13:00
   ["13:00", "socialProof"], // 14:00, the job itself only acts on Tue and Fri

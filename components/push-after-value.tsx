@@ -22,8 +22,8 @@ export default function PushAfterValue() {
     pushRef.current = push
   }, [push])
 
+  // Visitors too (5 Dec 2026): a guest device is saved and gets one push a day.
   useEffect(() => {
-    if (!isAuthenticated) return
     const onValue = (e: Event) => {
       const p = pushRef.current
       if (p.isSubscribed || p.permission === "denied" || p.permission === "granted" || !mayAsk()) return
@@ -39,7 +39,9 @@ export default function PushAfterValue() {
       if (!p.isSupported) return
       markAsked()
       toast(kind === "apply" ? "Get a reminder for the ones you apply to?" : "Remind you before it closes?", {
-        description: "We'll nudge you 4 days and 1 day before the deadline. Nothing else, and you can turn it off any time.",
+        description: isAuthenticated
+          ? "We'll nudge you 4 days and 1 day before the deadline. Nothing else, and you can turn it off any time."
+          : "Turn on alerts and never miss one closing. One a day at most; sign up later to keep your saves.",
         duration: 12000,
         action: {
           label: "Remind me",
