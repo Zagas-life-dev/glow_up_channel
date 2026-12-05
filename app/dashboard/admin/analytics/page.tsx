@@ -14,17 +14,15 @@ import Link from "next/link"
 import {
   RiAlarmWarningLine,
   RiArrowRightLine,
-  RiArrowRightUpLine,
-  RiArrowRightDownLine,
   RiCheckboxCircleLine,
   RiErrorWarningLine,
-  RiSubtractLine,
 } from "react-icons/ri"
 import { toast } from "sonner"
 
 import { AdminShell } from "@/components/admin/admin-shell"
 import { ANALYTICS_SECTIONS } from "@/components/admin/analytics-sections"
 import { AnalyticsTabs } from "@/components/admin/analytics-tabs"
+import { Kpi } from "@/components/admin/kpi"
 import { SmallTrend } from "@/components/admin/small-trend"
 import { AdminSection, AdminSkeletonStats } from "@/components/admin/ui"
 import { SegmentedTabs } from "@/components/provider/provider-ui"
@@ -34,7 +32,6 @@ import {
   fetchHealth,
   rateChange,
   stepRate,
-  type Change,
   type HealthReport,
 } from "@/lib/analytics/health"
 import { MEDIUM_LABELS, num, pct } from "@/lib/analytics/traffic"
@@ -48,42 +45,6 @@ const RANGES = [
 type Range = (typeof RANGES)[number]["id"]
 
 const ORANGE = "#d95f00"
-
-function ChangeLine({ change, period }: { change: Change; period: string }) {
-  const Icon = change.tone === "good" ? RiArrowRightUpLine : change.tone === "bad" ? RiArrowRightDownLine : RiSubtractLine
-  return (
-    <p className="mt-1 text-xs leading-5">
-      {change.tone === "none" ? null : (
-        <Icon
-          aria-hidden
-          className={cn(
-            "mr-1 inline h-3.5 w-3.5 align-[-2px]",
-            change.tone === "good" && "text-emerald-600 dark:text-emerald-400",
-            change.tone === "bad" && "text-red-600 dark:text-red-400",
-            change.tone === "flat" && "text-muted-foreground",
-          )}
-        />
-      )}
-      <span className="font-medium text-foreground">{change.text}</span>
-      {period ? <span className="text-muted-foreground"> vs {period}</span> : null}
-    </p>
-  )
-}
-
-function Kpi({ label, value, change, period, explain, href }: { label: string; value: string; change: Change; period: string; explain: string; href: string }) {
-  return (
-    <Link
-      href={href}
-      data-kpi={label}
-      className="block rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/40"
-    >
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-[1.75rem]">{value}</p>
-      <ChangeLine change={change} period={period} />
-      <p className="mt-2 text-xs text-muted-foreground">{explain}</p>
-    </Link>
-  )
-}
 
 function Alerts({ alerts }: { alerts: HealthReport["alerts"] }) {
   if (!alerts.length) {
@@ -251,7 +212,7 @@ export default function AdminAnalyticsOverview() {
           <AdminSection
             title="How visits start"
             description="Where each visit came from."
-            actions={<Link href="/dashboard/admin/analytics/traffic" className="text-xs font-medium text-primary hover:underline">See growth</Link>}
+            actions={<Link href="/dashboard/admin/analytics/growth" className="text-xs font-medium text-primary hover:underline">See growth</Link>}
           >
             {data ? <Sources sources={data.sources} /> : <AdminSkeletonStats count={2} />}
           </AdminSection>

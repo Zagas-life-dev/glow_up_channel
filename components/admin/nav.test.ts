@@ -8,8 +8,8 @@ const A = "/dashboard/admin/analytics"
 describe("admin navigation", () => {
   it("highlights the analytics section for each page", () => {
     expect(activeAdminHref(A)).toBe(A)
-    expect(activeAdminHref(`${A}/traffic`)).toBe(`${A}/traffic`)
-    expect(activeAdminHref(`${A}/shares`)).toBe(`${A}/traffic`)
+    expect(activeAdminHref(`${A}/growth`)).toBe(`${A}/growth`)
+    expect(activeAdminHref(`${A}/shares`)).toBe(`${A}/growth`)
     expect(activeAdminHref(`${A}/journey`)).toBe(`${A}/signup`)
     expect(activeAdminHref(`${A}/listings`)).toBe(`${A}/retention`)
     expect(activeAdminHref(`${A}/digest-test`)).toBe(`${A}/digest-test`)

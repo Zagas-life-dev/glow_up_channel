@@ -162,7 +162,7 @@ New collections and indexes are created automatically when the backend starts
 - [ ] Admin > Analytics opens the new Overview: alerts, five headline numbers, the
       visit-to-outcome funnel and three daily charts fill in. The 16 old tabs are now
       5 sections (Overview, Growth, User flow, Engagement, Users); old bookmarks still
-      open, inside their section.
+      open, inside their section. Growth > Summary shows the channels table filled.
 - [ ] Spot-check `tap_counts` labels in production for anything personal (names,
       typed text). Names are stripped from profile links and `[data-private]` areas;
       add `data-private` to any other place that shows a person's name on a button.
@@ -240,5 +240,14 @@ New collections and indexes are created automatically when the backend starts
   unfinished payment, sign-in codes that failed to send, pages slower than 4 s
   (p75, 20+ loads), over 20% of searches finding nothing (20+ searches), and members
   newly gone quiet.
+
+- Admin restructure, batch 2: `GET /api/analytics/growth?days=` (admins) feeds
+  Analytics > Growth > Summary: new vs returning visitors, sign-ups and sign-up rate
+  per channel (first touch: share referral, else the first visit's source), and
+  week-2 return per channel. It looks up the first visit of every visitor in the
+  period, so the 90-day view is heavy on a big `page_views`: try it once after
+  deploy. The Growth summary also reads the existing traffic, shares, locations,
+  demographics and heard-from reports; if one fails, its block shows loading and
+  the rest still work.
 
 <!-- Items still to be built are added below as each batch is finished. -->

@@ -16,7 +16,7 @@ describe("overview helpers", () => {
   it("compares rates in points", () => {
     expect(rateChange(0.32, 0.25)).toEqual({ text: "+7 pts", tone: "good" })
     expect(rateChange(0.2, 0.25)).toEqual({ text: "−5 pts", tone: "bad" })
-    expect(rateChange(null, 0.2).tone).toBe("none")
+    expect(rateChange(null, 0.2)).toEqual({ text: "No earlier figure to compare", tone: "none" })
   })
 
   it("finds the step that loses the most people", () => {

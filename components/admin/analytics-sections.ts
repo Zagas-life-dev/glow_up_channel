@@ -37,6 +37,7 @@ export const ANALYTICS_SECTIONS: AnalyticsSection[] = [
     question: "Where do people come from?",
     href: `${A}/growth`,
     pages: [
+      { href: `${A}/growth`, label: "Summary" },
       { href: `${A}/traffic`, label: "Traffic" },
       { href: `${A}/sources`, label: "How they heard" },
       { href: `${A}/shares`, label: "Shares" },

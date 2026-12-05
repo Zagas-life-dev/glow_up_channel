@@ -63,7 +63,7 @@ export function countChange(cur: number, prev: number, higherIsBetter = true): C
 
 /** A rate compared with the period before, in percentage points. */
 export function rateChange(cur: number | null, prev: number | null): Change {
-  if (cur == null || prev == null) return { text: "Not enough data", tone: "none" }
+  if (cur == null || prev == null) return { text: "No earlier figure to compare", tone: "none" }
   const pts = Math.round((cur - prev) * 100)
   if (pts === 0) return { text: "No change", tone: "flat" }
   return { text: `${pts > 0 ? "+" : "−"}${Math.abs(pts)} pts`, tone: pts > 0 ? "good" : "bad" }
