@@ -228,6 +228,18 @@ export default function AdminRetention() {
           ) : (
             <div className="space-y-6">
               <Bars rows={risk.bands.map((b) => ({ label: b.label, value: num(b.users), share: risk.total ? b.users / risk.total : 0 }))} />
+              {risk.winback && (
+                <Table
+                  head={["Win-back emails", "Sent", "Members reached", "Came back", "Came back %"]}
+                  rows={[[
+                    `${risk.winback.perWeek} a week (Mon + Thu)`,
+                    num(risk.winback.sent),
+                    num(risk.winback.reached),
+                    num(risk.winback.cameBack),
+                    risk.winback.cameBackRate == null ? "—" : `${risk.winback.cameBackRate}%`,
+                  ]]}
+                />
+              )}
               <Table
                 head={["Member", "Email", "Days away", "Active days before", "Last seen", "Joined"]}
                 rows={risk.people.map((p) => [

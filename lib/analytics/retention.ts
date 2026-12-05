@@ -63,6 +63,8 @@ export interface RetentionReport {
     cameBack: number
     cameBackRate: number | null
     lastFlaggedAt: string | null
+    /** Win-back emails to silent members: 2 a week (Mon + Thu), own quota. */
+    winback?: { perWeek: number; sent: number; reached: number; cameBack: number; cameBackRate: number | null }
     people: AtRiskPerson[]
   }
   payments: {

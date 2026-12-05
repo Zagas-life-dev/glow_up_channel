@@ -49,6 +49,8 @@ export const ASKS = { minutes: [0, 15, 30, 45], fromHour: 7, toHour: 20, job: "t
 // [UTC weekday (0 = Sunday), UTC "HH:MM", job]: once a week.
 export const WEEKLY = [
   [1, "02:00", "authCleanup"], // Monday 03:00 Lagos: expired verification + reset codes
+  [1, "09:30", "winback"], // Monday 10:30 Lagos: win-back email to silent members (early-week slot)
+  [4, "09:30", "winback"], // Thursday 10:30 Lagos: win-back email, later-in-week slot (2 a week, own quota)
 ]
 
 // ["first" | "last" day of the UTC month, UTC "HH:MM", job]: twice a month.
