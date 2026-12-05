@@ -12,7 +12,6 @@ import StoryViewerHost from './stories/story-viewer-host'
 import SignUpBetterExperiencePopup from './sign-up-better-experience-popup'
 import PendingIntentRunner from './pending-intent-runner'
 import PushAfterValue from './push-after-value'
-import LuckyDrop from './progress/lucky-drop'
 
 interface AppLayoutProps {
   children: ReactNode
@@ -114,7 +113,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <SignUpBetterExperiencePopup />
       <PendingIntentRunner />
       <PushAfterValue />
-      <LuckyDrop />
     </div>
   )
 }

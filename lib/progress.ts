@@ -1,31 +1,18 @@
 /**
- * The member's progress (GET /api/progress): weekly apply goal, streak with
- * freezes, level, month stats and wins. Backend: progressService.
+ * The member's progress (GET /api/progress): weekly apply goal and level.
+ * Backend: progressService.
  */
 
 import ApiClient from "@/lib/api-client"
 
 const API = process.env.NEXT_PUBLIC_BACKEND_URL
 
-export interface ProgressWeek {
-  start: string
-  count: number
-  hit: boolean
-  frozen: boolean
-}
-
 export interface Progress {
   goal: number
   goals: number[]
   thisWeek: number
   daysLeftInWeek: number
-  streak: number
-  freezesLeft: number
-  weeks: ProgressWeek[]
   level: { level: number; name: string; applies: number; next: { level: number; name: string; at: number; toGo: number } | null }
-  month: { applied: number; submitted: number; won: number }
-  totals: { applied: number; submitted: number; won: number }
-  wins: { id: string; title: string; provider: string | null; kind: string; url: string | null; at: string | null }[]
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -39,11 +26,6 @@ export const fetchProgress = () => call<Progress>("/api/progress")
 
 export const setWeeklyGoal = (goal: number) =>
   call<Progress>("/api/progress/goal", { method: "PUT", body: JSON.stringify({ goal }) })
-
-export type LuckyDrop = { won: false } | { won: true; gift: { id: string; title: string; description: string | null; image: string | null } }
-
-export const rollLuckyDrop = (contentId: string) =>
-  call<LuckyDrop>("/api/progress/lucky-drop", { method: "POST", body: JSON.stringify({ contentId }) })
 
 const LEVEL_KEY = "up-last-level"
 

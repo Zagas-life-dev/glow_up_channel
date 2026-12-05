@@ -14,7 +14,7 @@ export const VALUE_EVENT = "up-value-moment"
 
 export type ValueMoment = "save" | "apply"
 
-/** `contentId`: the listing, for the lucky drop after an apply (components/lucky-drop). */
+/** `contentId`: the listing the moment happened on, if any. */
 export function markValueMoment(kind: ValueMoment, contentId?: string): void {
   if (typeof window === "undefined") return
   addValue()

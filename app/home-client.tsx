@@ -54,7 +54,6 @@ import { StoriesRail } from "@/components/stories/stories-rail"
 import { useFeedSeen } from "@/hooks/use-feed-seen"
 import { useViewingCountry, viewingCountryName, withViewingCountryParam } from "@/lib/geo/viewing-country"
 import LandingPage from "@/components/landing/landing-page"
-import { DailyDrop } from "@/components/progress/daily-drop"
 import { WeeklyGoalCard } from "@/components/progress/weekly-goal-card"
 
 type TabType = 'all' | 'opportunities' | 'jobs' | 'events' | 'resources'
@@ -565,7 +564,6 @@ export default function Home() {
           <div className="w-full max-w-full space-y-3">
             {isAuthenticated && (
               <>
-                <DailyDrop items={rankedContent.slice(0, 6) as never} />
                 <WeeklyGoalCard />
                 <ProfileStrengthStrip />
               </>

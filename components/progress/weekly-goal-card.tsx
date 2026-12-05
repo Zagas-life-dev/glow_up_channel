@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { RiFireFill, RiSnowflakeLine, RiMedalLine } from "react-icons/ri"
+import { RiMedalLine } from "react-icons/ri"
 import { useAuth } from "@/lib/auth-context"
 import { fetchProgress, newLevelSince, setWeeklyGoal, type Progress } from "@/lib/progress"
 import { cn } from "@/lib/utils"
@@ -17,8 +17,8 @@ async function celebrate() {
 }
 
 /**
- * "This week: apply to 2" with a ring, the streak (weeks at the goal, freezes
- * forgive a missed week), and the level. Weekly, not daily: no 11pm panic.
+ * "This week: apply to 2" with a ring, and the level. Weekly, not daily: no
+ * 11pm panic.
  * A new level since the last look gets confetti and a toast.
  */
 export function WeeklyGoalCard({ className }: { className?: string }) {
@@ -85,12 +85,6 @@ export function WeeklyGoalCard({ className }: { className?: string }) {
             </button>
           </p>
         </div>
-        {p.streak > 0 && (
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-up-orange-tint px-2.5 py-1 text-[12px] font-extrabold text-up-orange-ink">
-            <RiFireFill className="h-4 w-4 text-up-orange" aria-hidden />
-            {p.streak} wk
-          </span>
-        )}
       </div>
 
       {picking && (
@@ -108,21 +102,6 @@ export function WeeklyGoalCard({ className }: { className?: string }) {
           ))}
         </div>
       )}
-
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <div className="flex gap-1" aria-label="Last 8 weeks">
-          {p.weeks.map((w) => (
-            <span
-              key={w.start}
-              title={`${w.start}: ${w.count} applied${w.frozen ? " (freeze used)" : ""}`}
-              className={cn("h-4 w-4 rounded-[5px]", w.hit ? "bg-up-orange" : w.frozen ? "bg-sky-300" : "bg-up-fill")}
-            />
-          ))}
-        </div>
-        <span className="flex items-center gap-1 text-[11.5px] font-semibold text-muted-foreground">
-          <RiSnowflakeLine className="h-3.5 w-3.5" aria-hidden /> {p.freezesLeft} freeze{p.freezesLeft === 1 ? "" : "s"} left
-        </span>
-      </div>
 
       <p className="mt-2.5 flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
         <RiMedalLine className="h-4 w-4 text-up-orange" aria-hidden />
