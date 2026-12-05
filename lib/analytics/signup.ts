@@ -53,6 +53,7 @@ export const METHOD_LABELS: Record<string, string> = {
   code: "Email code",
   google: "Google button",
   one_tap: "Google One Tap",
+  password: "Password",
   unknown: "Before tracking",
 }
 
@@ -60,6 +61,7 @@ export const ERROR_LABELS: Record<string, string> = {
   code_failed: "Code could not be sent",
   code_wrong: "Code not accepted",
   google_failed: "Google sign-in failed",
+  password_failed: "Password sign-in or sign-up failed",
 }
 
 export const ACTION_LABELS: Record<string, string> = {

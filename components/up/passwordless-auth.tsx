@@ -8,21 +8,23 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
 import { AuthError } from '@/components/up/auth-shell'
-import { GoogleSignInButton, googleSignInEnabled } from '@/components/up/google-sign-in-button'
+import { PasswordAuth } from '@/components/up/password-auth'
 import ApiClient from '@/lib/api-client'
 import { useAuth } from '@/lib/auth-context'
 import { takeReturnTo } from '@/lib/pending-intent'
 import { authReason, trackAuth, visitorId } from '@/lib/traffic'
 
 /**
- * Sign in and sign up are the same thing now: Google, or a one-time code sent
- * to the email. Either one signs in an existing account or makes a new one,
- * and the account is verified because owning the email was just proven.
+ * Two ways in: a one-time code sent to the email, or a password.
+ * The code signs in an existing account or makes a new one, and the account is
+ * verified because owning the email was just proven. The password way is
+ * PasswordAuth. Google sign-in is off for now (backend route still exists).
  * `mode` only changes the wording.
  */
 export function PasswordlessAuth({ mode }: { mode: 'signin' | 'signup' }) {
   const router = useRouter()
-  const { signInWithGoogle, signInWithCode } = useAuth()
+  const { signInWithCode } = useAuth()
+  const [method, setMethod] = useState<'code' | 'password'>('code')
   const [step, setStep] = useState<'email' | 'code'>('email')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -30,9 +32,9 @@ export function PasswordlessAuth({ mode }: { mode: 'signin' | 'signup' }) {
   const [error, setError] = useState('')
   const [resendIn, setResendIn] = useState(0)
 
-  // Sign-up funnel (#37, #38): the form was shown, and whether Google was offered too.
+  // Sign-up funnel (#37, #38): the form was shown. Google is off for now, so never offered.
   useEffect(() => {
-    trackAuth('start', { mode, google: googleSignInEnabled && mode === 'signin' })
+    trackAuth('start', { mode, google: false })
   }, [mode])
 
   useEffect(() => {
@@ -45,21 +47,6 @@ export function PasswordlessAuth({ mode }: { mode: 'signin' | 'signup' }) {
     // New accounts answer the onboarding questions first; the saved
     // ?callbackUrl= is kept for after that.
     router.push(isNewUser ? '/onboarding' : takeReturnTo('/dashboard'))
-  }
-
-  const handleGoogle = async (credential: string) => {
-    setBusy(true)
-    setError('')
-    const vid = visitorId()
-    try {
-      const { isNewUser } = await signInWithGoogle(credential)
-      trackAuth('account', { mode, method: 'google', newUser: isNewUser, vid })
-      goOn(isNewUser)
-    } catch (err: any) {
-      trackAuth('google_failed', { mode, method: 'google', reason: authReason(err) })
-      setError(err?.message || 'Google sign-in failed. Try again.')
-      setBusy(false)
-    }
   }
 
   const sendCode = async (e?: React.FormEvent) => {
@@ -177,22 +164,30 @@ export function PasswordlessAuth({ mode }: { mode: 'signin' | 'signup' }) {
     <div className="space-y-5">
       {error && <AuthError>{error}</AuthError>}
 
-      {/* Google sign-up is paused for now: the button shows on sign in only. */}
-      {googleSignInEnabled && mode === 'signin' && (
-        <>
-          <GoogleSignInButton
-            text="signin_with"
-            onCredential={handleGoogle}
-            disabled={busy}
-          />
-          <div className="flex items-center gap-3 text-[13px] font-semibold text-muted-foreground">
-            <span className="h-px flex-1 bg-up-hairline" />
-            or use your email
-            <span className="h-px flex-1 bg-up-hairline" />
-          </div>
-        </>
-      )}
+      <div role="tablist" aria-label="How to sign in" className="grid grid-cols-2 gap-1 rounded-up-md bg-muted p-1">
+        {([['code', 'Email code'], ['password', 'Password']] as const).map(([key, text]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={method === key}
+            onClick={() => {
+              setMethod(key)
+              setError('')
+            }}
+            className={
+              'h-10 rounded-up-md text-sm font-bold transition-colors ' +
+              (method === key ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')
+            }
+          >
+            {text}
+          </button>
+        ))}
+      </div>
 
+      {method === 'password' ? (
+        <PasswordAuth mode={mode} />
+      ) : (
       <form onSubmit={sendCode} className="space-y-4">
         <div className="space-y-[7px]">
           <Label htmlFor="email" className="text-[13px] font-bold text-foreground">
@@ -220,6 +215,7 @@ export function PasswordlessAuth({ mode }: { mode: 'signin' | 'signup' }) {
           No password needed. {mode === 'signup' ? 'Already on UP? The same code signs you in.' : 'New here? The same code creates your account.'}
         </p>
       </form>
+      )}
     </div>
   )
 }

@@ -1,5 +1,4 @@
 import type React from "react"
-import { GoogleOneTap } from "@/components/google-one-tap"
 import { OpenInBrowserBar } from "@/components/open-in-browser-bar"
 import { TrafficBeacon } from "@/components/traffic-beacon"
 import { Suspense } from "react"
@@ -212,7 +211,7 @@ export default function RootLayout({
                             <TrafficBeacon />
                             {/* Replays and heatmaps on key pages, after consent (#44). */}
                             <ReplayHost />
-                            <GoogleOneTap />
+                            {/* Google One Tap is off for now, with the Google button on /login. */}
                             {/* Installed app only; a browser tab keeps its own. */}
                             <PullToRefresh />
                             <PwaInstallBanner />

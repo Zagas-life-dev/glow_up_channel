@@ -23,7 +23,7 @@ export default function SignupPage() {
         { icon: RiPlayList2Line, title: 'Built for growth', text: 'Use playlists, sessions, and tracking to stay consistent.' },
       ]}
     >
-      <AuthHeading title="Create your account">Free for seekers. We&apos;ll email you a one-time code.</AuthHeading>
+      <AuthHeading title="Create your account">Free for seekers. Use an emailed code or set a password.</AuthHeading>
 
       <PasswordlessAuth mode="signup" />
 

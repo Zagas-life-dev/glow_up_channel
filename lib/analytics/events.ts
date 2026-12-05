@@ -21,6 +21,7 @@ const AUTH: Record<string, string> = {
   code_entered: "auth_code_entered",
   code_wrong: "auth_code_rejected",
   google_failed: "auth_google_failed",
+  password_failed: "auth_password_failed",
   one_tap_offered: "auth_one_tap_shown",
 }
 const PAY: Record<string, string> = {
@@ -94,6 +95,7 @@ export const MIRRORED = new Set<string>([
   "auth_code_entered",
   "auth_code_rejected",
   "auth_google_failed",
+  "auth_password_failed",
   "auth_one_tap_shown",
   "signed_up",
   "signed_in",

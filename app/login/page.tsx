@@ -19,11 +19,11 @@ export default function LoginPage() {
       subtitle="Sign in to pick up where you left off, track your opportunities, and stay locked in on your goals."
       points={[
         { icon: RiSparkling2Line, title: "Personalized feed", text: "See opportunities, jobs, and events tuned to your profile." },
-        { icon: RiLockLine, title: "No password to forget", text: "Sign in with Google or a one-time code sent to your email." },
+        { icon: RiLockLine, title: "Your choice of sign-in", text: "Use a one-time code sent to your email, or your password." },
         { icon: RiFocus3Line, title: "Stay locked in", text: "Keep your progress, playlists, and saved items in one place." },
       ]}
     >
-      <AuthHeading title="Sign in">Use Google or get a one-time code by email.</AuthHeading>
+      <AuthHeading title="Sign in">Get a one-time code by email, or use your password.</AuthHeading>
 
       <PasswordlessAuth mode="signin" />
 
