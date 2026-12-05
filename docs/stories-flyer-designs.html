@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Flyer Designs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0B1233; --orange: #FF6A00; --cream: #FBF8F2; --ink: #0B1233; --muted: #5B6178;
+    --red-a: #FF5A4E; --red-b: #D7262F; --red-c: #7A0A10; --gold: #FFE08A;
+    --page: #F2EFE8; --card: #FFFFFF; --line: #E4DFD3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --page: #0A0E24; --card: #121839; --ink: #F3F1EA; --muted: #A8ADC4; --line: #262D57; }
+  }
+  :root[data-theme="dark"] { --page: #0A0E24; --card: #121839; --ink: #F3F1EA; --muted: #A8ADC4; --line: #262D57; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--page); color: var(--ink); font-family: "Plus Jakarta Sans", system-ui, sans-serif; padding: 32px 16px 64px; }
+  header { max-width: 1240px; margin: 0 auto 24px; }
+  h1 { font-family: Unbounded, sans-serif; font-weight: 800; font-size: clamp(22px, 4vw, 34px); letter-spacing: -0.01em; }
+  h1 em { font-style: normal; color: var(--orange); }
+  .lede { margin-top: 8px; color: var(--muted); max-width: 760px; line-height: 1.5; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .bar button { font: 600 14px "Plus Jakarta Sans", sans-serif; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .bar button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+  .grid { max-width: 1240px; margin: 0 auto; display: grid; gap: 28px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  figure { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  figcaption h2 { font-family: Unbounded, sans-serif; font-size: 16px; font-weight: 800; display: flex; gap: 8px; align-items: baseline; }
+  figcaption h2 span { font: 700 12px "Plus Jakarta Sans"; color: var(--orange); letter-spacing: .08em; }
+  figcaption p { margin-top: 6px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+  figcaption ul { margin-top: 8px; padding-left: 18px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  figcaption li b { color: var(--ink); }
+
+  /* ---------- phone ---------- */
+  .phone { position: relative; width: 100%; max-width: 300px; aspect-ratio: 300 / 620; margin: 0 auto; border-radius: 34px; overflow: hidden;
+    background: radial-gradient(120% 80% at 100% 0%, var(--red-a) 0%, var(--red-b) 45%, var(--red-c) 100%); color: #fff; box-shadow: 0 18px 40px -18px rgba(11,18,51,.55); isolation: isolate; }
+  .phone * { -webkit-user-select: none; user-select: none; }
+  .prog { position: absolute; z-index: 30; top: 10px; left: 10px; right: 10px; display: flex; gap: 4px; }
+  .prog i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.28); overflow: hidden; }
+  .prog i b { display: block; height: 100%; width: 0; background: #fff; }
+  .head { position: absolute; z-index: 30; top: 22px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; }
+  .head .disc { width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--red-c); display: grid; place-items: center; font: 800 12px Unbounded; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+  .head .t { font-weight: 700; font-size: 12.5px; line-height: 1.1; }
+  .head .s { font-size: 10.5px; opacity: .75; }
+  .head .x { margin-left: auto; font-size: 18px; opacity: .85; }
+  .slide { position: absolute; inset: 0; }
+  .kind { font-weight: 800; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+  .kind span { color: rgba(255,255,255,.65); }
+  .org { font-weight: 600; font-size: 13px; opacity: .78; margin-top: 8px; }
+  .title { font-family: Unbounded, sans-serif; font-weight: 800; font-size: 21px; line-height: 1.08; letter-spacing: -0.01em; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .blurb { font-size: 12.5px; line-height: 1.4; opacity: .78; margin-top: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pill { display: inline-block; background: var(--gold); color: var(--red-c); font-weight: 800; font-size: 12px; padding: 5px 11px; border-radius: 999px; }
+  .credit { position: absolute; z-index: 5; font-size: 9px; font-weight: 600; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); padding: 2px 7px; border-radius: 999px; color: rgba(255,255,255,.85); }
+  .actions { position: absolute; z-index: 30; left: 12px; right: 12px; bottom: 14px; display: flex; gap: 8px; }
+  .actions .save { height: 38px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.16); backdrop-filter: blur(8px); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .actions .go { flex: 1; height: 38px; border-radius: 999px; background: #fff; color: var(--navy); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+  .pan { position: absolute; left: 0; top: 0; max-width: none; will-change: transform; }
+  .fade-in { animation: fadein .35s ease-out both; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* A: framed (the current prototype) */
+  .A .body { position: absolute; inset: 64px 18px 66px; display: flex; flex-direction: column; }
+  .A .box { position: relative; flex: 1; min-height: 120px; border-radius: 16px; overflow: hidden; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); margin-bottom: 14px; }
+  .A .credit { right: 8px; bottom: 8px; }
+  .A .meta { margin-top: 10px; }
+
+  /* B: full bleed */
+  .B .box { position: absolute; inset: 0; overflow: hidden; }
+  .B .shade { position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 40%, rgba(10,4,6,.86) 72%, rgba(10,4,6,.95) 100%); }
+  .B .text { position: absolute; z-index: 3; left: 18px; right: 18px; bottom: 66px; }
+  .B .credit { left: 18px; top: 60px; }
+  .B .title { font-size: 20px; }
+
+  /* C: blur stage */
+  .C .bg { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(26px) saturate(1.3) brightness(.55); transform: scale(1.1); }
+  .C .stage { position: absolute; left: 16px; right: 16px; top: 64px; bottom: 182px; display: grid; place-items: center; }
+  .C .stage img { max-width: 100%; max-height: 100%; border-radius: 12px; box-shadow: 0 18px 40px -10px rgba(0,0,0,.7); transform-origin: center; }
+  .C .text { position: absolute; left: 18px; right: 18px; bottom: 64px; }
+  .C .credit { right: 20px; top: 68px; }
+  .C .title { font-size: 18px; -webkit-line-clamp: 2; }
+
+  /* D: poster card */
+  .D .card { position: absolute; left: 34px; right: 34px; top: 74px; height: 50%; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 22px 40px -14px rgba(0,0,0,.6), 0 0 0 6px #fff; transform: rotate(-3deg); }
+  .D .sticker { position: absolute; z-index: 6; right: 22px; top: calc(74px + 50% - 26px); transform: rotate(8deg); background: var(--gold); color: var(--red-c); font: 800 11px Unbounded; padding: 9px 11px; border-radius: 10px; box-shadow: 0 8px 18px -6px rgba(0,0,0,.5); text-align: center; line-height: 1.15; }
+  .D .text { position: absolute; left: 18px; right: 18px; bottom: 66px; }
+  .D .credit { left: 40px; top: calc(74px + 50% + 10px); background: transparent; backdrop-filter: none; color: rgba(255,255,255,.7); padding: 0; }
+
+  /* E: split magazine */
+  .E .top { position: absolute; left: 0; right: 0; top: 0; height: 58%; overflow: hidden; }
+  .E .top::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,0) 26%); }
+  .E .bottom { position: absolute; left: 0; right: 0; bottom: 0; top: 58%; background: var(--red-c); padding: 26px 18px 0; }
+  .E .seam { position: absolute; z-index: 6; left: 18px; top: calc(58% - 14px); }
+  .E .credit { right: 10px; top: calc(58% - 24px); }
+  .E .title { font-size: 19px; }
+
+  /* F: reveal */
+  .F .box { position: absolute; inset: 0; overflow: hidden; background: #000; }
+  .F .box img { position: absolute; left: 50%; top: 50%; transform-origin: center; }
+  .F .sheet { position: absolute; z-index: 4; left: 10px; right: 10px; bottom: 60px; border-radius: 20px; padding: 14px 14px 12px; background: linear-gradient(rgba(122,10,16,.34), rgba(122,10,16,.34)), rgba(0,0,0,.2); backdrop-filter: blur(22px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); box-shadow: 0 -8px 30px -10px rgba(0,0,0,.6); }
+  .F .credit { right: 14px; top: 60px; }
+  .F .title { font-size: 17px; -webkit-line-clamp: 2; }
+
+  /* text-only fallback, shared */
+  .noimg { position: absolute; inset: 64px 18px 66px; display: flex; flex-direction: column; }
+  .noimg .title { font-size: 26px; -webkit-line-clamp: 4; }
+  .noimg .blurb { -webkit-line-clamp: 4; }
+  .noimg .note { margin-top: auto; font-size: 10px; opacity: .6; }
+  footer { max-width: 1240px; margin: 28px auto 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  @media (prefers-reduced-motion: reduce) { .fade-in { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stories with <em>flyers</em>: six ways to show them</h1>
+  <p class="lede">Each phone loops through four real listings live on UP today: a tall flyer, a wide banner, a square image and a listing with no image. Each slide runs 7 seconds, as in the app. Images load from where they live (Eventbrite, tix.africa); nothing is copied.</p>
+  <div class="bar" role="group" aria-label="Playback">
+    <button id="play" aria-pressed="true">Playing</button>
+    <button id="speed" aria-pressed="false">2× speed</button>
+    <button id="restart">Restart all</button>
+  </div>
+</header>
+
+<main class="grid" id="grid"></main>
+
+<footer>
+  Prototype board for the Stories flyer idea. Design A is what is built now (components/stories/story-flyer.tsx). The others are mock-ups only.
+  Fonts and colours follow UP: Unbounded titles, Plus Jakarta Sans text, the red "Closing soon" story look.
+</footer>
+
+<script>
+const SLIDE_MS = 7000;
+const ITEMS = [
+  { kind: "Event", place: "Lagos, Nigeria", org: "Wear Nigeria", title: "Wear Nigeria 2026", site: "tix.africa", closes: "Starts in 8h", blurb: "Celebrating Nigerian fashion, textiles and craftsmanship: identity as Africa's competitive advantage.",
+    image: "https://res.cloudinary.com/tix-africa/image/upload/v1/event_media/22dd24ca-accc-48f3-bcef-52f20fa87fe7/nr2gztvt13avancem7qm.png?_a=BACMTiGT" },
+  { kind: "Event", place: "Port Harcourt", org: "Nice Chilaka Okoro", title: "Kids/Teens Tech Innovation Summit", site: "eventbrite.com", closes: "Starts in 8h", blurb: "Introduces kids and teens to technology, digital skills and innovation.",
+    image: "https://img.evbuc.com/https%3A%2F%2Fcdn.evbuc.com%2Fimages%2F1197757733%2F3012871198935%2F1%2Foriginal.20261111-112248?w=940&auto=format%2Ccompress&q=75&sharp=10&rect=0%2C396%2C851%2C425&s=a036043d00aae7c2f190924c54d9aa50" },
+  { kind: "Event", place: "Lagos, Nigeria", org: "IOSH West Africa Community", title: "The Future of Occupational Health and Safety", site: "eventbrite.co.uk", closes: "Starts in 8h", blurb: "A free gathering on health and safety in the region, with networking for safety professionals.",
+    image: "https://img.evbuc.com/https%3A%2F%2Fcdn.evbuc.com%2Fimages%2F1197663979%2F285969091561%2F1%2Foriginal.20261110-090747?crop=focalpoint&fit=crop&w=940&auto=format%2Ccompress&q=75&sharp=10&fp-x=0.5&fp-y=0.5&s=284218fe73104c7cf8c017b8cbc6f28d" },
+  { kind: "Opportunity", place: "Remote", org: "UNDP / UN Volunteers", title: "UNDP/UNV Human Resources Capacity Development Internship", site: null, closes: "Closes in 8h", blurb: "A remote internship supporting HR capacity development with UNDP and UN Volunteers, for students and recent graduates.", image: null },
+];
+
+const DESIGNS = [
+  { id: "A", name: "Framed", tag: "BUILT NOW", desc: "The flyer sits in a rounded box above the write-up and drifts along its long side.",
+    pros: ["Text is always readable", "Closest to the current text slides"], cons: ["Flyer is small on short phones", "Says things twice when the flyer has the details"] },
+  { id: "B", name: "Full bleed", tag: "INSTAGRAM-LIKE", desc: "The flyer fills the whole story and pans; a dark fade at the bottom carries the title.",
+    pros: ["Most immersive, feels like video", "Biggest flyer"], cons: ["Bottom of the flyer sits under the fade", "Busy flyers fight the title"] },
+  { id: "C", name: "Blur stage", tag: "WHOLE FLYER", desc: "The full flyer, uncropped, floats over a blurred copy of itself and slowly pushes in.",
+    pros: ["Every word of the flyer is visible", "Works for any shape"], cons: ["Tall flyers come out small", "Less motion than a pan"] },
+  { id: "D", name: "Poster card", tag: "PLAYFUL", desc: "A tilted poster card in the story colour with a countdown sticker; the flyer pans inside the card.",
+    pros: ["On-brand, warm, stands out from Instagram", "Sticker makes the deadline pop"], cons: ["Card is mid-sized", "Tilt may feel gimmicky daily"] },
+  { id: "E", name: "Split magazine", tag: "EDITORIAL", desc: "Flyer on the top 58% panning edge to edge, a solid block below with the title and a pill on the seam.",
+    pros: ["Clean split, title never fights the image", "Good with wide banners"], cons: ["Tall flyers are cropped hard", "Fixed split wastes space on wide images"] },
+  { id: "F", name: "Reveal", tag: "TWO ACTS", desc: "Act 1 shows the whole flyer; act 2 zooms in and pans. The details sit on a frosted glass sheet the whole time.",
+    pros: ["Shows everything, then gets cinematic", "Most 'video' feel"], cons: ["Most motion to tune", "Sheet covers part of the flyer at the end"] },
+];
+
+let speed = 1, playing = true;
+const phones = [];
+
+function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; }
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const meta = (it) => `<p class="kind">${esc(it.kind)} <span>· ${esc(it.place)}</span></p><p class="org">${esc(it.org)}</p><h3 class="title">${esc(it.title)}</h3>`;
+const credit = (it) => it.site ? `<span class="credit">Flyer via ${esc(it.site)}</span>` : "";
+
+/** Cover-fit an image in a box and drift along its long side over the slide. */
+function pan(img, box, ms, { zoomOnly = false } = {}) {
+  const run = () => {
+    const bw = box.clientWidth, bh = box.clientHeight;
+    const s = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
+    const w = img.naturalWidth * s, h = img.naturalHeight * s;
+    img.style.width = w + "px"; img.style.height = h + "px";
+    const ox = w - bw, oy = h - bh;
+    let frames;
+    if (zoomOnly || Math.max(ox, oy) < Math.min(bw, bh) * 0.12) {
+      frames = [{ transform: `translate(${-ox / 2}px, ${-oy / 2}px) scale(1)` }, { transform: `translate(${-ox / 2}px, ${-oy / 2}px) scale(1.12)` }];
+    } else if (oy >= ox) {
+      frames = [{ transform: `translate(${-ox / 2}px, 0)` }, { transform: `translate(${-ox / 2}px, ${-oy}px)` }];
+    } else {
+      frames = [{ transform: `translate(0, ${-oy / 2}px)` }, { transform: `translate(${-ox}px, ${-oy / 2}px)` }];
+    }
+    return img.animate(frames, { duration: ms, easing: "cubic-bezier(.45,0,.55,1)", fill: "both" });
+  };
+  return run;
+}
+
+const RENDER = {
+  A(it) {
+    const s = el(`<div class="slide A"><div class="body">${it.image ? `<div class="box"><img class="pan" alt="" referrerpolicy="no-referrer">${credit(it)}</div>` : ""}<div class="meta fade-in">${meta(it)}<p class="blurb">${esc(it.blurb)}</p><p style="margin-top:12px"><span class="pill">${esc(it.closes)}</span></p></div></div></div>`);
+    return { s, anim: it.image && ((img) => pan(img, s.querySelector(".box"), SLIDE_MS)) };
+  },
+  B(it) {
+    const s = el(`<div class="slide B"><div class="box"><img class="pan" alt="" referrerpolicy="no-referrer"></div><div class="shade"></div>${credit(it)}<div class="text fade-in"><p style="margin-bottom:8px"><span class="pill">${esc(it.closes)}</span></p>${meta(it)}</div></div>`);
+    return { s, anim: (img) => pan(img, s.querySelector(".box"), SLIDE_MS) };
+  },
+  C(it) {
+    const s = el(`<div class="slide C"><div class="bg" style="background-image:url('${it.image}')"></div><div class="stage"><img alt="" referrerpolicy="no-referrer"></div>${credit(it)}<div class="text fade-in">${meta(it)}<p style="margin-top:10px"><span class="pill">${esc(it.closes)}</span></p></div></div>`);
+    return { s, anim: (img) => () => img.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }], { duration: SLIDE_MS, easing: "ease-in-out", fill: "both" }) };
+  },
+  D(it) {
+    const s = el(`<div class="slide D"><div class="card"><img class="pan" alt="" referrerpolicy="no-referrer"></div><div class="sticker">${esc(it.closes).replace(" in ", "<br>in ")}</div>${credit(it)}<div class="text fade-in">${meta(it)}<p class="blurb">${esc(it.blurb)}</p></div></div>`);
+    return { s, anim: (img) => pan(img, s.querySelector(".card"), SLIDE_MS) };
+  },
+  E(it) {
+    const s = el(`<div class="slide E"><div class="top"><img class="pan" alt="" referrerpolicy="no-referrer"></div><div class="bottom fade-in">${meta(it)}<p class="blurb">${esc(it.blurb)}</p></div><div class="seam"><span class="pill">${esc(it.closes)}</span></div>${credit(it)}</div>`);
+    return { s, anim: (img) => pan(img, s.querySelector(".top"), SLIDE_MS) };
+  },
+  F(it) {
+    const s = el(`<div class="slide F"><div class="box"><img alt="" referrerpolicy="no-referrer"></div>${credit(it)}<div class="sheet">${meta(it)}<p style="margin-top:8px"><span class="pill">${esc(it.closes)}</span></p></div></div>`);
+    const sheet = s.querySelector(".sheet");
+    return { s, anim: (img) => () => {
+      const box = s.querySelector(".box"), bw = box.clientWidth, bh = box.clientHeight;
+      const fit = Math.min(bw / img.naturalWidth, bh / img.naturalHeight);
+      const cover = Math.max(bw / img.naturalWidth, bh / img.naturalHeight) * 1.15;
+      img.style.width = img.naturalWidth + "px"; img.style.height = img.naturalHeight + "px";
+      const tall = img.naturalHeight > img.naturalWidth;
+      const over = (tall ? img.naturalHeight * cover - bh : img.naturalWidth * cover - bw) / 2 / cover;
+      const t = (x, y, k) => `translate(-50%, -50%) scale(${k}) translate(${x}px, ${y}px)`;
+      return img.animate([
+        { transform: t(0, 0, fit), offset: 0 },
+        { transform: t(0, 0, fit), offset: .3 },
+        { transform: tall ? t(0, over, cover) : t(over, 0, cover), offset: .5 },
+        { transform: tall ? t(0, -over, cover) : t(-over, 0, cover), offset: 1 },
+      ], { duration: SLIDE_MS, easing: "ease-in-out", fill: "both" });
+    } };
+  },
+};
+
+function noImage(it) {
+  return el(`<div class="slide"><div class="noimg fade-in">${meta(it)}<p class="blurb">${esc(it.blurb)}</p><p style="margin-top:14px"><span class="pill">${esc(it.closes)}</span></p><p class="note">No flyer: the text slide stays as it is today.</p></div></div>`);
+}
+
+class Phone {
+  constructor(design, host) {
+    this.d = design; this.i = 0; this.anims = [];
+    this.root = el(`<div class="phone"><div class="prog">${ITEMS.map(() => "<i><b></b></i>").join("")}</div>
+      <div class="head"><span class="disc">!</span><div><p class="t">Closing soon</p><p class="s">Last call this week</p></div><span class="x">✕</span></div>
+      <div class="stage-host"></div><div class="actions"><span class="save">Save</span><span class="go">Register ↗</span></div></div>`);
+    this.stageHost = this.root.querySelector(".stage-host");
+    this.bars = [...this.root.querySelectorAll(".prog b")];
+    this.root.addEventListener("click", (e) => { const r = this.root.getBoundingClientRect(); this.go(this.i + ((e.clientX - r.left) < r.width / 3 ? -1 : 1)); });
+    host.appendChild(this.root);
+    this.go(0);
+  }
+  go(i) {
+    this.i = (i + ITEMS.length) % ITEMS.length;
+    this.anims.forEach((a) => a.cancel()); this.anims = [];
+    const it = ITEMS[this.i];
+    this.bars.forEach((b, k) => { b.getAnimations().forEach((a) => a.cancel()); b.style.width = k < this.i ? "100%" : "0"; });
+    let slide, anim;
+    if (it.image) ({ s: slide, anim } = RENDER[this.d.id](it)); else slide = noImage(it);
+    this.stageHost.replaceChildren(slide);
+    const bar = this.bars[this.i].animate([{ width: "0%" }, { width: "100%" }], { duration: SLIDE_MS, fill: "forwards", easing: "linear" });
+    bar.onfinish = () => this.go(this.i + 1);
+    this.track(bar);
+    const img = slide.querySelector("img");
+    if (img && anim) {
+      img.onload = () => {
+        const make = anim(img);
+        const a = make();
+        this.track(a);
+        slide.querySelectorAll(".sheet").forEach((sh) => sh.getAnimations().forEach((x) => this.track(x)));
+        if (a.currentTime !== null) a.currentTime = bar.currentTime;
+      };
+      img.onerror = () => this.stageHost.replaceChildren(noImage(it));
+      img.src = it.image;
+    }
+  }
+  track(a) { a.playbackRate = speed; if (!playing) a.pause(); this.anims.push(a); }
+  set() { this.anims.forEach((a) => { a.playbackRate = speed; playing ? a.play() : a.pause(); }); }
+}
+
+const grid = document.getElementById("grid");
+for (const d of DESIGNS) {
+  const fig = el(`<figure><div class="ph"></div><figcaption><h2>${d.id}. ${esc(d.name)} <span>${esc(d.tag)}</span></h2><p>${esc(d.desc)}</p>
+    <ul>${d.pros.map((p) => `<li><b>+</b> ${esc(p)}</li>`).join("")}${d.cons.map((c) => `<li><b>−</b> ${esc(c)}</li>`).join("")}</ul></figcaption></figure>`);
+  grid.appendChild(fig);
+  phones.push(new Phone(d, fig.querySelector(".ph")));
+}
+// Preload every flyer once so loops don't flash.
+ITEMS.forEach((it) => { if (it.image) { const i = new Image(); i.referrerPolicy = "no-referrer"; i.src = it.image; } });
+
+const playBtn = document.getElementById("play"), speedBtn = document.getElementById("speed");
+playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? "Playing" : "Paused"; playBtn.setAttribute("aria-pressed", playing); phones.forEach((p) => p.set()); };
+speedBtn.onclick = () => { speed = speed === 1 ? 2 : 1; speedBtn.setAttribute("aria-pressed", speed === 2); phones.forEach((p) => p.set()); };
+document.getElementById("restart").onclick = () => phones.forEach((p) => p.go(0));
+</script>
+</body>
+</html>

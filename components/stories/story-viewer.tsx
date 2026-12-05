@@ -26,6 +26,8 @@ import { useOptionalTracker } from "@/contexts/tracker-context"
 import { cleanUrl } from "@/lib/url-utils"
 import { setTrackingSurface, trackApply, trackSave, trackStoryEngaged } from "@/lib/tracking"
 import { saveStoryToPlaylist, type Story, type StoryItem } from "@/lib/stories/api"
+import { preloadFlyer } from "@/components/stories/story-flyer"
+import { FlyerBackdrop, FlyerForeground, pickFlyerLooks } from "@/components/stories/story-flyer-looks"
 import {
   closeStoryViewer,
   flushStoryEvents,
@@ -186,9 +188,26 @@ export function StoryViewer({
   const isEnd = frame >= story.items.length
   const item = isEnd ? undefined : story.items[frame]
   const paused = held || tutorial
+
+  // The next slide's flyer starts loading now, so it pans in without a blank.
+  useEffect(() => {
+    preloadFlyer(story.items[frame + 1]?.image)
+  }, [story.items, frame])
   const { season } = useSeason()
   const look = storySlide(story, season)
   const countdown = useCountdown(item)
+
+  // A flyer look per slide: random per story and day, stable on the way back,
+  // never the same twice in a row. A flyer that fails to load drops to text.
+  const flyerLooks = useMemo(
+    () => pickFlyerLooks(story.items, `${story.id}:${new Date().toDateString()}`),
+    [story.items, story.id],
+  )
+  const [failedFlyers, setFailedFlyers] = useState<Set<string>>(() => new Set())
+  const pickedLook = item?.image && !failedFlyers.has(item.id) ? flyerLooks[frame] : null
+  // A video can't be shown uncropped or zoomed in two acts: those looks play it full bleed.
+  const flyerLook = pickedLook && item?.video && (pickedLook === "stage" || pickedLook === "reveal") ? "bleed" : pickedLook
+  const failFlyer = useCallback((id: string) => setFailedFlyers((s) => new Set(s).add(id)), [])
 
   /* ---------------------------------------------------------- session + events */
 
@@ -629,6 +648,57 @@ export function StoryViewer({
         ref={paneRef}
         className={cn("absolute inset-0 flex flex-col overflow-hidden will-change-transform sm:rounded-[28px]", look.bg)}
       >
+        {/* The flyer's edge-to-edge part, under everything else on the pane. */}
+        {item && flyerLook ? (
+          <FlyerBackdrop
+            key={`bg:${item.id}`}
+            look={flyerLook}
+            src={item.image as string}
+            video={item.video}
+            durationMs={SLIDE_MS}
+            paused={paused}
+            bgClass={look.bg}
+            onFail={() => failFlyer(item.id)}
+          />
+        ) : null}
+        {/* The flyer's cards and text: over the slide, under the header and buttons. */}
+        {item && flyerLook ? (
+          <FlyerForeground
+            key={`fg:${item.id}`}
+            look={flyerLook}
+            src={item.image as string}
+            sourceUrl={item.applyUrl}
+            photoCredit={item.imageCredit}
+            video={item.video}
+            durationMs={SLIDE_MS}
+            paused={paused}
+            countdown={countdown}
+            pillClass={look.pill}
+            bgClass={look.bg}
+            onFail={() => failFlyer(item.id)}
+            meta={
+              <>
+                <p className={cn("text-[11px] font-extrabold uppercase tracking-[0.14em]", look.accent)}>
+                  {KIND_LABEL[item.type]}
+                  {item.place ? <span className="text-white/65"> · {item.place}</span> : null}
+                </p>
+                {item.org ? <p className="mt-2 truncate text-[14px] font-semibold text-white/80">{item.org}</p> : null}
+                <h2 className="mt-1 line-clamp-3 font-display text-[23px] font-extrabold leading-[1.08] tracking-[-0.01em]">{item.title}</h2>
+              </>
+            }
+            blurb={item.blurb ? <p className="mt-2 line-clamp-2 text-[13.5px] leading-[1.4] text-white/80">{item.blurb}</p> : null}
+            pills={
+              <>
+                {countdown ? (
+                  <span className={cn("rounded-full px-3 py-1 text-[12.5px] font-extrabold tabular-nums", look.pill)}>{countdown}</span>
+                ) : null}
+                {item.carry > 0 ? (
+                  <span className="rounded-full bg-white/15 px-3 py-1 text-[11.5px] font-semibold text-white/85 backdrop-blur">Still open since yesterday</span>
+                ) : null}
+              </>
+            }
+          />
+        ) : null}
         {/* Seasonal frame round the edge (never over the text). */}
         <StorySeasonFrame />
         {/* Progress: one segment per listing, then the end card. */}
@@ -688,16 +758,11 @@ export function StoryViewer({
           {item ? (
             // Only the image may shrink: text that shrinks spills onto the next line
             // of the slide. Short phones get fewer title and blurb lines instead.
+            flyerLook ? (
+              // The flyer slide draws on the pane (FlyerForeground); this keeps the gesture surface.
+              <div key={item.id} className="flex-1" />
+            ) : (
             <div key={item.id} className="flex min-h-0 flex-1 flex-col overflow-hidden motion-safe:animate-[story-in_260ms_ease-out]">
-              {item.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={item.image}
-                  alt=""
-                  draggable={false}
-                  className="mb-5 h-36 min-h-0 w-full shrink rounded-[20px] object-cover ring-1 ring-white/10 [@media(max-height:600px)]:hidden"
-                />
-              ) : null}
               <p className={cn("shrink-0 text-xs font-bold uppercase tracking-[0.14em]", look.accent)}>
                 {KIND_LABEL[item.type]}
                 {item.place ? <span className="text-white/60"> · {item.place}</span> : null}
@@ -720,6 +785,7 @@ export function StoryViewer({
                 ) : null}
               </div>
             </div>
+            )
           ) : (
             <div key="end" className="flex flex-1 flex-col motion-safe:animate-[story-in_260ms_ease-out]">
               <p className={cn("text-xs font-bold uppercase tracking-[0.14em]", look.accent)}>That&apos;s the story</p>

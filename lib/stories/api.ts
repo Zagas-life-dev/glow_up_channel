@@ -20,6 +20,10 @@ export interface StoryItem {
   org: string | null
   place: string | null
   image: string | null
+  /** Set when `image` is a free stock photo (no flyer): "Name / Unsplash". */
+  imageCredit?: string | null
+  /** A free stock video (muted loop) for the slide; `image` is then its still frame. */
+  video?: string | null
   blurb: string | null
   closes: number | null
   closesLabel: string | null
