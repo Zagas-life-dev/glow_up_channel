@@ -311,6 +311,9 @@ export default function OnboardingPage() {
                         .filter(Boolean)
                         .join(' · ')}
                     </p>
+                    {card.description && (
+                      <p className="mt-2 line-clamp-4 text-[13.5px] leading-relaxed text-foreground/80">{card.description}</p>
+                    )}
                   </div>
                 </article>
               )}

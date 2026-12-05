@@ -21,6 +21,8 @@ export type PreviewSample = {
   /** Every tag on the listing (onboarding swipe). */
   allTags?: string[]
   image?: string | null
+  /** Start of the description, plain text (onboarding swipe). */
+  description?: string | null
 }
 
 export type OnboardingPreview = {
