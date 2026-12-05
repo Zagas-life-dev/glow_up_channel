@@ -1,49 +1,73 @@
 "use client"
 
+/**
+ * Analytics navigation: five sections, each answering one question, and the
+ * pages inside the current section. The sections and pages are defined in
+ * components/admin/analytics-sections.ts.
+ */
+
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+
+import { ANALYTICS_SECTIONS, analyticsLocation } from "@/components/admin/analytics-sections"
+import { useAuth } from "@/lib/auth-context"
 import { cn } from "@/lib/utils"
 
-const TABS = [
-  { href: "/dashboard/admin/analytics", label: "Overview" },
-  { href: "/dashboard/admin/analytics/traffic", label: "Traffic" },
-  { href: "/dashboard/admin/analytics/discovery", label: "Discovery" },
-  { href: "/dashboard/admin/analytics/journey", label: "Journey" },
-  { href: "/dashboard/admin/analytics/interactions", label: "Interactions" },
-  { href: "/dashboard/admin/analytics/signup", label: "Sign-up" },
-  { href: "/dashboard/admin/analytics/retention", label: "Retention" },
-  { href: "/dashboard/admin/analytics/listings", label: "Listings" },
-  { href: "/dashboard/admin/analytics/playlists", label: "Playlists" },
-  { href: "/dashboard/admin/analytics/locations", label: "Locations" },
-  { href: "/dashboard/admin/analytics/demographics", label: "Demographics" },
-  { href: "/dashboard/admin/analytics/sources", label: "Sources" },
-  { href: "/dashboard/admin/analytics/shares", label: "Shares" },
-  { href: "/dashboard/admin/analytics/stories", label: "Stories" },
-  { href: "/dashboard/admin/analytics/digest-test", label: "Digest test" },
-  { href: "/dashboard/admin/analytics/email", label: "Email" },
-]
-
-/** Links between the admin analytics pages, so each one is reachable from the others. */
 export function AnalyticsTabs({ className }: { className?: string }) {
   const pathname = usePathname() ?? ""
+  const { user } = useAuth()
+  const isSuperAdmin = user?.role === "super_admin"
+  const here = analyticsLocation(pathname)
+  const sections = ANALYTICS_SECTIONS.filter((s) => !s.superAdminOnly || isSuperAdmin)
+  const current = here?.section
+  const pages = current && current.pages.length > 1 ? current.pages : []
+
   return (
-    <nav className={cn("scrollbar-hide -mx-1 flex gap-1 overflow-x-auto px-1", className)} aria-label="Analytics">
-      {TABS.map((tab) => {
-        const active = pathname === tab.href
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-medium transition-colors",
-              active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            {tab.label}
-          </Link>
-        )
-      })}
-    </nav>
+    <div className={cn("space-y-2", className)}>
+      <nav className="scrollbar-hide -mx-1 flex gap-1 overflow-x-auto px-1" aria-label="Analytics sections">
+        {sections.map((s) => {
+          const active = current?.key === s.key
+          return (
+            <Link
+              key={s.key}
+              href={s.pages[0]?.href ?? s.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "inline-flex min-h-10 shrink-0 items-center rounded-lg px-3.5 text-sm font-semibold transition-colors",
+                active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              {s.label}
+            </Link>
+          )
+        })}
+      </nav>
+      {current ? <p className="px-1 text-sm text-muted-foreground">{current.question}</p> : null}
+      {pages.length ? (
+        <nav
+          className="scrollbar-hide -mx-1 flex gap-1 overflow-x-auto border-b border-border px-1"
+          aria-label={`${current?.label} pages`}
+        >
+          {pages.map((p) => {
+            const active = here?.page?.href === p.href
+            return (
+              <Link
+                key={p.href}
+                href={p.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "-mb-px inline-flex min-h-9 shrink-0 items-center border-b-2 px-3 text-sm font-medium transition-colors",
+                  active
+                    ? "border-primary text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {p.label}
+              </Link>
+            )
+          })}
+        </nav>
+      ) : null}
+    </div>
   )
 }

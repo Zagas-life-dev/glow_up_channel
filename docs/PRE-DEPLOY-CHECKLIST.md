@@ -159,6 +159,10 @@ New collections and indexes are created automatically when the backend starts
       delete by email works.
 - [ ] Build the funnels in PostHog (listed in `docs/EVENTS.md`): visit to sign-up,
       discovery to apply, share loop by `share`, paying, search success.
+- [ ] Admin > Analytics opens the new Overview: alerts, five headline numbers, the
+      visit-to-outcome funnel and three daily charts fill in. The 16 old tabs are now
+      5 sections (Overview, Growth, User flow, Engagement, Users); old bookmarks still
+      open, inside their section.
 - [ ] Spot-check `tap_counts` labels in production for anything personal (names,
       typed text). Names are stripped from profile links and `[data-private]` areas;
       add `data-private` to any other place that shows a person's name on a button.
@@ -228,5 +232,13 @@ New collections and indexes are created automatically when the backend starts
   fixture. Taps stay anonymous (counted, no visitor id), by design.
 - "UP's own usage statistics" can be turned off in cookie settings; then nothing is
   sent to UP's beacon or to PostHog. It is on by default (legitimate interests).
+
+- Admin restructure, batch 1: new backend route `GET /api/analytics/health?days=7|30|90`
+  (admins) feeds the Overview. It reads existing collections only; on a big
+  `page_views` the 90-day view is the slowest query, so try it once after deploy.
+  The "Needs a look" alerts fire on: a button tapped 10+ times with no response, any
+  unfinished payment, sign-in codes that failed to send, pages slower than 4 s
+  (p75, 20+ loads), over 20% of searches finding nothing (20+ searches), and members
+  newly gone quiet.
 
 <!-- Items still to be built are added below as each batch is finished. -->

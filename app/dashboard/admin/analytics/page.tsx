@@ -1,378 +1,287 @@
 "use client"
 
-import { useState, useEffect, useCallback, useMemo } from "react"
+/**
+ * Admin analytics Overview: "Is UP healthy right now?"
+ *
+ * Read top to bottom: what needs a look, the five headline numbers against the
+ * period before, where people drop off between visiting and applying, the daily
+ * trend, how visits start, and where to go for more. Data from
+ * /api/analytics/health (services/healthAnalyticsService.js).
+ */
+
+import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import ApiClient from "@/lib/api-client"
-import { AdminShell } from "@/components/admin/admin-shell"
-import { AnalyticsTabs } from "@/components/admin/analytics-tabs"
-import { EmailEventsSummary } from "@/components/admin/email-events-summary"
-import { fetchPlatformLocations, type PlatformLocationOverview } from "@/lib/analytics/location-analytics"
-import { fetchPlatformDemographics, type DemographicsOverview } from "@/lib/analytics/demographics"
 import {
-  AdminStat,
-  AdminStatGrid,
-  AdminSection,
-  AdminSkeletonStats,
-  StatusPill,
-} from "@/components/admin/ui"
-import { ActivityChart, type ActivityPoint } from "@/components/admin/activity-chart"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import {
+  RiAlarmWarningLine,
+  RiArrowRightLine,
+  RiArrowRightUpLine,
+  RiArrowRightDownLine,
+  RiCheckboxCircleLine,
   RiErrorWarningLine,
-  RiUserLine,
-  RiUserFollowLine,
-  RiStackLine,
-  RiPulseLine,
-  RiUserAddLine,
+  RiSubtractLine,
 } from "react-icons/ri"
 import { toast } from "sonner"
 
-interface PlatformStats {
-  totalUsers?: number
-  activeUsers?: number
-  pendingUsers?: number
-  recentRegistrations?: number
-  totalOpportunitySeekers?: number
-  totalPosters?: number
-  totalOpportunities?: number
-  totalEvents?: number
-  totalJobs?: number
-  totalResources?: number
-  dailyActiveUsers?: number
-  dailyVisitors?: number
-  userStats?: Record<string, number>
-  [key: string]: any
-}
+import { AdminShell } from "@/components/admin/admin-shell"
+import { ANALYTICS_SECTIONS } from "@/components/admin/analytics-sections"
+import { AnalyticsTabs } from "@/components/admin/analytics-tabs"
+import { SmallTrend } from "@/components/admin/small-trend"
+import { AdminSection, AdminSkeletonStats } from "@/components/admin/ui"
+import { SegmentedTabs } from "@/components/provider/provider-ui"
+import {
+  biggestDrop,
+  countChange,
+  fetchHealth,
+  rateChange,
+  stepRate,
+  type Change,
+  type HealthReport,
+} from "@/lib/analytics/health"
+import { MEDIUM_LABELS, num, pct } from "@/lib/analytics/traffic"
+import { cn } from "@/lib/utils"
 
-interface DailyStats {
-  series: ActivityPoint[]
-  range: { start: string; end: string; days: number }
-  totals: {
-    activeUsers: number
-    visitors: number
-    signups: number
-    peakActiveUsers: number
-    peakVisitors: number
-    peakSignups: number
-  }
-}
+const RANGES = [
+  { id: "7", label: "7 days" },
+  { id: "30", label: "30 days" },
+  { id: "90", label: "90 days" },
+] as const
+type Range = (typeof RANGES)[number]["id"]
 
-type TimeRange = "7d" | "30d" | "90d" | "365d"
+const ORANGE = "#d95f00"
 
-const RANGE_DAYS: Record<TimeRange, number> = { "7d": 7, "30d": 30, "90d": 90, "365d": 365 }
-
-/**
- * A labelled proportion bar. Nominal categories get one colour for every bar — shading each
- * one darker-where-bigger would double-encode length as hue and burn the only free channel.
- */
-/** "View all" link for a preview section. */
-function MoreLink({ href }: { href: string }) {
+function ChangeLine({ change, period }: { change: Change; period: string }) {
+  const Icon = change.tone === "good" ? RiArrowRightUpLine : change.tone === "bad" ? RiArrowRightDownLine : RiSubtractLine
   return (
-    <Link href={href} className="text-xs font-medium text-primary hover:underline">
-      View all
+    <p className="mt-1 text-xs leading-5">
+      {change.tone === "none" ? null : (
+        <Icon
+          aria-hidden
+          className={cn(
+            "mr-1 inline h-3.5 w-3.5 align-[-2px]",
+            change.tone === "good" && "text-emerald-600 dark:text-emerald-400",
+            change.tone === "bad" && "text-red-600 dark:text-red-400",
+            change.tone === "flat" && "text-muted-foreground",
+          )}
+        />
+      )}
+      <span className="font-medium text-foreground">{change.text}</span>
+      {period ? <span className="text-muted-foreground"> vs {period}</span> : null}
+    </p>
+  )
+}
+
+function Kpi({ label, value, change, period, explain, href }: { label: string; value: string; change: Change; period: string; explain: string; href: string }) {
+  return (
+    <Link
+      href={href}
+      data-kpi={label}
+      className="block rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/40"
+    >
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-foreground sm:text-[1.75rem]">{value}</p>
+      <ChangeLine change={change} period={period} />
+      <p className="mt-2 text-xs text-muted-foreground">{explain}</p>
     </Link>
   )
 }
 
-function BreakdownBar({
-  label,
-  value,
-  total,
-}: {
-  label: string
-  value: number
-  total: number
-}) {
-  const pct = total > 0 ? Math.round((value / total) * 100) : 0
+function Alerts({ alerts }: { alerts: HealthReport["alerts"] }) {
+  if (!alerts.length) {
+    return (
+      <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4" data-alerts="clear">
+        <RiCheckboxCircleLine className="h-5 w-5 text-emerald-600 dark:text-emerald-400" aria-hidden />
+        <p className="text-sm text-foreground">All clear. Nothing needs a look right now.</p>
+      </div>
+    )
+  }
   return (
-    <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <span className="truncate text-sm text-foreground">{label}</span>
-        <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
-          {value.toLocaleString()} <span className="text-xs">({pct}%)</span>
-        </span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "#d95f00" }} />
-      </div>
+    <ul className="space-y-2" data-alerts={alerts.length}>
+      {alerts.map((a, i) => (
+        <li key={`${a.kind}-${i}`}>
+          <Link
+            href={a.href}
+            data-alert={a.kind}
+            className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/40"
+          >
+            {a.level === "serious" ? (
+              <RiErrorWarningLine className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" aria-label="Serious" />
+            ) : (
+              <RiAlarmWarningLine className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-label="Worth a look" />
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-foreground">{a.title}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">{a.detail}</p>
+            </div>
+            <RiArrowRightLine className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Funnel({ funnel }: { funnel: HealthReport["funnel"] }) {
+  const top = funnel[0]?.people || 0
+  const drop = biggestDrop(funnel)
+  return (
+    <div className="space-y-4">
+      <ol className="space-y-3">
+        {funnel.map((step, i) => {
+          const share = top ? step.people / top : 0
+          const fromPrev = i ? stepRate(step.people, funnel[i - 1].people) : null
+          return (
+            <li
+              key={step.key}
+              data-step={step.key}
+              className="grid grid-cols-[8.5rem_1fr_auto] items-center gap-3 sm:grid-cols-[11rem_1fr_9rem]"
+              title={`${step.label}: ${num(step.people)} ${step.people === 1 ? "person" : "people"}`}
+            >
+              <p className="text-sm text-foreground">{step.label}</p>
+              <div className="h-3 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full" style={{ width: `${Math.max(share * 100, step.people ? 1 : 0)}%`, background: ORANGE }} />
+              </div>
+              <p className="text-right text-sm tabular-nums text-foreground">
+                {num(step.people)}
+                {i ? <span className="ml-1.5 text-xs text-muted-foreground">{pct(fromPrev)} of step before</span> : null}
+              </p>
+            </li>
+          )
+        })}
+      </ol>
+      {drop && drop.lost > 0 ? (
+        <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm text-foreground" data-biggest-drop>
+          Biggest drop: <span className="font-medium">{drop.from}</span> to <span className="font-medium">{drop.to}</span>. Only{" "}
+          {pct(drop.rate)} go on ({num(drop.lost)} {drop.lost === 1 ? "person stops" : "people stop"} here).
+        </p>
+      ) : null}
     </div>
   )
 }
 
-export default function AdminAnalytics() {
-  const [stats, setStats] = useState<PlatformStats | null>(null)
-  const [daily, setDaily] = useState<DailyStats | null>(null)
+function Sources({ sources }: { sources: HealthReport["sources"] }) {
+  if (!sources.length) return <p className="text-sm text-muted-foreground">No visits in this period yet.</p>
+  return (
+    <div className="space-y-3">
+      {sources.slice(0, 6).map((s) => (
+        <div key={s.medium} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-3" title={`${MEDIUM_LABELS[s.medium] ?? s.medium}: ${num(s.sessions)} visits`}>
+          <p className="text-sm text-foreground">{MEDIUM_LABELS[s.medium] ?? s.medium}</p>
+          <div className="h-2 overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full" style={{ width: `${(s.share ?? 0) * 100}%`, background: ORANGE }} />
+          </div>
+          <p className="text-right text-sm tabular-nums text-foreground">
+            {pct(s.share)} <span className="text-xs text-muted-foreground">{num(s.sessions)}</span>
+          </p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export default function AdminAnalyticsOverview() {
+  const [range, setRange] = useState<Range>("7")
+  const [data, setData] = useState<HealthReport | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [places, setPlaces] = useState<PlatformLocationOverview | null>(null)
-  const [people, setPeople] = useState<DemographicsOverview | null>(null)
-  const [timeRange, setTimeRange] = useState<TimeRange>("30d")
 
-  const fetchAnalytics = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true)
-    setError(null)
     try {
-      const [statsData, dailyData] = await Promise.all([
-        ApiClient.getPlatformStats(),
-        ApiClient.getDailyStats(RANGE_DAYS[timeRange]),
-      ])
-      setStats(statsData)
-      setDaily(dailyData as DailyStats)
-
-      // Previews of the Locations and Demographics pages. Either failing should
-      // not blank the headline numbers above, so they settle on their own.
-      const days = Math.min(RANGE_DAYS[timeRange], 365)
-      const [placeResult, peopleResult] = await Promise.allSettled([
-        fetchPlatformLocations(days),
-        fetchPlatformDemographics({ days }),
-      ])
-      setPlaces(placeResult.status === "fulfilled" ? placeResult.value : null)
-      setPeople(peopleResult.status === "fulfilled" ? peopleResult.value : null)
-    } catch (err: any) {
-      console.error("Error fetching analytics:", err)
-      setError(err.message || "Failed to load analytics")
-      toast.error("Failed to load analytics")
+      setData(await fetchHealth(Number(range)))
+    } catch (err) {
+      console.error("Overview failed:", err)
+      toast.error("Could not load the overview")
     } finally {
       setLoading(false)
     }
-  }, [timeRange])
+  }, [range])
 
   useEffect(() => {
-    fetchAnalytics()
-  }, [fetchAnalytics])
+    void load()
+  }, [load])
 
-  const usersByRole = useMemo(() => {
-    if (!stats?.userStats) return []
-    const distribution: Record<string, number> = {}
-    for (const [key, count] of Object.entries(stats.userStats)) {
-      const [role] = key.split("_")
-      if (role !== "admin" && role !== "super") {
-        distribution[role] = (distribution[role] || 0) + (count as number)
-      }
-    }
-    return Object.entries(distribution)
-      .map(([role, value]) => ({
-        label: role.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()),
-        value,
-      }))
-      .sort((a, b) => b.value - a.value)
-  }, [stats])
-
-  const usersByStatus = useMemo(() => {
-    if (!stats?.userStats) return []
-    const distribution: Record<string, number> = {}
-    for (const [key, count] of Object.entries(stats.userStats)) {
-      const parts = key.split("_")
-      const status = parts[parts.length - 1]
-      distribution[status] = (distribution[status] || 0) + (count as number)
-    }
-    return Object.entries(distribution)
-      .map(([status, value]) => ({ status, value }))
-      .sort((a, b) => b.value - a.value)
-  }, [stats])
-
-  const contentByType = useMemo(
-    () =>
-      [
-        { label: "Opportunities", value: stats?.totalOpportunities || 0 },
-        { label: "Events", value: stats?.totalEvents || 0 },
-        { label: "Jobs", value: stats?.totalJobs || 0 },
-        { label: "Resources", value: stats?.totalResources || 0 },
-      ].sort((a, b) => b.value - a.value),
-    [stats]
-  )
-
-  const topCountries = useMemo(
-    () =>
-      (places?.people.countries ?? [])
-        .filter((row) => row.key !== "other")
-        .slice(0, 5)
-        .map((row) => ({ label: row.name, value: Number(row.users ?? 0) })),
-    [places]
-  )
-  const totalLocatedUsers = (places?.people.countries ?? []).reduce((sum, row) => sum + Number(row.users ?? 0), 0)
-
-  const totalContent = contentByType.reduce((sum, c) => sum + c.value, 0)
-  const totalRoleUsers = usersByRole.reduce((sum, r) => sum + r.value, 0)
-  const totalStatusUsers = usersByStatus.reduce((sum, s) => sum + s.value, 0)
-
-  const activationRate =
-    stats?.totalUsers && stats.totalUsers > 0
-      ? Math.round(((stats.activeUsers || 0) / stats.totalUsers) * 100)
-      : 0
-
-  const avgActive = daily?.series.length
-    ? Math.round(daily.totals.activeUsers / daily.series.length)
-    : 0
-  const avgVisitors = daily?.series.length
-    ? Math.round(daily.totals.visitors / daily.series.length)
-    : 0
-  const avgSignups = daily?.series.length
-    ? Math.round(daily.totals.signups / daily.series.length)
-    : 0
+  const period = range === "7" ? "the week before" : `the ${range} days before`
+  const c = data?.kpis.current
+  const p = data?.kpis.previous
+  const total = (k: "visitors" | "signups" | "applies") => num((data?.series ?? []).reduce((s, d) => s + d[k], 0))
 
   return (
     <AdminShell
       title="Analytics"
-      description="Platform activity, audience mix, and content performance."
-      onRefresh={fetchAnalytics}
+      description="How UP is doing, and where to look next."
+      onRefresh={load}
       refreshing={loading}
       width="wide"
-      actions={
-        <Select value={timeRange} onValueChange={(value) => setTimeRange(value as TimeRange)}>
-          <SelectTrigger className="h-10 w-36 rounded-xl">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="7d">Last 7 days</SelectItem>
-            <SelectItem value="30d">Last 30 days</SelectItem>
-            <SelectItem value="90d">Last 90 days</SelectItem>
-            <SelectItem value="365d">Last 12 months</SelectItem>
-          </SelectContent>
-        </Select>
-      }
+      actions={<SegmentedTabs items={RANGES.map((r) => ({ id: r.id, label: r.label }))} value={range} onChange={(id) => setRange(id as Range)} />}
     >
-      {error ? (
-        <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-red-500/30 bg-red-500/10 p-4">
-          <RiErrorWarningLine className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
-          <p className="min-w-0 break-words text-sm text-red-700 dark:text-red-400">{error}</p>
-        </div>
-      ) : null}
-
-      <AnalyticsTabs className="mb-5" />
+      <AnalyticsTabs className="mb-6" />
 
       <div className="space-y-6">
-        {/* Headline: the real activity series, persisted daily */}
-        <ActivityChart
-          data={daily?.series ?? []}
-          loading={loading && !daily}
-          description={
-            daily
-              ? `${daily.range.start} to ${daily.range.end} · averaging ${avgVisitors.toLocaleString()} visitors, ${avgActive.toLocaleString()} active users and ${avgSignups.toLocaleString()} signups per day`
-              : undefined
-          }
-        />
+        <AdminSection title="Needs a look" description="Problems found in this period, worst first. Each one links to the detail.">
+          {loading && !data ? <AdminSkeletonStats count={2} /> : <Alerts alerts={data?.alerts ?? []} />}
+        </AdminSection>
 
-        {loading && !stats ? (
-          <AdminSkeletonStats count={4} />
-        ) : (
-          <AdminStatGrid>
-            <AdminStat
-              label="Peak visitors"
-              value={(daily?.totals.peakVisitors ?? 0).toLocaleString()}
-              hint={`Best day in the last ${RANGE_DAYS[timeRange]} days`}
-              icon={RiPulseLine}
-            />
-            <AdminStat
-              label="Peak active users"
-              value={(daily?.totals.peakActiveUsers ?? 0).toLocaleString()}
-              hint={`Best day in the last ${RANGE_DAYS[timeRange]} days`}
-              icon={RiUserFollowLine}
-            />
-            <AdminStat
-              label="Peak signups"
-              value={(daily?.totals.peakSignups ?? 0).toLocaleString()}
-              hint={`${(daily?.totals.signups ?? 0).toLocaleString()} new accounts in ${RANGE_DAYS[timeRange]} days`}
-              icon={RiUserAddLine}
-              emphasis="positive"
-            />
-            <AdminStat
-              label="Total content"
-              value={totalContent.toLocaleString()}
-              hint={`${activationRate}% of ${(stats?.totalUsers || 0).toLocaleString()} users active`}
-              icon={RiStackLine}
-            />
-          </AdminStatGrid>
-        )}
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <AdminSection title="Users by role" description={`${totalRoleUsers.toLocaleString()} accounts`}>
-            {usersByRole.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No user data yet.</p>
-            ) : (
-              <div className="space-y-4">
-                {usersByRole.map((row) => (
-                  <BreakdownBar key={row.label} label={row.label} value={row.value} total={totalRoleUsers} />
-                ))}
-              </div>
-            )}
-          </AdminSection>
-
-          <AdminSection title="Content by type" description={`${totalContent.toLocaleString()} live items`}>
-            {totalContent === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No content yet.</p>
-            ) : (
-              <div className="space-y-4">
-                {contentByType.map((row) => (
-                  <BreakdownBar key={row.label} label={row.label} value={row.value} total={totalContent} />
-                ))}
-              </div>
-            )}
-          </AdminSection>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <AdminSection
-            title="Where users are"
-            description="Top countries by registered users."
-            actions={<MoreLink href="/dashboard/admin/analytics/locations" />}
-          >
-            {topCountries.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No location data yet.</p>
-            ) : (
-              <div className="space-y-4">
-                {topCountries.map((row) => (
-                  <BreakdownBar key={row.label} label={row.label} value={row.value} total={totalLocatedUsers} />
-                ))}
-              </div>
-            )}
-          </AdminSection>
-
-          <AdminSection
-            title="Age mix"
-            description={
-              people?.totals.medianAge != null
-                ? `Median age ${people.totals.medianAge} · ${(people.age.answered).toLocaleString()} gave a date of birth`
-                : "From date of birth."
-            }
-            actions={<MoreLink href="/dashboard/admin/analytics/demographics" />}
-          >
-            {!people || people.age.rows.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">Not enough answers yet.</p>
-            ) : (
-              <div className="space-y-4">
-                {people.age.rows.map((row) => (
-                  <BreakdownBar key={row.key} label={row.name} value={row.users} total={people.age.answered} />
-                ))}
-              </div>
-            )}
-          </AdminSection>
-        </div>
-
-        <EmailEventsSummary />
-
-        {/* Statuses carry meaning, so they use the reserved status vocabulary, not series colours. */}
-        <AdminSection title="Users by status" description={`${totalStatusUsers.toLocaleString()} accounts`}>
-          {usersByStatus.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No user data yet.</p>
-          ) : (
-            <div className="flex flex-wrap gap-x-6 gap-y-3">
-              {usersByStatus.map((row) => (
-                <div key={row.status} className="flex items-center gap-2">
-                  <StatusPill status={row.status} />
-                  <span className="text-sm font-semibold tabular-nums text-foreground">
-                    {row.value.toLocaleString()}
-                  </span>
-                </div>
-              ))}
+        <section aria-label="Headline numbers">
+          {loading && !data ? (
+            <AdminSkeletonStats count={5} />
+          ) : c && p ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <Kpi label="Visitors" value={num(c.visitors)} change={countChange(c.visitors, p.visitors)} period={period} explain="Different people who opened UP." href="/dashboard/admin/analytics/traffic" />
+              <Kpi label="Sign-ups" value={num(c.signups)} change={countChange(c.signups, p.signups)} period={period} explain="New accounts made." href="/dashboard/admin/analytics/signup" />
+              <Kpi label="Apply clicks" value={num(c.applies)} change={countChange(c.applies, p.applies)} period={period} explain={`By ${num(c.appliers)} ${c.appliers === 1 ? "person" : "people"}.`} href="/dashboard/admin/analytics/journey" />
+              <Kpi
+                label="Came back in week 2"
+                value={pct(c.d7)}
+                change={rateChange(c.d7, p.d7)}
+                period={period}
+                explain={c.d7Cohort ? `Of ${num(c.d7Cohort)} who signed up 7-13 days ago.` : "Nobody signed up 7-13 days ago."}
+                href="/dashboard/admin/analytics/retention"
+              />
+              <Kpi label="Members gone quiet" value={num(c.atRisk ?? 0)} change={{ text: `${num(c.atRiskNew ?? 0)} new in this period`, tone: (c.atRiskNew ?? 0) > 0 ? "bad" : "flat" }} period="" explain="Away 14+ days after using UP." href="/dashboard/admin/analytics/retention" />
             </div>
+          ) : null}
+        </section>
+
+        <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+          <AdminSection
+            title="From visit to outcome"
+            description="Different people at each step in this period."
+            actions={<Link href="/dashboard/admin/analytics/journey" className="text-xs font-medium text-primary hover:underline">See the full flow</Link>}
+          >
+            {data ? <Funnel funnel={data.funnel} /> : <AdminSkeletonStats count={2} />}
+          </AdminSection>
+          <AdminSection
+            title="How visits start"
+            description="Where each visit came from."
+            actions={<Link href="/dashboard/admin/analytics/traffic" className="text-xs font-medium text-primary hover:underline">See growth</Link>}
+          >
+            {data ? <Sources sources={data.sources} /> : <AdminSkeletonStats count={2} />}
+          </AdminSection>
+        </div>
+
+        <AdminSection title="Day by day" description="Each chart has its own scale, so small numbers stay readable.">
+          {data ? (
+            <div className="grid gap-3 md:grid-cols-3">
+              <SmallTrend title="Visitors" total={total("visitors")} data={data.series} dataKey="visitors" />
+              <SmallTrend title="Sign-ups" total={total("signups")} data={data.series} dataKey="signups" />
+              <SmallTrend title="Apply clicks" total={total("applies")} data={data.series} dataKey="applies" />
+            </div>
+          ) : (
+            <AdminSkeletonStats count={3} />
           )}
+        </AdminSection>
+
+        <AdminSection title="Go deeper">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {ANALYTICS_SECTIONS.filter((s) => s.key !== "overview" && s.key !== "users").map((s) => (
+              <Link key={s.key} href={s.href} className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-muted/40">
+                <p className="flex items-center justify-between text-sm font-semibold text-foreground">
+                  {s.label}
+                  <RiArrowRightLine className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">{s.question}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{s.pages.map((pg) => pg.label).join(" · ")}</p>
+              </Link>
+            ))}
+          </div>
         </AdminSection>
       </div>
     </AdminShell>

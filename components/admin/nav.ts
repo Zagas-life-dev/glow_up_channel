@@ -11,7 +11,6 @@ import {
   RiEyeLine,
   RiBuilding2Line,
   RiMegaphoneLine,
-  RiBarChartBoxLine,
   RiLineChartLine,
   RiMailSendLine,
   RiSettings3Line,
@@ -19,13 +18,17 @@ import {
   RiFlashlightLine,
   RiPriceTag3Line,
   RiComputerLine,
-  RiMapPin2Line,
-  RiPieChartLine,
   RiFileCopy2Line,
   RiLinkM,
   RiTrophyLine,
   RiWallet3Line,
+  RiRouteLine,
+  RiHeartPulseLine,
+  RiSeedlingLine,
+  RiToolsLine,
 } from "react-icons/ri"
+
+import { ANALYTICS_SECTIONS, ANALYTICS_TOOLS } from "@/components/admin/analytics-sections"
 
 export interface AdminNavItem {
   label: string
@@ -35,6 +38,8 @@ export interface AdminNavItem {
   superAdminOnly?: boolean
   /** Match nested routes (e.g. /users/[id]) as this item. */
   matchNested?: boolean
+  /** Other routes that count as this item (an analytics section's pages). */
+  matches?: string[]
 }
 
 export interface AdminNavGroup {
@@ -47,6 +52,10 @@ export interface AdminNavGroup {
  * the desktop sidebar, the mobile drawer, and page breadcrumbs all read from it, so a new
  * screen becomes reachable by adding one entry here rather than in three places.
  */
+function pagesOf(key: string): string[] {
+  return ANALYTICS_SECTIONS.find((s) => s.key === key)?.pages.map((p) => p.href) ?? []
+}
+
 export const ADMIN_NAV: AdminNavGroup[] = [
   {
     label: "Overview",
@@ -89,18 +98,21 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     ],
   },
   {
-    label: "Insights",
+    label: "Analytics",
     items: [
-      { label: "Analytics", href: "/dashboard/admin/analytics", icon: RiBarChartBoxLine },
-      { label: "Listing analytics", href: "/dashboard/admin/analytics/listings", icon: RiLineChartLine },
-      { label: "Locations", href: "/dashboard/admin/analytics/locations", icon: RiMapPin2Line },
-      { label: "Demographics", href: "/dashboard/admin/analytics/demographics", icon: RiPieChartLine },
+      { label: "Overview", href: "/dashboard/admin/analytics", icon: RiHeartPulseLine },
+      { label: "Growth", href: pagesOf("growth")[0], icon: RiSeedlingLine, matches: pagesOf("growth") },
+      { label: "User flow", href: pagesOf("flow")[0], icon: RiRouteLine, matches: pagesOf("flow") },
+      { label: "Engagement", href: pagesOf("engagement")[0], icon: RiLineChartLine, matches: pagesOf("engagement") },
       { label: "Marketing email", href: "/dashboard/admin/marketing/email", icon: RiMailSendLine, superAdminOnly: true },
     ],
   },
   {
     label: "System",
-    items: [{ label: "Settings", href: "/dashboard/admin/settings", icon: RiSettings3Line, superAdminOnly: true }],
+    items: [
+      { label: "Settings", href: "/dashboard/admin/settings", icon: RiSettings3Line, superAdminOnly: true },
+      ...ANALYTICS_TOOLS.map((t) => ({ label: t.label, href: t.href, icon: RiToolsLine })),
+    ],
   },
 ]
 
@@ -110,11 +122,19 @@ export const ADMIN_NAV: AdminNavGroup[] = [
  */
 export function activeAdminHref(pathname: string): string | null {
   let best: string | null = null
+  let bestLen = -1
+  const consider = (route: string, href: string) => {
+    const hit = pathname === route || (route !== "/dashboard/admin" && pathname.startsWith(route + "/"))
+    if (hit && route.length > bestLen) {
+      best = href
+      bestLen = route.length
+    }
+  }
   for (const group of ADMIN_NAV) {
     for (const item of group.items) {
-      const hit =
-        pathname === item.href || (item.href !== "/dashboard/admin" && pathname.startsWith(item.href + "/"))
-      if (hit && (best === null || item.href.length > best.length)) best = item.href
+      consider(item.href, item.href)
+      // A section's pages count as the section, and beat the shorter "Overview" prefix.
+      for (const m of item.matches ?? []) consider(m, item.href)
     }
   }
   return best
