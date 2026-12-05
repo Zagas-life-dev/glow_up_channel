@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { getOrCreateAnonId } from './anon-id';
 import ApiClient, { PasswordlessResponse, User, UserProfile } from './api-client';
 import { NormalizedUser, normalizeUser } from './user';
 
@@ -104,6 +105,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ApiClient.scheduleRefresh();
         const userData = await ApiClient.getCurrentUser();
         setUser(userData.user);
+        // Sessions that began before visitor linking existed, and new browsers
+        // a session was restored on: link once per visitor id.
+        ApiClient.linkVisitor(getOrCreateAnonId());
         setProfile(userData.profile);
         setNormalizedUser(normalizeUser(userData.user, userData.profile));
       }

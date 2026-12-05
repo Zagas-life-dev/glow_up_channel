@@ -45,6 +45,7 @@ import { FAQS } from '@/lib/seo/faq'
 import { UpLogo } from '@/components/up/up-logo'
 import LiveListings from '@/components/landing/live-listings'
 import { SeasonalLights, SeasonalLogoTopper } from '@/components/seasonal/seasonal-decor'
+import { useIsKnownVisitor } from "@/lib/visitor-state"
 
 /* ─────────────────────────── §0 Brand foundation ─────────────────────────── */
 
@@ -551,6 +552,7 @@ function Bar({
 export default function LandingPage() {
   const { setHideNavbar, setHideFooter } = usePage()
   const [menuOpen, setMenuOpen] = useState(false)
+  const knownVisitor = useIsKnownVisitor()
 
   // A front door carries its own header and footer. The in-app sidebar and
   // bottom tab bar are for people who are already inside.
@@ -610,18 +612,30 @@ export default function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-[18px] lg:gap-5">
-            <Link
-              href="/login"
-              className="text-[14px] font-medium text-[var(--paper)] transition-opacity hover:opacity-85 lg:text-[15px]"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/signup"
-              className="hidden rounded-full bg-[var(--accent)] px-[22px] py-3 text-[15px] font-bold text-[var(--ink)] transition-opacity hover:opacity-90 lg:inline-flex"
-            >
-              Get started
-            </Link>
+            {knownVisitor ? (
+              /* Has an account on this browser: one button, back in. */
+              <Link
+                href="/login"
+                className="rounded-full bg-[var(--accent)] px-[18px] py-2.5 text-[14px] font-bold text-[var(--ink)] transition-opacity hover:opacity-90 lg:px-[22px] lg:py-3 lg:text-[15px]"
+              >
+                Welcome back, log in
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="text-[14px] font-medium text-[var(--paper)] transition-opacity hover:opacity-85 lg:text-[15px]"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/signup"
+                  className="hidden rounded-full bg-[var(--accent)] px-[22px] py-3 text-[15px] font-bold text-[var(--ink)] transition-opacity hover:opacity-90 lg:inline-flex"
+                >
+                  Get started
+                </Link>
+              </>
+            )}
             <button
               type="button"
               aria-label="Menu"

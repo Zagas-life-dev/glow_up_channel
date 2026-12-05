@@ -58,5 +58,11 @@ describe("middleware share links", () => {
     const res = await middleware(new NextRequest("https://up.test/"), event())
     expect(res.status).toBe(200)
     expect(res.cookies.get("up_vid")?.value).toBeTruthy()
+    expect(res.cookies.get("up_new")?.value).toBe("1")
+  })
+
+  it("a returning visitor is not marked new", async () => {
+    const res = await middleware(new NextRequest("https://up.test/", { headers: { cookie: "up_vid=v1" } }), event())
+    expect(res.cookies.get("up_new")).toBeUndefined()
   })
 })

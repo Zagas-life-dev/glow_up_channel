@@ -3,7 +3,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 import { getOrCreateAnonId, clearAnonId } from '@/lib/anon-id';
 import { createEngagementStatusBatcher, type EngagementStatus, type EngagementType } from './engagement-status-batch';
 import { takeSignupPlaylist } from '@/lib/playlist-attribution';
-import { REF_COOKIE, readCookie } from '@/lib/attribution-cookies';
+import { REF_COOKIE, markKnownVisitor, readCookie } from '@/lib/attribution-cookies';
 import { viewerGeoHeaders } from '@/lib/geo/viewer-geo';
 
 /** Listing kinds that carry public engagement metrics. */
@@ -273,6 +273,40 @@ export class ApiClient {
     this.scheduleRefresh();
   }
 
+  /**
+   * After any sign-in: remember this browser has an account (signed-out screens
+   * then say "Welcome back, log in") and link its anonymous visitor id to the
+   * account, so what it did before signing in is counted as theirs.
+   * Fire-and-forget; never blocks or fails the sign-in.
+   */
+  private static afterSignIn(): void {
+    if (typeof window === 'undefined') return;
+    markKnownVisitor();
+    this.linkVisitor(getOrCreateAnonId());
+  }
+
+  /** POST /api/users/me/visitor once per visitor id per browser. */
+  static linkVisitor(visitorId: string): void {
+    if (typeof window === 'undefined' || !visitorId) return;
+    try {
+      if (localStorage.getItem('up_vid_linked') === visitorId) return;
+      const token = localStorage.getItem('accessToken');
+      if (!token) return;
+      void fetch(`${API_BASE_URL}/api/users/me/visitor`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ visitorId }),
+        keepalive: true,
+      })
+        .then((r) => {
+          if (r.ok) localStorage.setItem('up_vid_linked', visitorId);
+        })
+        .catch(() => {});
+    } catch {
+      // Storage blocked: try again next visit.
+    }
+  }
+
   private static clearTokens(): void {
     if (typeof window === 'undefined') return;
     localStorage.removeItem('accessToken');
@@ -511,6 +545,7 @@ export class ApiClient {
 
     const data = await this.handleResponse<LoginResponse>(response);
     this.setTokens(data.tokens);
+    this.afterSignIn();
     return data;
   }
 
@@ -538,6 +573,7 @@ export class ApiClient {
     });
     const data = await this.handleResponse<PasswordlessResponse>(response);
     this.setTokens(data.tokens);
+    this.afterSignIn();
     if (typeof window !== 'undefined') clearAnonId();
     return data;
   }
@@ -592,6 +628,7 @@ export class ApiClient {
 
     const data = await this.handleResponse<RegisterResponse>(response);
     this.setTokens(data.tokens);
+    this.afterSignIn();
     if (typeof window !== 'undefined') clearAnonId();
     return data;
   }

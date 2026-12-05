@@ -17,6 +17,7 @@ import { RiCheckLine, RiLockLine } from "react-icons/ri"
 
 import { useAuth } from "@/lib/auth-context"
 import { authHref, savePendingIntent } from "@/lib/pending-intent"
+import { useIsKnownVisitor } from "@/lib/visitor-state"
 import { recordGuestApplyEvent } from "@/lib/guest-apply-test"
 
 export type GateKind = "job" | "opportunity" | "event"
@@ -26,6 +27,7 @@ const WORD: Record<GateKind, string> = { job: "job", opportunity: "opportunity",
 export function GuestReadGate({ kind, id, children }: { kind: GateKind; id: string; children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth()
   const pathname = usePathname()
+  const known = useIsKnownVisitor()
 
   // Until auth has resolved, show everything: that is also what the server renders.
   if (isLoading || isAuthenticated) return <>{children}</>
@@ -54,7 +56,7 @@ export function GuestReadGate({ kind, id, children }: { kind: GateKind; id: stri
           <RiLockLine className="h-5 w-5" aria-hidden />
         </span>
         <h2 id="read-wall-title" className="mt-4 font-display text-[22px] font-bold leading-tight">
-          Sign up free to read the full {WORD[kind]}
+          {known ? `Welcome back. Log in to read the full ${WORD[kind]}` : `Sign up free to read the full ${WORD[kind]}`}
         </h2>
         <ul className="mt-3 space-y-1.5 text-[14px] text-up-on-navy">
           {["Full details, requirements and deadline", "Apply in one tap", "Reminders before it closes"].map((line) => (
@@ -65,16 +67,16 @@ export function GuestReadGate({ kind, id, children }: { kind: GateKind; id: stri
           ))}
         </ul>
         <Link
-          href={signup}
+          href={known ? login : signup}
           onClick={remember}
           className="mt-5 flex h-[52px] w-full items-center justify-center rounded-full bg-up-orange font-display text-base font-bold text-up-navy transition-transform active:scale-[0.98]"
         >
-          Sign up free
+          {known ? "Log in" : "Sign up free"}
         </Link>
         <p className="mt-3 text-center text-[13px] text-up-on-navy-muted">
-          Already on UP?{" "}
-          <Link href={login} onClick={remember} className="font-semibold text-up-on-navy underline underline-offset-2">
-            Sign in
+          {known ? "New to UP?" : "Already on UP?"}{" "}
+          <Link href={known ? signup : login} onClick={remember} className="font-semibold text-up-on-navy underline underline-offset-2">
+            {known ? "Sign up" : "Sign in"}
           </Link>
         </p>
       </section>

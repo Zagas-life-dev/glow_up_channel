@@ -33,6 +33,7 @@ import { canAccessMonitorPortal, canPublishContent, isAdminOrSuperAdmin } from '
 import { isInCreatorProgram, useCreatorProgramStatus } from '@/lib/creator-preview'
 import { useGoBack } from "@/hooks/use-go-back"
 import { useNavAudience } from "@/hooks/use-nav-audience"
+import { useIsKnownVisitor } from "@/lib/visitor-state"
 import { UpLogo } from "@/components/up/up-logo"
 import { SeasonalLights, SeasonalLogoTopper } from "@/components/seasonal/seasonal-decor"
 
@@ -106,6 +107,7 @@ export default function AppSidebar({ isCollapsed, onToggleCollapse }: AppSidebar
   // rearrange — see `useNavAudience`. The sections below stay on `user`, since
   // they render real profile data that genuinely is not available yet.
   const { isMember } = useNavAudience()
+  const knownVisitor = useIsKnownVisitor()
   const { resolvedTheme, setTheme } = useTheme()
   const [themeReady, setThemeReady] = useState(false)
   useEffect(() => setThemeReady(true), [])
@@ -357,6 +359,26 @@ export default function AppSidebar({ isCollapsed, onToggleCollapse }: AppSidebar
             </Link>
           </>
         ) : (
+          knownVisitor ? (
+          <div className={cn("space-y-2 pt-2", isCollapsed && "space-y-1.5")}>
+            {/* Has an account on this browser: welcome them back, no sign-up push. */}
+            <Link
+              href="/login"
+              title={isCollapsed ? "Welcome back, log in" : undefined}
+              className={cn(
+                "flex min-h-11 items-center justify-center rounded-full bg-up-orange font-bold text-up-navy transition-all hover:brightness-105",
+                isCollapsed ? "p-3" : "w-full px-4 py-2.5",
+              )}
+            >
+              {isCollapsed ? <RiUserLine className="h-5 w-5" aria-hidden /> : "Welcome back, log in"}
+            </Link>
+            {!isCollapsed ? (
+              <Link href="/signup" className="block text-center text-xs font-semibold text-up-on-navy-muted hover:text-up-on-navy">
+                New to UP? Create account
+              </Link>
+            ) : null}
+          </div>
+          ) : (
           <div className={cn("space-y-2 pt-2", isCollapsed && "space-y-1.5")}>
             <Link
               href="/login"
@@ -379,6 +401,7 @@ export default function AppSidebar({ isCollapsed, onToggleCollapse }: AppSidebar
               {isCollapsed ? <RiAddLine className="h-5 w-5" aria-hidden /> : "Get started"}
             </Link>
           </div>
+          )
         )}
       </div>
 

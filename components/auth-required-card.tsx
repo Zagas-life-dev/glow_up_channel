@@ -9,6 +9,7 @@ import { Lock } from "lucide-react";
 type IconComponent = React.ComponentType<any>;
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useIsKnownVisitor } from "@/lib/visitor-state";
 
 export interface AuthRequiredCardProps {
   title?: string;
@@ -43,6 +44,8 @@ export function AuthRequiredCard({
   secondaryAction,
   children,
 }: AuthRequiredCardProps) {
+  // Has an account on this browser: lead with logging in, not a new account.
+  const known = useIsKnownVisitor();
   return (
     <div className={cn("flex min-h-screen items-center justify-center bg-page px-4 py-10", className)}>
       <div
@@ -68,7 +71,7 @@ export function AuthRequiredCard({
           {children}
 
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-            {showSignUp ? (
+            {showSignUp && !known ? (
               <>
                 <Button asChild className="h-11 px-6">
                   <Link href="/signup">Create account</Link>
@@ -83,8 +86,13 @@ export function AuthRequiredCard({
             ) : (
               <>
                 <Button asChild className="h-11 px-6">
-                  <Link href="/login">{signInLabel}</Link>
+                  <Link href="/login">{known ? "Welcome back, log in" : signInLabel}</Link>
                 </Button>
+                {showSignUp && known ? (
+                  <Link href="/signup" className="text-[13px] font-bold text-up-on-navy-muted hover:text-up-on-navy">
+                    New to UP? Create account
+                  </Link>
+                ) : null}
                 {secondaryAction && (
                   <Link href={secondaryAction.href} className="text-[13px] font-bold text-up-on-navy-muted hover:text-up-on-navy">
                     {secondaryAction.label}

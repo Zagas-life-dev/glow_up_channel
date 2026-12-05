@@ -1,7 +1,7 @@
 import { NextFetchEvent, NextRequest, NextResponse } from 'next/server'
 
 import { COUNTRY_COOKIE, LOCALE_COOKIE, localeFromAcceptLanguage, localeFromCountry, normalizeLocale } from '@/lib/i18n/config'
-import { REF_COOKIE, REF_MAX_AGE_S, VISITOR_COOKIE, VISITOR_MAX_AGE_S } from '@/lib/attribution-cookies'
+import { NEW_COOKIE, REF_COOKIE, REF_MAX_AGE_S, VISITOR_COOKIE, VISITOR_MAX_AGE_S } from '@/lib/attribution-cookies'
 
 const SHARE_PARAM = 's'
 const SHARE_CODE_RE = /^[A-Za-z0-9]{6,16}$/
@@ -75,6 +75,8 @@ function handleShareLink(request: NextRequest, event: NextFetchEvent): NextRespo
  */
 function setVisitorCookie(response: NextResponse, id: string) {
   response.cookies.set(VISITOR_COOKIE, id, { path: '/', maxAge: VISITOR_MAX_AGE_S, sameSite: 'lax' })
+  // No maxAge: lasts this browser session, which is what "new visitor" means.
+  response.cookies.set(NEW_COOKIE, '1', { path: '/', sameSite: 'lax' })
 }
 
 /**

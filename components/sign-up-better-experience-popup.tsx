@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { UpLogo } from "@/components/up/up-logo"
 import { toast } from "sonner"
 import { authHref, savePendingIntent, type IntentAction, type IntentKind } from "@/lib/pending-intent"
+import { useIsKnownVisitor, visitorStateFor } from "@/lib/visitor-state"
 
 /** The reasons from the old one-line copy: save content, personal picks, deadlines. */
 const PERKS = [
@@ -37,6 +38,15 @@ export function promptGuestSignUp(intent?: { action: IntentAction; kind: IntentK
   savePendingIntent({ returnTo, ...(intent ?? {}), source: intent ? `guest_${intent.action}` : "guest_tap" })
   if (!wasDismissed()) {
     dispatchGuestEngaged()
+    return
+  }
+  // Someone who has an account on this browser is asked to log in, not to sign up.
+  if (visitorStateFor(false) === "known") {
+    const loginHref = authHref("/login", { returnTo, ...(intent ?? {}) })
+    toast("Welcome back. Log in to do that", {
+      description: "You come straight back here.",
+      action: { label: "Log in", onClick: () => window.location.assign(loginHref) },
+    })
     return
   }
   const href = authHref("/signup", { returnTo, ...(intent ?? {}) })
@@ -81,6 +91,7 @@ export default function SignUpBetterExperiencePopup() {
 
   // Carry the current page through sign-up so the user comes back to it.
   const here = typeof window === "undefined" ? undefined : window.location.pathname + window.location.search
+  const known = useIsKnownVisitor()
   const rememberHere = () => savePendingIntent({ returnTo: here, source: "guest_popup" })
 
   const handleDismiss = () => {
@@ -110,7 +121,11 @@ export default function SignUpBetterExperiencePopup() {
               <UpLogo tone="navy" height={24} alt="" className="w-[74%]" />
             </span>
             <DialogTitle className="mt-7 max-w-[80%] pr-0 text-2xl leading-tight text-up-on-navy">
-              Sign up for a better <span className="text-up-orange">experience</span>
+              {known ? (
+                <>Welcome <span className="text-up-orange">back</span></>
+              ) : (
+                <>Sign up for a better <span className="text-up-orange">experience</span></>
+              )}
             </DialogTitle>
           </div>
         </div>
@@ -131,15 +146,15 @@ export default function SignUpBetterExperiencePopup() {
 
         <div className="grid gap-2 px-6 pb-6 pt-5">
           <Button asChild className="h-11 w-full">
-            <Link href={authHref("/signup", { returnTo: here })} onClick={() => { rememberHere(); handleDismiss() }}>
-              Sign up free
+            <Link href={authHref(known ? "/login" : "/signup", { returnTo: here })} onClick={() => { rememberHere(); handleDismiss() }}>
+              {known ? "Log in" : "Sign up free"}
             </Link>
           </Button>
           <div className="flex items-center justify-between gap-3 text-[13px]">
             <span className="text-muted-foreground">
-              Already on UP?{" "}
-              <Link href={authHref("/login", { returnTo: here })} onClick={() => { rememberHere(); handleDismiss() }} className="font-bold text-foreground hover:underline">
-                Sign in
+              {known ? "New to UP?" : "Already on UP?"}{" "}
+              <Link href={authHref(known ? "/signup" : "/login", { returnTo: here })} onClick={() => { rememberHere(); handleDismiss() }} className="font-bold text-foreground hover:underline">
+                {known ? "Sign up" : "Sign in"}
               </Link>
             </span>
             <button type="button" onClick={handleDismiss} className="font-bold text-muted-foreground hover:text-foreground">

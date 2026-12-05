@@ -21,6 +21,7 @@ import {
 import { cn } from "@/lib/utils"
 import { useGoBack } from "@/hooks/use-go-back"
 import { useNavAudience } from "@/hooks/use-nav-audience"
+import { useIsKnownVisitor } from "@/lib/visitor-state"
 import { SeasonalLogoTopper, SeasonalNavTrim } from "@/components/seasonal/seasonal-decor"
 
 type NavIcon = ComponentType<SVGProps<SVGSVGElement>>
@@ -59,18 +60,27 @@ const GUEST_ITEMS: NavItem[] = [
   { kind: "link", name: "Sign up", icon: RiUserAddLine, path: "/signup" },
 ]
 
+/** Signed out, but this browser has an account: one way in, no "Sign up". */
+const KNOWN_GUEST_ITEMS: NavItem[] = [
+  { kind: "action", name: "Back", icon: RiArrowLeftLine, action: "back" },
+  { kind: "link", name: "Welcome back, log in", icon: RiLoginBoxLine, path: "/login" },
+]
+
 export default function AppBottomNav() {
   const pathname = usePathname()
   const { isMember, userId } = useNavAudience()
   const goBack = useGoBack()
 
+  const known = useIsKnownVisitor()
   const items: NavItem[] = isMember
     ? MEMBER_ITEMS.map((item) =>
         item.kind === "link" && item.name === "Profile" && userId
           ? { ...item, path: `/profile/${userId}` }
           : item,
       )
-    : GUEST_ITEMS
+    : known
+      ? KNOWN_GUEST_ITEMS
+      : GUEST_ITEMS
 
   const isActive = (item: NavItem) => {
     // Back is a control, not a destination, so it never lights up.
