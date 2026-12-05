@@ -174,3 +174,80 @@ describe("links out and coming back (#28, #30)", () => {
     done()
   })
 })
+
+describe("taps, dead clicks and rage clicks (#32-34)", () => {
+  const setup = async () => {
+    localStorage.clear()
+    const fetchMock = vi.fn(() => Promise.resolve(new Response("{}")))
+    vi.stubGlobal("fetch", fetchMock)
+    vi.stubEnv("NEXT_PUBLIC_BACKEND_URL", "http://backend.test")
+    vi.resetModules()
+    const t = await import("./traffic")
+    const sent = () => {
+      t.flushTraffic()
+      return (fetchMock.mock.calls as unknown as [string, RequestInit][]).flatMap(([, init]) => JSON.parse(init.body as string).events)
+    }
+    return { t, sent }
+  }
+  const click = (el: Element, x = 10, y = 10) => new MouseEvent("click", { bubbles: true, button: 0, clientX: x, clientY: y })
+  const fire = (t: Awaited<ReturnType<typeof setup>>["t"], el: Element, now: number, x = 10, y = 10) => {
+    const e = click(el, x, y)
+    Object.defineProperty(e, "target", { value: el })
+    t.handleTap(e, now)
+  }
+
+  it("labels: what it says, never names, typed text or numbers from inputs", async () => {
+    const { tapLabel, tapArea, tapRole } = await import("./traffic")
+    document.body.innerHTML = `
+      <nav><button id="b"><svg></svg> Save   for later</button></nav>
+      <a id="p" href="/profile/abc">Ada Obi</a>
+      <a id="t" href="/profile/me" data-track="Your profile">Ada</a>
+      <input id="i" name="search" value="my secret query" />
+      <div data-private><button id="x">Ada Obi</button></div>
+      <div data-feed-card><img id="img" alt="Acme logo" /></div>`
+    expect(tapLabel(document.getElementById("b")!)).toBe("Save for later")
+    expect(tapArea(document.getElementById("b")!)).toBe("nav")
+    expect(tapLabel(document.getElementById("p")!)).toBe("(profile link)")
+    expect(tapLabel(document.getElementById("t")!)).toBe("Your profile")
+    expect(tapLabel(document.getElementById("i")!)).toBe("search")
+    expect(tapLabel(document.getElementById("x")!)).toBe("(button)")
+    expect(tapRole(document.getElementById("img")!)).toBe("image")
+    expect(tapArea(document.getElementById("img")!)).toBe("card")
+  })
+
+  it("counts taps on controls only, and one rage per burst", async () => {
+    const { t, sent } = await setup()
+    document.body.innerHTML = `<main><button id="b">Apply</button><p id="txt">Some words</p></main>`
+    const b = document.getElementById("b")!
+    const now = Date.now()
+    fire(t, document.getElementById("txt")!, now - 5000, 300, 300)
+    fire(t, b, now)
+    fire(t, b, now + 200)
+    fire(t, b, now + 400)
+    fire(t, b, now + 600)
+    const ev = sent().filter((e: { type: string }) => e.type === "tap")
+    expect(ev.filter((e: { kind: string }) => e.kind === "tap")).toHaveLength(4)
+    expect(ev.filter((e: { kind: string }) => e.kind === "rage")).toHaveLength(1)
+    expect(ev[0]).toMatchObject({ role: "button", area: "main", label: "Apply" })
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it("a button that changes nothing is a dead click; one that does is not", async () => {
+    vi.useFakeTimers()
+    const { t, sent } = await setup()
+    document.body.innerHTML = `<button id="dead">Broken</button><button id="live">Open</button><div id="panel" hidden></div>`
+    document.getElementById("live")!.addEventListener("click", () => document.getElementById("panel")!.removeAttribute("hidden"))
+    fire(t, document.getElementById("dead")!, Date.now(), 10, 10)
+    await vi.advanceTimersByTimeAsync(1600)
+    const live = document.getElementById("live")!
+    fire(t, live, Date.now() + 5000, 200, 200)
+    live.click()
+    await vi.advanceTimersByTimeAsync(1600)
+    const dead = sent().filter((e: { kind: string }) => e.kind === "dead")
+    expect(dead.map((e: { label: string }) => e.label)).toEqual(["Broken"])
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+})

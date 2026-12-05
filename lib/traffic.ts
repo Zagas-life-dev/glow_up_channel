@@ -492,3 +492,120 @@ export function handleOutboundClick(e: MouseEvent): void {
   const newTab = a.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1
   trackOutbound(a.href, via, content, !newTab)
 }
+
+/* Taps (#32), dead clicks (#33), rage clicks (#34). */
+export type TapRole = "link" | "button" | "tab" | "input" | "menu" | "image" | "text" | "other"
+
+const INTERACTIVE =
+  'a[href],button,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="switch"],[role="checkbox"],[role="option"],input,select,textarea,label,summary,[data-track]'
+/** A tap with no visible change or navigation within this long did nothing. */
+const DEAD_WAIT_MS = 1500
+const RAGE_TAPS = 3
+const RAGE_WINDOW_MS = 1000
+const RAGE_RADIUS_PX = 30
+/** Changes that mean "something happened"; style is left out so animations do not count. */
+const EFFECT_ATTRIBUTES = ["class", "aria-expanded", "aria-pressed", "aria-selected", "aria-checked", "data-state", "open", "hidden", "disabled", "value"]
+
+let recentTaps: { x: number; y: number; at: number }[] = []
+let rageUntil = 0
+
+export function tapRole(el: Element): TapRole {
+  const role = el.getAttribute("role")
+  const tag = el.tagName.toLowerCase()
+  if (tag === "a" || role === "link") return "link"
+  if (role === "tab") return "tab"
+  if (role === "menuitem" || role === "option") return "menu"
+  if (tag === "input" || tag === "select" || tag === "textarea" || role === "switch" || role === "checkbox") return "input"
+  if (tag === "button" || role === "button" || tag === "summary" || tag === "label") return "button"
+  if (tag === "img" || tag === "svg" || tag === "picture" || el.closest("svg")) return "image"
+  if (tag === "p" || tag === "span" || /^h[1-6]$/.test(tag)) return "text"
+  return "other"
+}
+
+/** Where on the page: a named area (data-track-area), else the landmark around it. */
+export function tapArea(el: Element): string {
+  const named = (el.closest("[data-track-area]") as HTMLElement | null)?.dataset.trackArea
+  if (named) return named
+  if (el.closest('[role="dialog"],dialog')) return "dialog"
+  if (el.closest("[data-feed-card]")) return "card"
+  if (el.closest("nav")) return "nav"
+  if (el.closest("header")) return "header"
+  if (el.closest("footer")) return "footer"
+  if (el.closest("aside")) return "sidebar"
+  if (el.closest("main")) return "main"
+  return "other"
+}
+
+/**
+ * What the thing says, for the report. Never what someone typed (inputs give
+ * their name or placeholder), nothing inside [data-private], and the server
+ * strips numbers and email addresses as well.
+ */
+export function tapLabel(el: Element): string {
+  if (el.closest("[data-private]")) return `(${tapRole(el)})`
+  const h = el as HTMLElement
+  if (h.dataset?.track) return h.dataset.track.slice(0, 48)
+  // Links to people carry their names: keep only that it was a profile.
+  if (el.closest('a[href*="/profile/"],a[href*="/creators/"],a[href*="/u/"]')) return "(profile link)"
+  const named = el.getAttribute("aria-label") || el.getAttribute("title")
+  if (named) return named.slice(0, 48)
+  const tag = el.tagName.toLowerCase()
+  if (tag === "img") return (el.getAttribute("alt") || "(image)").slice(0, 48)
+  if (tag === "input" || tag === "select" || tag === "textarea") {
+    return (el.getAttribute("name") || el.getAttribute("placeholder") || el.getAttribute("type") || tag).slice(0, 48)
+  }
+  const text = (h.innerText ?? el.textContent ?? "").trim().split("\n")[0].replace(/\s+/g, " ")
+  if (text) return text.slice(0, 48)
+  const img = el.querySelector("img[alt]")
+  return img ? (img.getAttribute("alt") || "").slice(0, 48) : `(${tapRole(el)})`
+}
+
+function sendTap(kind: "tap" | "dead" | "rage", el: Element) {
+  enqueue({ type: "tap", kind, role: tapRole(el), area: tapArea(el), label: tapLabel(el), path: window.location.pathname })
+}
+
+/** Something a person would expect to respond: a button, a picture, anything with a pointer cursor. Links are left out (they navigate). */
+function expectsEffect(el: Element, hit: Element | null): boolean {
+  if (hit) return !hit.matches('a[href],input,select,textarea,label,summary,[role="link"]')
+  const tag = el.tagName.toLowerCase()
+  if (tag === "img" || tag === "svg" || el.closest("svg")) return true
+  try {
+    return getComputedStyle(el).cursor === "pointer"
+  } catch {
+    return false
+  }
+}
+
+/** Calls `onNothing` when the tap changed nothing on the page and went nowhere. */
+function watchForEffect(onNothing: () => void) {
+  const href = window.location.href
+  let changed = false
+  const mo = new MutationObserver(() => {
+    changed = true
+  })
+  mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: EFFECT_ATTRIBUTES })
+  setTimeout(() => {
+    mo.disconnect()
+    if (!changed && window.location.href === href) onNothing()
+  }, DEAD_WAIT_MS)
+}
+
+/** Document-wide click listener (capture): taps on controls, dead clicks, rage clicks. */
+export function handleTap(e: MouseEvent, now = Date.now()): void {
+  if (e.button !== 0) return
+  const target = e.target as Element | null
+  if (!target?.closest) return
+  const hit = target.closest(INTERACTIVE)
+  const el = hit ?? target
+  if (hit) sendTap("tap", hit)
+
+  recentTaps = recentTaps.filter((t) => now - t.at <= RAGE_WINDOW_MS && Math.hypot(t.x - e.clientX, t.y - e.clientY) <= RAGE_RADIUS_PX)
+  recentTaps.push({ x: e.clientX, y: e.clientY, at: now })
+  if (recentTaps.length >= RAGE_TAPS && now > rageUntil) {
+    sendTap("rage", el)
+    rageUntil = now + RAGE_WINDOW_MS // one per burst
+    recentTaps = []
+  }
+
+  if (expectsEffect(el, hit)) watchForEffect(() => sendTap("dead", el))
+}

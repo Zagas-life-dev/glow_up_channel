@@ -328,6 +328,7 @@ export default function AppSidebar({ isCollapsed, onToggleCollapse }: AppSidebar
             </button>
             <Link
               href={`/profile/${user._id}`}
+              data-track="Your profile"
               title={isCollapsed ? "Profile" : undefined}
               className={cn(
                 "mt-2 flex items-center rounded-up-lg bg-up-navy-subtle transition-shadow hover:shadow-[inset_0_0_0_1px_var(--up-border-on-navy)]",

@@ -2,7 +2,7 @@
 
 /**
  * Sends page views, page speed, scroll depth, active time, links out and returns
- * from them (lib/traffic.ts). Mounted once, in the root layout.
+ * from them, taps, dead clicks and rage clicks (lib/traffic.ts). Mounted once, in the root layout.
  */
 
 import { usePathname } from "next/navigation"
@@ -12,6 +12,7 @@ import { useEffect } from "react"
 import {
   flushTraffic,
   handleOutboundClick,
+  handleTap,
   noteActivity,
   noteHidden,
   noteReturn,
@@ -69,7 +70,11 @@ export function TrafficBeacon() {
     // stops the click cannot hide it; middle clicks arrive as auxclick.
     document.addEventListener("click", handleOutboundClick, true)
     document.addEventListener("auxclick", handleOutboundClick, true)
+    // Taps, dead clicks and rage clicks (#32-34).
+    const tap = (e: MouseEvent) => handleTap(e)
+    document.addEventListener("click", tap, true)
     return () => {
+      document.removeEventListener("click", tap, true)
       document.removeEventListener("click", handleOutboundClick, true)
       document.removeEventListener("auxclick", handleOutboundClick, true)
       clearTimeout(t)
