@@ -10,7 +10,11 @@
  * from a new campaign or source (the usual web analytics rule).
  */
 
+import { capture } from "@/lib/analytics/posthog"
+import { MIRRORED, eventName, safeProps, type AppEvent } from "@/lib/analytics/events"
 import { getOrCreateAnonId } from "@/lib/anon-id"
+import { REF_COOKIE, readCookie } from "@/lib/attribution-cookies"
+import { statsAllowed } from "@/lib/consent"
 import { inAppBrowserOf } from "@/lib/in-app-browser"
 
 const API = process.env.NEXT_PUBLIC_BACKEND_URL
@@ -187,7 +191,31 @@ export function flushTraffic(leaving = false): void {
   if (queue.length) flushTraffic(leaving)
 }
 
+/** The session in progress, without starting one (events between page views). */
+function currentSid(): string | null {
+  const s = readState()
+  return s && Date.now() - s.last <= SESSION_IDLE_MS ? s.sid : null
+}
+
+/** Visitor id, session id and share code: the same on every event (#46). */
+function context(): { up_vid: string; sid: string | null; share: string | null } {
+  return { up_vid: getOrCreateAnonId(), sid: currentSid(), share: readCookie(REF_COOKIE) }
+}
+
+/** Send one named event to PostHog when it is on the mirrored list (and the visitor agreed). */
+function mirror(name: string | null, props: Record<string, unknown>, ctx: ReturnType<typeof context>) {
+  if (name && MIRRORED.has(name)) capture(name, { ...props, ...ctx })
+}
+
 function enqueue(e: TrafficEvent) {
+  // Turned off in cookie settings: nothing is recorded, here or in PostHog.
+  if (!statsAllowed()) return
+  const ctx = context()
+  if (e.sid === undefined && ctx.sid) e.sid = ctx.sid
+  if (e.share === undefined && ctx.share) e.share = ctx.share
+  // Taps are counted, not tied to a visitor (they stay anonymous on our servers).
+  if (e.vid === undefined && e.type !== "tap") e.vid = ctx.up_vid
+  mirror(eventName(e), safeProps(e), ctx)
   queue.push(e)
   if (queue.length >= 5) flushTraffic()
   else if (!timer) timer = setTimeout(flushTraffic, 3000)
@@ -707,4 +735,14 @@ export function trackSurvey(
   if (typeof window === "undefined") return
   enqueue({ type: "survey", id: randomId(), vid: getOrCreateAnonId(), path: window.location.pathname, survey, step, ...info })
   if (step !== "shown") flushTraffic()
+}
+
+/**
+ * An event from elsewhere in the app that is stored by its own feature (saves,
+ * likes, the application tracker): sent to PostHog with the same context, so
+ * funnels can join them to the beacon's events.
+ */
+export function track(name: AppEvent, props: Record<string, unknown> = {}): void {
+  if (typeof window === "undefined" || !statsAllowed()) return
+  mirror(name, safeProps(props), context())
 }

@@ -349,7 +349,7 @@ export function TrackerProvider({ children }: { children: ReactNode }) {
         return
       }
 
-      trackTrackerAnswer()
+      trackTrackerAnswer(status)
       setAnsweredAt(Date.now())
       // A one-question follow-up may ask how it went (components/surveys, #45).
       if (asked?._id === entryId) {

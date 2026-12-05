@@ -21,6 +21,7 @@ import { PromotionAnnouncementProvider } from "@/contexts/promotion-announcement
 import TrackerReturnSheet from "@/components/tracker/return-sheet"
 import MicroSurvey from "@/components/surveys/micro-survey"
 import ReplayHost from "@/components/analytics/replay-host"
+import CookieNotice from "@/components/privacy/cookie-notice"
 import GiftPopup from "@/components/gifts/gift-popup"
 import ProgramInvitePopup from "@/components/creator/program-invite-popup"
 import PromotionAnnouncementPopup from "@/components/promotion/promotion-announcement-popup"
@@ -219,6 +220,8 @@ export default function RootLayout({
                             <TrackerReturnSheet />
                             {/* One question after an apply (#45). */}
                             <MicroSurvey />
+                            {/* Asks before any non-essential tracking (#48). */}
+                            <CookieNotice />
                             {/* Mounted app-wide rather than per page: a gift can
                                 land while the user is anywhere, and the popup is
                                 fixed-position so it overlays whichever layout

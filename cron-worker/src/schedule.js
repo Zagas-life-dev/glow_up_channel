@@ -14,6 +14,7 @@ export const DAILY = [
   ["02:00", "deadItemsSweep"], // 03:00: dead listings out of playlists, their saves archived
   ["02:30", "metricsReconcile"], // 03:30: engagement counters recounted from the ledgers
   ["03:15", "atRiskFlags"], // 04:15: flag members away 14+ days, clear the ones who came back (no push)
+  ["03:45", "retentionSweep"], // 04:45: delete tracking rows older than 400 days (privacy, #48)
   ["07:30", "programDaily"], // 08:30 Lagos: Creators Program holds released, invite reminders, ring check
   ["08:00", "countdowns"], // 09:00 Lagos: 4d / 1d / day-of before saved + tracked deadlines
   ["08:30", "groupDeadlineNudges"], // 09:30: group members who have not applied, 2 days out

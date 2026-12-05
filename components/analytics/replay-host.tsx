@@ -1,17 +1,24 @@
 "use client"
 
 /**
- * Starts and stops session replays and heatmaps as people move between pages
- * (tracking list #44). Renders nothing. See lib/analytics/replay.ts for what is
- * recorded and what never is.
+ * PostHog and Clarity on the page (tracking list #44, #47). Renders nothing.
+ *
+ *   - Nothing loads until the visitor agrees in the cookie notice (lib/consent.ts).
+ *   - Once they have, PostHog receives the named events (lib/analytics/events.ts)
+ *     on every page; recordings and heatmaps run on the key pages only
+ *     (lib/analytics/replay.ts says what is recorded and what never is).
+ *   - Signing in links the visitor to the account id (never the email or name);
+ *     signing out starts a fresh anonymous person.
+ *   - Saying no, or withdrawing, stops everything and drops what was waiting.
  */
 
 import { useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
-import type { PostHog } from "posthog-js"
 
 import { getOrCreateAnonId } from "@/lib/anon-id"
-import { CLARITY_ID, POSTHOG_HOST, POSTHOG_KEY, PRIVATE_SELECTOR, BLOCK_SELECTOR, inReplaySample, keyPage } from "@/lib/analytics/replay"
+import { dropQueue, loadPosthog, posthogInstance } from "@/lib/analytics/posthog"
+import { CLARITY_ID, POSTHOG_KEY, inReplaySample, keyPage } from "@/lib/analytics/replay"
+import { useAuth } from "@/lib/auth-context"
 import { hasAnalyticsConsent, onConsentChange } from "@/lib/consent"
 
 type ClarityFn = ((...args: unknown[]) => void) & { q?: unknown[][] }
@@ -19,41 +26,6 @@ declare global {
   interface Window {
     clarity?: ClarityFn
   }
-}
-
-let posthogPromise: Promise<PostHog> | null = null
-
-function loadPosthog(): Promise<PostHog> {
-  posthogPromise ??= import("posthog-js").then(({ default: posthog }) => {
-    posthog.init(POSTHOG_KEY, {
-      api_host: POSTHOG_HOST,
-      // Our own beacon counts pages and taps; PostHog is here for replays and heatmaps.
-      autocapture: false,
-      capture_pageview: false,
-      capture_pageleave: false,
-      disable_session_recording: true,
-      enable_heatmaps: true,
-      // Nothing else: no dead-click capture (our beacon does that), surveys,
-      // error capture or web vitals. The project's remote settings cannot turn
-      // these back on from here.
-      capture_dead_clicks: false,
-      capture_exceptions: false,
-      capture_performance: false,
-      disable_surveys: true,
-      disable_external_dependency_loading: false,
-      persistence: "localStorage",
-      mask_all_text: false,
-      mask_all_element_attributes: false,
-      session_recording: {
-        maskAllInputs: true,
-        maskTextSelector: PRIVATE_SELECTOR,
-        blockSelector: BLOCK_SELECTOR,
-      },
-    })
-    posthog.register({ up_vid: getOrCreateAnonId() })
-    return posthog
-  })
-  return posthogPromise
 }
 
 function loadClarity(id: string) {
@@ -71,20 +43,41 @@ function loadClarity(id: string) {
 
 export function ReplayHost() {
   const pathname = usePathname() ?? "/"
-  const [consented, setConsented] = useState(false)
+  const { user } = useAuth()
+  const userId = user?._id || user?.id || null
+  const role = user?.role || null
+  // null until read on the client: the first render must not count as a "no".
+  const [consented, setConsented] = useState<boolean | null>(null)
   const recording = useRef(false)
+  const identified = useRef<string | null>(null)
 
   useEffect(() => {
     setConsented(hasAnalyticsConsent())
     return onConsentChange((c) => setConsented(c === "granted"))
   }, [])
 
+  // Load or stop PostHog as the answer changes.
   useEffect(() => {
-    if (!POSTHOG_KEY && !CLARITY_ID) return
-    const page = keyPage(pathname)
-    const on = consented && !!page
+    if (!POSTHOG_KEY || consented === null) return
+    if (consented) {
+      void loadPosthog(getOrCreateAnonId()).then((ph) => ph.opt_in_capturing())
+      return
+    }
+    dropQueue()
+    void posthogInstance()?.then((ph) => {
+      if (recording.current) ph.stopSessionRecording()
+      recording.current = false
+      ph.set_config({ enable_heatmaps: false })
+      ph.opt_out_capturing()
+    })
+  }, [consented])
 
-    if (CLARITY_ID) {
+  // Recordings and heatmaps: key pages only.
+  useEffect(() => {
+    const page = keyPage(pathname)
+    const on = consented === true && !!page
+
+    if (CLARITY_ID && consented !== null) {
       if (on) {
         loadClarity(CLARITY_ID)
         window.clarity?.("start")
@@ -94,27 +87,33 @@ export function ReplayHost() {
       }
     }
 
-    if (!POSTHOG_KEY) return
-    if (on) {
-      void loadPosthog().then((ph) => {
-        ph.opt_in_capturing()
-        ph.set_config({ enable_heatmaps: true })
-        if (inReplaySample() && !recording.current) {
-          ph.startSessionRecording()
-          recording.current = true
-        }
-      })
-    } else if (posthogPromise) {
-      void posthogPromise.then((ph) => {
-        if (recording.current) ph.stopSessionRecording()
+    if (!POSTHOG_KEY || !consented) return
+    void loadPosthog(getOrCreateAnonId()).then((ph) => {
+      ph.set_config({ enable_heatmaps: on })
+      if (on && inReplaySample() && !recording.current) {
+        ph.startSessionRecording()
+        recording.current = true
+      } else if (!on && recording.current) {
+        ph.stopSessionRecording()
         recording.current = false
-        // Clicks off the key pages are not collected for heatmaps.
-        ph.set_config({ enable_heatmaps: false })
-        // Consent withdrawn: nothing more leaves this browser.
-        if (!consented) ph.opt_out_capturing()
+      }
+    })
+  }, [pathname, consented])
+
+  // Identity: the account id after sign-in; a fresh anonymous person after sign-out.
+  useEffect(() => {
+    if (!POSTHOG_KEY || !consented) return
+    if (userId && identified.current !== userId) {
+      identified.current = userId
+      void loadPosthog(getOrCreateAnonId()).then((ph) => ph.identify(userId, role ? { role } : undefined))
+    } else if (!userId && identified.current) {
+      identified.current = null
+      void posthogInstance()?.then((ph) => {
+        ph.reset()
+        ph.register({ up_vid: getOrCreateAnonId() })
       })
     }
-  }, [pathname, consented])
+  }, [userId, role, consented])
 
   return null
 }

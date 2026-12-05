@@ -1,5 +1,6 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
+import CookieSettings from "@/components/privacy/cookie-settings"
 import { SUPPORT_EMAIL, mailtoHref } from "@/lib/contact"
 
 export const metadata = {
@@ -8,8 +9,8 @@ export const metadata = {
     "How UP collects, uses, shares and protects your personal data, and the rights you have over it.",
 }
 
-const LAST_UPDATED = "December 4, 2026"
-const EFFECTIVE = "December 4, 2026"
+const LAST_UPDATED = "December 5, 2026"
+const EFFECTIVE = "December 5, 2026"
 
 /* ------------------------------------------------------------------------- */
 /* Small building blocks so every section reads the same                      */
@@ -67,7 +68,11 @@ const RETENTION: { what: string; how: string }[] = [
   },
   {
     what: "Activity data (views, clicks, searches)",
-    how: "While your account is open. When you close it, deleted or kept only as aggregated totals that cannot identify you.",
+    how: "Up to 400 days, then deleted automatically. Sooner if you delete it yourself (cookie settings) or close your account; after that, kept only as totals that cannot identify you.",
+  },
+  {
+    what: "Product analytics and session recordings (PostHog, Clarity)",
+    how: "Only with your consent. Up to 1 year at the provider, and deleted when you ask us to delete your tracking data.",
   },
   {
     what: "Location readings",
@@ -108,6 +113,14 @@ export default function PrivacyPolicyPage() {
         <div className="rounded-xl border border-border bg-muted/40 p-5 space-y-3">
           <h2 className="text-base font-semibold text-foreground">The short version</h2>
           <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              Recordings of how pages are used (PostHog, and Microsoft Clarity if we turn it on) run{" "}
+              <Term>only if you say yes</Term> in the cookie notice. Our own usage counts can be turned off in{" "}
+              <Link href="/cookie-policy#settings" className="text-primary hover:underline">
+                cookie settings
+              </Link>
+              , where you can also delete them.
+            </li>
             <li>
               We collect what we need to show you jobs, opportunities and events that fit you:
               your account details, the profile you fill in, your approximate location and how
@@ -225,8 +238,17 @@ export default function PrivacyPolicyPage() {
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
               <Term>Usage data:</Term> listings you see (for at least two seconds) and click,
-              searches, pages viewed, Stories viewed, features used, and the time and date of that
-              activity.
+              searches, pages viewed, how far you scroll and how long you stay, taps, apply links
+              you follow and whether you come back, page speed, Stories viewed, features used, and
+              the time and date of that activity. These are tied to a random visitor id kept in a
+              first-party cookie (and to your account when you are signed in), and to the share
+              link that brought you, if any.
+            </li>
+            <li>
+              <Term>Session recordings (only with your consent):</Term> on a few key pages (the
+              feed, listings, sign-up and paying), how the page was used: scrolling, taps and what
+              was on screen. Everything you type is hidden and parts of the page showing your name
+              or photo are blocked.
             </li>
             <li>
               <Term>Device and technical data:</Term> IP address, browser and device type,
@@ -270,7 +292,8 @@ export default function PrivacyPolicyPage() {
             </li>
             <li>
               <Term>To personalise and improve UP (legitimate interests):</Term> rank listings by
-              relevance and location, measure which features work, fix bugs, and produce
+              relevance and location, count how UP is used on our own servers (you can turn this
+              off in cookie settings), measure which features work, fix bugs, and produce
               aggregated statistics for us and for organisations that publish on UP. Those
               statistics never name you.
             </li>
@@ -279,8 +302,9 @@ export default function PrivacyPolicyPage() {
               spam, fraud and abuse, enforce our Terms, and protect our users and systems.
             </li>
             <li>
-              <Term>With your consent:</Term> precise location, push notifications, and marketing
-              emails where the law requires consent. You can withdraw consent at any time; that
+              <Term>With your consent:</Term> precise location, push notifications, product
+              analytics and session recordings (PostHog, Microsoft Clarity), and marketing emails
+              where the law requires consent. You can withdraw consent at any time; that
               does not affect anything we did before.
             </li>
             <li>
@@ -371,8 +395,10 @@ export default function PrivacyPolicyPage() {
               contracts and may not use it for their own purposes. These include providers of
               cloud hosting and content delivery (such as Google Cloud, Vercel and Cloudflare),
               database hosting (MongoDB Atlas), email delivery (such as Resend and Amazon Web
-              Services), image and file storage (Cloudinary), sign-in (Google), and browser push
-              services run by your browser&apos;s maker.
+              Services), image and file storage (Cloudinary), sign-in (Google), payments
+              (Paystack), product analytics and session recordings with your consent (PostHog,
+              hosted in the EU, and Microsoft Clarity if we turn it on), and browser push services
+              run by your browser&apos;s maker.
             </li>
             <li>
               <Term>Organisations you deal with:</Term> when you register for an event or respond
@@ -405,19 +431,27 @@ export default function PrivacyPolicyPage() {
         {/* ---------------------------------------------------------------- */}
         <Section id="cookies" title="8. Cookies and local storage">
           <p>
-            We use a small number of cookies and browser storage items that are strictly needed
-            for UP to work: keeping you signed in, remembering your language and chosen country,
-            and remembering forms and tutorials you have already seen. We do not currently use
-            third-party advertising or cross-site tracking cookies.
+            <Term>Strictly necessary</Term> cookies and browser storage keep you signed in and
+            remember your language, country and the notices you have dismissed. They are always
+            on.
           </p>
           <p>
-            If we ever add advertising or analytics cookies that are not strictly needed, we will
-            ask for your consent first where the law requires it, and update this policy and our{" "}
+            <Term>UP&apos;s own usage statistics</Term> use a random visitor id in a first-party
+            cookie (up_vid, 400 days) and the share link you arrived by (up_ref, 30 days). They go
+            only to our own servers, store no IP address and use no fingerprinting. On by default
+            under legitimate interests; you can turn them off below.
+          </p>
+          <p>
+            <Term>Product analytics and session recordings</Term> (PostHog, and Microsoft Clarity if
+            we turn it on) load only after you say yes in the cookie notice, and stop as soon as you
+            withdraw. We honour Global Privacy Control as a no. We do not use advertising or
+            cross-site tracking cookies. The full list is in our{" "}
             <Link href="/cookie-policy" className="text-primary hover:underline">
               Cookie Policy
             </Link>
-            . We honour Global Privacy Control signals as an opt-out where the law requires.
+            .
           </p>
+          <CookieSettings />
         </Section>
 
         {/* ---------------------------------------------------------------- */}
@@ -501,7 +535,12 @@ export default function PrivacyPolicyPage() {
               Settings.
             </li>
             <li>
-              <Term>Delete</Term> your data. Close your account from Settings, or ask us.
+              <Term>Delete</Term> your data. Close your account from Settings, delete your
+              tracking data straight away with the button in{" "}
+              <Link href="/cookie-policy#settings" className="text-primary hover:underline">
+                cookie settings
+              </Link>
+              , or ask us.
             </li>
             <li>
               <Term>Portability:</Term> receive your data in a common, machine-readable format.

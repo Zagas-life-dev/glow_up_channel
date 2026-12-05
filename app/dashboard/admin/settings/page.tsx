@@ -18,6 +18,7 @@ import {
 } from "react-icons/ri"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
+import ApiClient from "@/lib/api-client"
 
 /**
  * Platform settings.
@@ -48,6 +49,46 @@ function ToggleRow({ id, label, description, checked, onChange }: ToggleRowProps
       </div>
       <Switch id={id} checked={checked} onCheckedChange={onChange} className="mt-0.5 shrink-0" />
     </div>
+  )
+}
+
+/** A privacy request that came in by email: delete that person's tracking data (#48). */
+function PrivacyRequests() {
+  const [email, setEmail] = useState("")
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    const e = email.trim()
+    if (!e || !window.confirm(`Delete all tracking data for ${e}? Their account, saves and playlists stay.`)) return
+    setBusy(true)
+    try {
+      const { total } = await ApiClient.adminDeleteTracking(e)
+      toast.success(`Deleted ${total} tracking ${total === 1 ? "record" : "records"} for ${e}`)
+      setEmail("")
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete")
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <AdminSection
+      title="Privacy requests"
+      description="Someone asked by email to delete their tracking data. Removes their page views, taps, searches, clicks, survey answers and PostHog person (when the PostHog key is set). The account itself is not touched."
+    >
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input
+          type="email"
+          placeholder="Their account email"
+          value={email}
+          onChange={(ev) => setEmail(ev.target.value)}
+          aria-label="Account email"
+          className="h-10 rounded-xl"
+        />
+        <Button type="button" variant="outline" onClick={run} disabled={busy || !email.trim()} className="h-10 rounded-xl">
+          {busy ? "Deleting…" : "Delete tracking data"}
+        </Button>
+      </div>
+    </AdminSection>
   )
 }
 
@@ -289,6 +330,9 @@ export default function AdminSettings() {
           </Button>
         </div>
       </form>
+      <div className="mt-6">
+        <PrivacyRequests />
+      </div>
     </AdminShell>
   )
 }

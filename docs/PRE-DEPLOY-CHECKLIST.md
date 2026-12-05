@@ -40,6 +40,13 @@ Backend (Render / server):
 - [ ] `IP_HASH_SALT`: a long random string, set once and never changed (IP addresses
       are stored only as salted hashes; changing it breaks matching of old rows).
       Falls back to `JWT_SECRET` if unset; set it explicitly.
+- [ ] PostHog deletion on request (#48), optional. Without these, "Delete my tracking
+      data" and account deletion clear UP's own data and reset PostHog in the browser,
+      but the person's past events stay in PostHog until its own retention ends:
+  - `POSTHOG_PERSONAL_API_KEY`: a PostHog personal API key with `person:write` on
+    the project (Settings > Personal API keys). Server only, never `NEXT_PUBLIC_`.
+  - `POSTHOG_PROJECT_ID`: the project's number (in the project URL).
+  - `POSTHOG_API_HOST`: `https://eu.posthog.com` (default) or `https://us.posthog.com`.
 
 Frontend (Vercel):
 
@@ -49,7 +56,9 @@ Frontend (Vercel):
 - [ ] Google Cloud console: add the production domain (and `www.`) to the OAuth client's
       Authorised JavaScript origins, or One Tap will not show.
 - [ ] `NEXT_PUBLIC_BACKEND_URL`: unchanged, confirm it points at production.
-- [ ] Session replays and heatmaps (#44), all optional; leave unset to keep them off:
+- [ ] PostHog and Clarity (#44, #47), all optional; leave unset to keep them off.
+      **Setting `NEXT_PUBLIC_POSTHOG_KEY` (or the Clarity id) is what turns the cookie
+      notice on**: with neither set, no notice shows and nothing third-party loads.
   - `NEXT_PUBLIC_POSTHOG_KEY`: the PostHog project key (`phc_...`).
   - `NEXT_PUBLIC_POSTHOG_HOST`: `https://eu.i.posthog.com` (default) or
     `https://us.i.posthog.com`, matching where the project was made.
@@ -60,9 +69,13 @@ Frontend (Vercel):
       autocapture off (UP's own beacon counts pages and taps).
 - [ ] Clarity project settings (if used): masking "Strict" or "Balanced", and add the
       production domain. Clarity also masks inputs by default.
-- [ ] Replays and heatmaps only start after the visitor agrees to non-essential
-      tracking. The cookie notice that asks comes with #48; **until #48 is live,
-      nothing is recorded** even with the keys set.
+- [ ] PostHog only loads after the visitor taps Accept in the cookie notice (#48).
+      Then it gets the named events on every page; replays and heatmaps run on key
+      pages only. Browsers sending Global Privacy Control get no notice and nothing
+      loads.
+- [ ] PostHog project settings, also: data retention 1 year or less (Settings >
+      Project > Data retention), to match the privacy policy; "Person profiles:
+      identified only" is set from the code.
 
 ## 3. One-off scripts (backend, after deploy)
 
@@ -83,7 +96,13 @@ New collections and indexes are created automatically when the backend starts
       (dated subscribe/unsubscribe history; no TTL, small).
 - [ ] `survey_responses` (one-question surveys after an apply, 400-day TTL).
 - [ ] `pay_events` (Work with us payment steps, 400-day TTL), `churn_flags` (one row
-      per spell away for at-risk members; no TTL, small).
+      per spell away for at-risk members).
+- [ ] 400-day TTL on `subscription_events.at` and `churn_flags.flaggedAt` (#48). If
+      either collection already has a plain index on that field in production, the
+      startup log skips it (error 85): drop the old index once, then restart so the
+      TTL one is made. Check with `db.subscription_events.getIndexes()`.
+- [ ] Every beacon row now also stores `event` (the canonical name), `sid` and `share`
+      (#46). Rows from before deploy do not have them; nothing needs backfilling.
 - [ ] New indexes on existing big collections (#40-42): `page_views` `{userId, at}`
       (partial) and `{vid, at}`; `users` `atRisk.flaggedAt` (sparse). `page_views` is
       the largest collection: let these build off-peak.
@@ -99,6 +118,13 @@ New collections and indexes are created automatically when the backend starts
       members away 14+ days (`users.atRisk`) and clears the flag when they return.
       Admin > Analytics > Retention says "Not checked yet" until it has run once; to
       fill it straight away, trigger it once by hand after deploy.
+- [ ] New job: `retentionSweep` daily 03:45 UTC (04:45 Lagos). Deletes tracking rows
+      older than 400 days from the older collections that have no TTL index
+      (`share_clicks`, `user_activities`, `content_engagement_events`,
+      `playlist_item_clicks`, `playlist_save_events`, `story_events`,
+      `anon_engagements`, `click_tracking`). **The first run may delete a lot** if
+      production has years of `user_activities`: run it once by hand off-peak, and take
+      a backup first if anyone wants old data kept as totals.
 - [ ] Check `CRON_SECRET` is still set on both the worker and the backend.
 
 ## 6. Check in production after deploy
@@ -122,20 +148,42 @@ New collections and indexes are created automatically when the backend starts
       Admin > Analytics > Journey under "After an apply".
 - [ ] With PostHog set and consent given: open a listing and check a replay appears
       in PostHog, with typed text and your name in the sidebar masked.
+- [ ] Fresh browser on the live site: the cookie notice shows (after the location
+      prompt is closed). Decline: nothing goes to PostHog (DevTools > Network, filter
+      "posthog"). Accept in another browser: `page_viewed` shows in PostHog >
+      Activity with `up_vid`, `sid` and `share` properties.
+- [ ] Sign in with consent given: the PostHog person changes to the account id, with
+      `role` and no email.
+- [ ] Cookie policy page > "Delete my tracking data": confirms, and `page_views` rows
+      for that visitor id are gone. Admin > Settings (super admin) > Privacy requests:
+      delete by email works.
+- [ ] Build the funnels in PostHog (listed in `docs/EVENTS.md`): visit to sign-up,
+      discovery to apply, share loop by `share`, paying, search success.
 - [ ] Spot-check `tap_counts` labels in production for anything personal (names,
       typed text). Names are stripped from profile links and `[data-private]` areas;
       add `data-private` to any other place that shows a person's name on a button.
 
-## 7. Privacy (list item 48, before or with launch)
+## 7. Privacy (#48): built, needs a human review
 
-- [ ] Privacy policy update covering: share-link attribution, visitor id cookie
-      (`up_vid`), first-touch referral cookie (`up_ref`), visitor-state cookies (`up_new`, `up_known`), page views, scroll and time on
-      page, searches, outbound clicks (site only), learned interests, hashed IPs,
-      payment steps (amount, method, order ref; no card or contact details), and the
-      "away 14+ days" flag on accounts, answers to one-question surveys, and (with
-      consent) session replays and heatmaps by PostHog and Microsoft Clarity on key
-      pages, with typed text and names masked. Name both as processors.
-- [ ] Retention limits stated: tracking data kept 400 days (enforced by TTL indexes).
+- [ ] Have someone responsible for legal read the updated **Privacy Policy**
+      (`app/privacy-policy/page.tsx`, dated 5 Dec 2026) and the rewritten **Cookie
+      Policy** (`app/cookie-policy/page.tsx`). They now cover: first-party usage
+      statistics under legitimate interests with an opt-out; PostHog and Microsoft
+      Clarity as processors, consent only; the full cookie list (`up_vid`, `up_ref`,
+      `up_new`, `up_known`, `up_consent`, `up_traffic`, `up_out`, `up_survey`, PostHog
+      `ph_*`, Clarity `_clck`/`_clsk`); Paystack as a processor; Global Privacy Control;
+      400-day retention; "Delete my tracking data". The old Cookie Policy mentioned
+      Adsterra advertising cookies; UP has no ad code, so that section was removed.
+      Put it back if ads are planned.
+- [ ] If Clarity will never be used, remove its rows from both policies.
+- [ ] Decide whether to email members about the policy change (material change to
+      tracking).
+- [ ] Account deletion (`DELETE /api/auth/delete-account`) now deletes tracking data
+      first. If the laptop has its own version of `authController.deleteAccount`, keep
+      the `privacyService.deleteTracking({ userId })` call when merging.
+- [ ] New backend route `/api/privacy` (`delete-tracking`, 10 per hour per IP;
+      `admin/delete-tracking`, admins). Check the production rate limiter and CORS
+      allow `POST` from the site.
 
 ## 8. Notes for the record
 
@@ -173,6 +221,12 @@ New collections and indexes are created automatically when the backend starts
   4 Dec (everyone gets "Sign in to apply"); if it is switched back on, its "track
   it" offer now appears inside the "Did you apply?" card instead of a separate toast,
   and still records `track_ask_shown` / `signup_start`.
-- New frontend dependency: `posthog-js` (loaded only after consent, on key pages).
+- New frontend dependency: `posthog-js` (loaded only after consent).
+- Event names (#46): one scheme, listed with where each is stored in
+  `docs/EVENTS.md`. Frontend `lib/analytics/events.ts` and backend
+  `trafficService.eventName` must stay in step; both have a test with the same
+  fixture. Taps stay anonymous (counted, no visitor id), by design.
+- "UP's own usage statistics" can be turned off in cookie settings; then nothing is
+  sent to UP's beacon or to PostHog. It is on by default (legitimate interests).
 
 <!-- Items still to be built are added below as each batch is finished. -->

@@ -5,8 +5,8 @@
  * our own backend. This fails the build if an ad or analytics tag, or a
  * fingerprinting library, is added to the app. Google sign-in is the one
  * outside script, and only loads when someone signs in.
- * Adding PostHog or Clarity later (list #46) means updating this list on purpose,
- * with cookies off and consent in place.
+ * PostHog and Clarity (#44, #47) are the deliberate exceptions: loaded from their
+ * own hosts only after consent (components/analytics/replay-host.tsx).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"

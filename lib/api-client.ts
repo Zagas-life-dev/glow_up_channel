@@ -5,6 +5,7 @@ import { createEngagementStatusBatcher, type EngagementStatus, type EngagementTy
 import { takeSignupPlaylist } from '@/lib/playlist-attribution';
 import { REF_COOKIE, markKnownVisitor, readCookie } from '@/lib/attribution-cookies';
 import { viewerGeoHeaders } from '@/lib/geo/viewer-geo';
+import { track } from '@/lib/traffic';
 
 /** Listing kinds that carry public engagement metrics. */
 export type FeedMetricItemType = 'opportunity' | 'job' | 'event' | 'resource';
@@ -1019,6 +1020,7 @@ export class ApiClient {
     source: string = 'feed'
   ): Promise<boolean> {
     const counted = await this._sendMetricBeacon(itemType, contentId, 'view', source);
+    if (counted) track('listing_viewed', { contentType: itemType, contentId, surface: source });
     // Feed the recommender separately. Signed-out users have nothing to learn against,
     // and a failure here must not affect the public count.
     if (this.isAuthenticated()) {
@@ -1037,6 +1039,7 @@ export class ApiClient {
     source: string = 'feed'
   ): Promise<boolean> {
     const counted = await this._sendMetricBeacon(itemType, contentId, 'share', source);
+    track('listing_shared', { contentType: itemType, contentId, surface: source });
     if (this.isAuthenticated()) {
       this.trackEngagement(itemType, contentId, 'share').catch(() => {});
     }
@@ -1055,6 +1058,7 @@ export class ApiClient {
     itemType: FeedMetricItemType,
     contentId: string
   ): Promise<void> {
+    track('playlist_item_added', { contentType: itemType, contentId });
     if (!this.isAuthenticated()) return;
     try {
       await this.trackEngagement(itemType, contentId, 'playlist_add');
@@ -1138,12 +1142,23 @@ export class ApiClient {
     }
   }
 
+  /** Admin: delete every tracking row for the account with this email (a privacy request, #48). */
+  static async adminDeleteTracking(email: string): Promise<{ total: number }> {
+    const response = await this.makeAuthenticatedRequest(`${API_BASE_URL}/api/privacy/admin/delete-tracking`, {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+    const data = await this.handleResponse<{ total?: number }>(response);
+    return { total: data?.total ?? 0 };
+  }
+
   static async saveItem(type: 'opportunities' | 'events' | 'jobs' | 'resources', id: string, notes?: string): Promise<void> {
     const response = await this.makeAuthenticatedRequest(`${API_BASE_URL}/api/engagement/${type}/${id}/save`, {
       method: 'POST',
       body: notes ? JSON.stringify({ notes }) : undefined,
     });
     await this.handleResponse(response);
+    track('listing_saved', { contentType: type, contentId: id });
   }
 
   static async unsaveItem(type: 'opportunities' | 'events' | 'jobs' | 'resources', id: string): Promise<void> {
@@ -1158,6 +1173,7 @@ export class ApiClient {
       method: 'POST',
     });
     await this.handleResponse(response);
+    track('listing_liked', { contentType: type, contentId: id });
   }
 
   static async unlikeItem(type: 'opportunities' | 'events' | 'jobs' | 'resources', id: string): Promise<void> {

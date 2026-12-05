@@ -322,3 +322,34 @@ describe("apply return (#45)", () => {
     vi.unstubAllEnvs()
   })
 })
+
+describe("one pipeline (#46, #48)", () => {
+  it("stamps visitor, session and share code on every event, and sends nothing when stats are off", async () => {
+    vi.resetModules()
+    vi.stubEnv("NEXT_PUBLIC_BACKEND_URL", "https://api.test")
+    localStorage.clear()
+    document.cookie = "up_ref=Ab3dE6gh; path=/"
+    const fetchMock = vi.fn(() => Promise.resolve(new Response("{}")))
+    vi.stubGlobal("fetch", fetchMock)
+    const t = await import("./traffic")
+    const { setConsent } = await import("./consent")
+    const sent = () => (fetchMock.mock.calls as unknown as [string, RequestInit][]).flatMap(([, init]) => JSON.parse(init.body as string).events)
+
+    t.trackPageView("/jobs")
+    t.trackSearch({ q: "nurse", results: 2, tab: "jobs", filters: [], more: false })
+    t.flushTraffic()
+    const [view, search] = sent()
+    expect(view.share).toBe("Ab3dE6gh")
+    expect(search.share).toBe("Ab3dE6gh")
+    expect(search.vid).toBe(view.vid)
+    expect(search.sid).toBe(view.sid)
+
+    fetchMock.mockClear()
+    setConsent("denied", "denied")
+    t.trackPageView("/events")
+    t.flushTraffic()
+    expect(sent()).toEqual([])
+    document.cookie = "up_ref=; path=/; max-age=0"
+    vi.unstubAllEnvs()
+  })
+})

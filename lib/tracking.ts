@@ -24,6 +24,7 @@
  */
 
 import { getOrCreateAnonId } from "@/lib/anon-id";
+import { track } from "@/lib/traffic";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
 
@@ -535,8 +536,9 @@ export function trackTrackerOpen(): void {
 }
 
 /** Answered the return sheet. The honesty tracker's whole point. */
-export function trackTrackerAnswer(): void {
+export function trackTrackerAnswer(status?: string): void {
   trackActiveActivity('tracker_answer', { page: '/tracker' });
+  track('apply_outcome_reported', { status });
 }
 
 /** Moved an entry along its lifecycle from the tracker page. */

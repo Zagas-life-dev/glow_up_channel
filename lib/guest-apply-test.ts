@@ -12,6 +12,7 @@
  */
 
 import { getOrCreateAnonId } from "@/lib/anon-id"
+import { track } from "@/lib/traffic"
 
 export type GuestApplyArm = "wall" | "open"
 export type GuestApplyAction = "apply_wall_tap" | "guest_apply" | "track_ask_shown" | "signup_start"
@@ -47,6 +48,7 @@ export function recordGuestApplyEvent(action: GuestApplyAction, kind: Kind, id: 
   if (!backend || typeof window === "undefined") return
   const anonId = getOrCreateAnonId()
   if (!anonId) return
+  track("guest_apply_test_recorded", { action, contentType: kind, contentId: id, arm })
   void fetch(`${backend.replace(/\/$/, "")}/api/feed/anonymous/engage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
