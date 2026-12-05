@@ -207,6 +207,17 @@ export function StoryViewer({
   const pickedLook = item?.image && !failedFlyers.has(item.id) ? flyerLooks[frame] : null
   // A video can't be shown uncropped or zoomed in two acts: those looks play it full bleed.
   const flyerLook = pickedLook && item?.video && (pickedLook === "stage" || pickedLook === "reveal") ? "bleed" : pickedLook
+  // What this slide shows, sent with its events so the media test can compare slides.
+  const slideMedia: "flyer" | "photo" | "video" | "text" | undefined = item
+    ? flyerLook
+      ? item.video
+        ? "video"
+        : item.imageCredit
+          ? "photo"
+          : "flyer"
+      : "text"
+    : undefined
+  const slideTag = { media: slideMedia, look: flyerLook ?? undefined }
   const failFlyer = useCallback((id: string) => setFailedFlyers((s) => new Set(s).add(id)), [])
 
   /* ---------------------------------------------------------- session + events */
@@ -265,8 +276,11 @@ export function StoryViewer({
         frame,
         dwellMs,
         session: sessionId,
+        // As set up for this slide; a flyer that fails later still counts as tried.
+        ...slideTag,
       })
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item, story.id, story.kind, frame])
 
   // Actions taken in here are story actions, wherever the helper reports them from.
@@ -283,8 +297,9 @@ export function StoryViewer({
 
   const log = useCallback(
     (type: Parameters<typeof queueStoryEvent>[0]["type"], extra: Partial<Parameters<typeof queueStoryEvent>[0]> = {}) =>
-      queueStoryEvent({ type, storyId: story.id, kind: story.kind, session: session.current.id, frame, ...extra }),
-    [story.id, story.kind, frame],
+      queueStoryEvent({ type, storyId: story.id, kind: story.kind, session: session.current.id, frame, ...slideTag, ...extra }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [story.id, story.kind, frame, slideMedia, flyerLook],
   )
 
   /* ---------------------------------------------------------- navigation */

@@ -9,6 +9,7 @@
  *   2. Per listing a reader sees, which gets more done: a story slide or a
  *      feed card?
  *   3. Do people tap through? Opens, engaged opens (2+ slides), completion.
+ *   4. Did flyers, photos and videos on slides lift activity and retention?
  */
 
 import { useCallback, useEffect, useState } from "react"
@@ -18,6 +19,7 @@ import { AdminShell } from "@/components/admin/admin-shell"
 import { AnalyticsTabs } from "@/components/admin/analytics-tabs"
 import { AdminSection, AdminSkeletonStats, AdminStat, AdminStatGrid } from "@/components/admin/ui"
 import { fetchStoryResults, type StoryResults } from "@/lib/stories/api"
+import { StoryMediaTestSection } from "@/components/admin/story-media-test"
 import { cn } from "@/lib/utils"
 
 const WINDOWS = [7, 28, 90]
@@ -186,6 +188,8 @@ export default function StoriesAnalyticsPage() {
             </AdminSection>
           </>
         ) : null}
+
+        <StoryMediaTestSection />
       </div>
     </AdminShell>
   )

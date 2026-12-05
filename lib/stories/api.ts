@@ -91,6 +91,10 @@ export interface StoryEvent {
   /** One id per open of a story, so a session's frames can be counted together. */
   session?: string
   source?: string
+  /** What the slide showed, for the media test: flyer, stock photo or video, or text only. */
+  media?: "flyer" | "photo" | "video" | "text"
+  /** The flyer look (framed, bleed, stage, poster, split, reveal). */
+  look?: string
   at: number
 }
 
@@ -209,5 +213,52 @@ export interface StoryResults {
 export async function fetchStoryResults(days = 28): Promise<StoryResults> {
   const data = await call<StoryResults>(`/admin/results?days=${days}`)
   if (!data) throw new Error("Could not load story results")
+  return data
+}
+
+/* The Stories media test (flyers, stock photos, videos): pre vs post launch, and by media. */
+
+export interface MediaTestSlides {
+  slides: number
+  opens: number
+  slidesPerOpen: number | null
+  /** Stories finished per open: one open can run through several stories. */
+  finishedPerOpen: number | null
+  medianDwellMs: number | null
+  quickSkipPct: number | null
+  actionsPer100Slides: number | null
+  appliesPer100Slides: number | null
+  savesPer100Slides: number | null
+  listingOpensPer100Slides: number | null
+}
+
+export interface MediaTestWindow extends MediaTestSlides {
+  from: string
+  to: string
+  days: number
+  members: number
+  avgOpenersPerDay: number | null
+  pctOfActiveWhoOpened: number | null
+  openedAgainLaterPct: number | null
+  backNextDayPct: number | null
+  backWithin7DaysPct: number | null
+  retentionBase: { nextDay: number; within7Days: number; lastDay: string }
+}
+
+export interface StoryMediaTest {
+  launch: string
+  started: boolean
+  windowDays?: number
+  pre?: MediaTestWindow
+  post?: MediaTestWindow
+  change?: Record<string, number | null>
+  byMedia?: Record<"flyer" | "photo" | "video" | "text", MediaTestSlides>
+  byLook?: Record<string, MediaTestSlides>
+  enoughData?: boolean
+}
+
+export async function fetchStoryMediaTest(days = 14): Promise<StoryMediaTest> {
+  const data = await call<StoryMediaTest>(`/admin/media-test?days=${days}`)
+  if (!data) throw new Error("Could not load the media test")
   return data
 }
