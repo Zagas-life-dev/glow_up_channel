@@ -679,6 +679,18 @@ export class ApiClient {
     return this.handleResponse<UserProfile>(response);
   }
 
+  /**
+   * Save a few profile answers without resending the whole profile (the in-feed
+   * and in-Stories questions, the onboarding swipe). likedTags/dislikedTags append.
+   */
+  static async patchProfileFields(data: Partial<UserProfile> & { likedTags?: string[]; dislikedTags?: string[] }): Promise<UserProfile> {
+    const response = await this.makeAuthenticatedRequest(`${API_BASE_URL}/api/users/profile/fields`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+    return this.handleResponse<UserProfile>(response);
+  }
+
   static async updateUser(data: Partial<User>): Promise<User> {
     console.log('API Client - Updating user with data:', data);
     console.log('API Client - Request URL:', `${API_BASE_URL}/api/auth/update-user`);

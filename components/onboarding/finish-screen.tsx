@@ -171,7 +171,7 @@ export function FinishScreen({
           <div className="mt-5">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-up-on-navy-muted">Top of your feed</p>
             <ul className="mt-2.5 space-y-2.5">
-              {preview.samples.map((sample, index) => {
+              {preview.samples.slice(0, 3).map((sample, index) => {
                 const due = closesIn(sample.deadline)
                 return (
                   <li

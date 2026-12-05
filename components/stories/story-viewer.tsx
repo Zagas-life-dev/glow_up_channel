@@ -44,6 +44,8 @@ import { StoryIcon, storyDisc, storySlide } from "@/components/stories/story-loo
 import { cn } from "@/lib/utils"
 import { queueListingImpression, SEEN_DWELL_MS } from "@/lib/listing-impressions"
 import { trackOutbound } from "@/lib/traffic"
+import { ProfileQuestionCard } from "@/components/profile-question-card"
+import { askedToday, nextQuestion } from "@/lib/profile-questions"
 
 const SLIDE_MS = 7000
 const HOLD_MS = 220
@@ -167,7 +169,7 @@ export function StoryViewer({
   onClose: () => void
 }) {
   const router = useRouter()
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, profile } = useAuth()
   const tracker = useOptionalTracker()
 
   const firstFrame = useCallback((story: Story) => {
@@ -188,7 +190,17 @@ export function StoryViewer({
   const story = stories[storyIdx]
   const isEnd = frame >= story.items.length
   const item = isEnd ? undefined : story.items[frame]
-  const paused = held || tutorial
+  // Mid-story profile question: once per viewer open, at the middle slide of a
+  // story with 3+ slides, when a question is due today (lib/profile-questions).
+  const [question, setQuestion] = useState(false)
+  const questionShown = useRef(false)
+  useEffect(() => {
+    if (questionShown.current || !isAuthenticated || story.items.length < 3) return
+    if (frame !== Math.floor(story.items.length / 2) || askedToday() || !nextQuestion(profile)) return
+    questionShown.current = true
+    setQuestion(true)
+  }, [frame, story.items.length, isAuthenticated, profile])
+  const paused = held || tutorial || question
 
   // The next slide's flyer starts loading now, so it pans in without a blank.
   useEffect(() => {
@@ -827,6 +839,17 @@ export function StoryViewer({
             </div>
           )}
           {tutorial ? <Tutorial onDone={finishTutorial} /> : null}
+          {question ? (
+            <div
+              className="absolute inset-0 z-30 flex items-center bg-up-navy/60 backdrop-blur-sm"
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <div className="w-full">
+                <ProfileQuestionCard variant="story" onDone={() => setQuestion(false)} />
+              </div>
+            </div>
+          ) : null}
         </div>
 
         {/* Actions */}

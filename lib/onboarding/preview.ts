@@ -18,6 +18,9 @@ export type PreviewSample = {
   country: string | null
   deadline: string | null
   tags: string[]
+  /** Every tag on the listing (onboarding swipe). */
+  allTags?: string[]
+  image?: string | null
 }
 
 export type OnboardingPreview = {

@@ -1,224 +1,166 @@
 'use client'
 
 /**
- * Onboarding.
+ * Onboarding: 30 seconds, three screens, every one skippable.
  *
- * One question per screen, a segmented bar showing exactly how much is left, and no way to
- * skip anything — every answer here feeds the ranking layer, and a half-filled profile produces
- * a feed nobody comes back to.
+ *   1. What are you going for (goal tiles), which describes you (stage chips),
+ *      and the country, pre-filled from the browser and confirmed with one tap.
+ *   2. "Teach your feed": yes / no on real listings. A yes saves the listing
+ *      (so the tracker starts with something in it) and its tags join the
+ *      profile as liked tags; a no records disliked tags. Both reach the ranker.
+ *   3. The finish screen: match count and real listings, then into the feed.
  *
- * Continue is disabled until the current step reports itself valid. The old flow let you click
- * through all seven screens empty and only failed at the very end, with a browser `alert()`
- * listing everything you had missed.
- *
- * Tester feedback (Dec 2026) was that it felt like a bank withdrawal slip. So: the progress bar
- * fills and glows as you go, every answer gets a one-line reaction, places are tapped rather
- * than typed, and the flow ends on a finish screen that previews the feed the answers built
- * (match count and real listings) with one "See my matches" button, instead of a redirect.
+ * Why (Dec 2026): the old flow was nine required screens. Testers called it a bank
+ * withdrawal slip. Everything it asked that is not here (phone, education, skills,
+ * goals, where you heard about UP) is now asked one question at a time later, in
+ * the feed and inside Stories (components/profile-questions), each answer saying
+ * what it unlocks. Uppie talks the new member through it.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { takeReturnTo } from '@/lib/pending-intent'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { RiArrowLeftLine, RiCheckboxCircleFill, RiLoader4Line } from 'react-icons/ri'
+import { RiCheckLine, RiCloseLine, RiHeart3Fill, RiLoader4Line, RiMapPin2Line } from 'react-icons/ri'
 
 import { useAuth } from '@/lib/auth-context'
 import ApiClient from '@/lib/api-client'
-import { transformOnboardingData, validateOnboardingData } from '@/lib/onboarding-utils'
+import { takeReturnTo } from '@/lib/pending-intent'
+import { transformOnboardingData } from '@/lib/onboarding-utils'
+import { fetchOnboardingPreview, type OnboardingPreview, type PreviewSample } from '@/lib/onboarding/preview'
+import { countryFromBrowser } from '@/lib/geo/timezone'
+import { countryByCode } from '@/lib/geo/countries'
+import { SUPPORTED_COUNTRIES } from '@/lib/geo/supported'
+import { FinishScreen } from '@/components/onboarding/finish-screen'
+import { UppieSays } from '@/components/uppie-says'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { GOALS, STAGES, interestsFor } from '@/lib/onboarding/quick-start'
 import { toast } from 'sonner'
 
-import LocationStep from '@/components/onboarding/location-step'
-import PhoneStep from '@/components/onboarding/phone-step'
-import EducationStep from '@/components/onboarding/education-step'
-import InterestsStep from '@/components/onboarding/interests-step'
-import CommunitiesStep from '@/components/onboarding/communities-step'
-import IndustryStep from '@/components/onboarding/industry-step'
-import SkillsStep from '@/components/onboarding/skills-step'
-import AspirationsStep from '@/components/onboarding/aspirations-step'
-import HeardFromStep from '@/components/onboarding/heard-from-step'
-import { FinishScreen } from '@/components/onboarding/finish-screen'
-import { fetchOnboardingPreview, type OnboardingPreview } from '@/lib/onboarding/preview'
+const SWIPES_ENOUGH = 5
 
-const steps = [
-  { id: 'location', label: 'Location', component: LocationStep },
-  { id: 'phone', label: 'Contact', component: PhoneStep },
-  { id: 'education', label: 'Education', component: EducationStep },
-  { id: 'interests', label: 'Interests', component: InterestsStep },
-  { id: 'communities', label: 'Communities', component: CommunitiesStep },
-  { id: 'industry', label: 'Industries', component: IndustryStep },
-  { id: 'skills', label: 'Skills', component: SkillsStep },
-  { id: 'aspirations', label: 'Goals', component: AspirationsStep },
-  { id: 'heard-from', label: 'Last one', component: HeardFromStep },
-] as const
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-
-/** The one-line reaction to an answer, shown as the next screen slides in. */
-function cheerFor(stepId: string, data: Record<string, any>): string | null {
-  switch (stepId) {
-    case 'location':
-      return data.country ? `${data.country} listings unlocked` : null
-    case 'phone':
-      return 'Number saved. Providers can reach you'
-    case 'education':
-      return data.careerStage ? 'Level set. Out-of-reach listings drop away' : null
-    case 'interests':
-      return Array.isArray(data.interests) ? `${plural(data.interests.length, 'interest')} locked in` : null
-    case 'communities':
-      return Array.isArray(data.communities) && data.communities.length ? 'Community picks noted' : 'Noted'
-    case 'industry':
-      return Array.isArray(data.industrySectors) && data.industrySectors[0] ? `Feed tuned to ${data.industrySectors[0]}` : null
-    case 'skills':
-      return Array.isArray(data.skills) ? `${plural(data.skills.length, 'skill')} on your profile` : null
-    case 'aspirations':
-      return 'Goals saved. One more and you are done'
-    default:
-      return null
-  }
-}
-
-/** Encouragement under the bar, by how far along you are. */
-function progressNote(step: number, total: number): string {
-  if (step === 0) return 'Takes about a minute'
-  if (step === total - 1) return 'Last question'
-  if (step >= total - 3) return 'Almost there'
-  if (step >= Math.floor(total / 2)) return 'Over halfway'
-  return 'Your feed is taking shape'
+const KIND_PATH: Record<PreviewSample['kind'], 'jobs' | 'opportunities' | 'events'> = {
+  job: 'jobs',
+  opportunity: 'opportunities',
+  event: 'events',
 }
 
 export default function OnboardingPage() {
-  const [currentStep, setCurrentStep] = useState(0)
-  const [formData, setFormData] = useState<Record<string, any>>({})
-  const [isCompleting, setIsCompleting] = useState(false)
-  const [stepValid, setStepValid] = useState(false)
-  // After the profile is saved: the finish screen, with its preview of the feed.
-  const [finished, setFinished] = useState(false)
-  const [preview, setPreview] = useState<OnboardingPreview | null>(null)
-  const [previewLoading, setPreviewLoading] = useState(false)
-  const [leaving, setLeaving] = useState(false)
-  const [cheer, setCheer] = useState<{ text: string; at: number } | null>(null)
-  const [direction, setDirection] = useState<1 | -1>(1)
-  const stepComponentRef = useRef<{ submit: () => void }>(null)
   const router = useRouter()
   const { user, isLoading: isPending, isOnboardingCompleted, refreshUser } = useAuth()
 
-  // Restore anything cached from a previous attempt. Steps read `initialData` only when they
-  // mount, so nothing renders until this has run — otherwise step 1 mounts empty and ignores it.
-  const [restored, setRestored] = useState(false)
+  const [screen, setScreen] = useState<0 | 1 | 2>(0)
+  const [goals, setGoals] = useState<string[]>([])
+  const [stage, setStage] = useState<string | null>(null)
+  const [countryCode, setCountryCode] = useState<string | null>(null)
+  const [changingCountry, setChangingCountry] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  const [deck, setDeck] = useState<PreviewSample[] | null>(null)
+  const [index, setIndex] = useState(0)
+  const [leaving, setLeavingCard] = useState<'l' | 'r' | null>(null)
+  const [liked, setLiked] = useState<string[]>([])
+  const [disliked, setDisliked] = useState<string[]>([])
+  const [savedCount, setSavedCount] = useState(0)
+  const [reaction, setReaction] = useState<string | null>(null)
+
+  const [preview, setPreview] = useState<OnboardingPreview | null>(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [going, setGoing] = useState(false)
+
   useEffect(() => {
-    for (const key of ['onboardingFormData', 'tempUserData']) {
-      const raw = localStorage.getItem(key)
-      if (!raw) continue
-      try {
-        setFormData((prev) => ({ ...prev, ...JSON.parse(raw) }))
-      } catch (error) {
-        console.error(`Failed to parse ${key}:`, error)
-      }
-    }
-    setRestored(true)
+    setCountryCode(countryFromBrowser()?.code ?? 'NG')
   }, [])
 
   useEffect(() => {
-    if (!isPending && !user) {
-      router.push('/login')
-    } else if (user && !user.emailVerified) {
-      router.push('/verify-email')
-    } else if (user && isOnboardingCompleted && !finished) {
-      // Already onboarded on arrival. Not after finishing here: the finish screen is the exit.
-      router.push('/dashboard')
-    }
-  }, [user, isOnboardingCompleted, isPending, router, finished])
+    if (!isPending && !user) router.push('/login')
+    else if (user && !user.emailVerified) router.push('/verify-email')
+    else if (user && isOnboardingCompleted && screen === 0) router.push('/dashboard')
+  }, [user, isOnboardingCompleted, isPending, router, screen])
 
-  useEffect(() => {
-    if (!cheer) return
-    const timer = setTimeout(() => setCheer(null), 2200)
-    return () => clearTimeout(timer)
-  }, [cheer])
+  const country = countryByCode(countryCode)
+  const answers = useMemo(
+    () => ({
+      interests: interestsFor(goals, stage),
+      careerStage: STAGES.find((s) => s.id === stage)?.careerStage,
+      country: country?.name,
+    }),
+    [goals, stage, country?.name],
+  )
 
-  // Each step reports its own validity; close the gate when the step changes.
-  // The reset has to happen in the same update as the step change, not in an effect on
-  // `currentStep`: child effects run before the parent's, so an effect here would overwrite
-  // the new step's own report. A step valid on arrival (communities, which is optional, or
-  // any step revisited with Back) then stayed disabled for good.
-  const handleValidityChange = useCallback((valid: boolean) => setStepValid(valid), [])
-  const goToStep = (step: number) => {
-    setStepValid(false)
-    setDirection(step >= currentStep ? 1 : -1)
-    setCurrentStep(step)
-  }
-
-  const onStepSubmit = async (data: any) => {
-    const updated = { ...formData, ...data }
-    setFormData(updated)
-    localStorage.setItem('onboardingFormData', JSON.stringify(updated))
-
-    if (currentStep < steps.length - 1) {
-      const text = cheerFor(steps[currentStep].id, data)
-      if (text) setCheer({ text, at: Date.now() })
-      goToStep(currentStep + 1)
+  /** Screen 1 → save what we have (only the country is required) → the swipe deck. */
+  const saveBasics = async () => {
+    if (!user?._id) return
+    setSaving(true)
+    try {
+      await ApiClient.createUserProfile(
+        transformOnboardingData({ country: country?.name || 'Nigeria', interests: answers.interests, careerStage: answers.careerStage }),
+      )
+    } catch (error) {
+      console.error('Onboarding: could not save basics', error)
+      toast.error('Could not save that. Check your connection and try again.')
+      setSaving(false)
       return
     }
-
-    setIsCompleting(true)
-    try {
-      const validation = validateOnboardingData(updated)
-      if (!validation.isValid) {
-        // Per-step gating should make this unreachable; if it fires, something upstream changed.
-        toast.error(`Still missing: ${validation.errors.join(', ')}`)
-        setIsCompleting(false)
-        return
-      }
-
-      if (user?._id) {
-        await ApiClient.createUserProfile(transformOnboardingData(updated))
-        localStorage.removeItem('onboardingFormData')
-        localStorage.removeItem('tempUserData')
-        // The auth context still holds the pre-onboarding profile; without this the app keeps
-        // treating the user as not onboarded until a full reload.
-        setFinished(true)
-        await refreshUser()
-      }
-
-      // The finish screen, not a redirect: show what the answers built.
-      setFinished(true)
-      setIsCompleting(false)
-      setPreviewLoading(true)
-      fetchOnboardingPreview({
-        industrySectors: updated.industrySectors,
-        interests: updated.interests,
-        fieldOfStudy: updated.fieldOfStudy,
-        careerStage: updated.careerStage,
-        country: updated.country,
-      })
-        .then(setPreview)
-        .finally(() => setPreviewLoading(false))
-    } catch (error) {
-      console.error('Failed to save onboarding data:', error)
-      toast.error('Could not save your profile. Please try again.')
-      setFinished(false)
-      setIsCompleting(false)
-    }
+    setSaving(false)
+    setScreen(1)
+    fetchOnboardingPreview(answers).then((p) => {
+      setPreview(p)
+      setDeck(p?.samples ?? [])
+    })
   }
 
-  if (finished) {
+  const finish = async (likes = liked, dislikes = disliked) => {
+    setScreen(2)
+    setPreviewLoading(true)
+    if (likes.length || dislikes.length) {
+      await ApiClient.patchProfileFields({ likedTags: likes, dislikedTags: dislikes }).catch(() => {})
+    }
+    await refreshUser().catch(() => {})
+    const p = await fetchOnboardingPreview(answers)
+    setPreview(p ?? preview)
+    setPreviewLoading(false)
+  }
+
+  const vote = (yes: boolean) => {
+    if (!deck || leaving) return
+    const card = deck[index]
+    if (!card) return
+    const tags = card.allTags ?? card.tags
+    const nextLiked = yes ? [...liked, ...tags] : liked
+    const nextDisliked = yes ? disliked : [...disliked, ...tags]
+    setLiked(nextLiked)
+    setDisliked(nextDisliked)
+    setLeavingCard(yes ? 'r' : 'l')
+    setReaction(yes ? 'Saved! More like this coming up.' : 'Got it, fewer like that.')
+    if (yes) {
+      setSavedCount((n) => n + 1)
+      void ApiClient.saveItem(KIND_PATH[card.kind], card._id).catch(() => {})
+    }
+    setTimeout(() => {
+      setLeavingCard(null)
+      const next = index + 1
+      setIndex(next)
+      if (next >= deck.length || next >= SWIPES_ENOUGH) void finish(nextLiked, nextDisliked)
+    }, 320)
+  }
+
+  if (screen === 2) {
     return (
       <FinishScreen
         firstName={user?.firstName}
         preview={preview}
         loading={previewLoading}
-        place={formData.country}
-        going={leaving}
+        place={country?.name}
+        going={going}
         onContinue={() => {
-          setLeaving(true)
+          setGoing(true)
           router.push(takeReturnTo('/dashboard'))
         }}
       />
     )
   }
 
-  if (isPending || !restored) {
+  if (isPending || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-page">
         <RiLoader4Line className="h-6 w-6 animate-spin text-primary" aria-hidden />
@@ -226,131 +168,185 @@ export default function OnboardingPage() {
     )
   }
 
-  if (!user) return null
-
-  const CurrentStepComponent = steps[currentStep].component
-  const isLastStep = currentStep === steps.length - 1
-
-  // What the finished feed will be built from, so far — shown in the desktop side panel.
-  const feedSummary = [
-    Array.isArray(formData.interests) && formData.interests.length > 0
-      ? `${formData.interests.length} interest${formData.interests.length === 1 ? '' : 's'}`
-      : null,
-    formData.city || formData.province || formData.country || null,
-    formData.careerStage || null,
-  ].filter(Boolean) as string[]
+  const card = deck?.[index]
+  const firstName = user.firstName ? `, ${user.firstName}` : ''
 
   return (
-    <div className="-mt-4 flex min-h-screen bg-page lg:grid lg:grid-cols-[minmax(0,1fr)_520px]">
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 lg:max-w-[520px] lg:py-12">
-        {/* Segmented progress — how much is left is legible at a glance, unlike one long bar.
-            Done segments are solid; the current one fills as soon as its answer is valid, and
-            glows, so the bar moves with every tap rather than once per screen. */}
-        <div className="mb-5 flex items-center gap-1.5" role="progressbar" aria-valuenow={currentStep + 1} aria-valuemin={1} aria-valuemax={steps.length}>
-          {steps.map((step, index) => (
-            <span key={step.id} className="relative h-[6px] flex-1 overflow-hidden rounded-full bg-up-fill">
-              <span
-                className={cn(
-                  'absolute inset-y-0 left-0 rounded-full bg-up-orange transition-[width] duration-500 ease-out',
-                  index === currentStep && 'shadow-[0_0_10px_var(--up-orange)]',
-                )}
-                style={{ width: index < currentStep ? '100%' : index === currentStep ? (stepValid ? '100%' : '35%') : '0%' }}
-              />
-            </span>
-          ))}
-        </div>
-
-        <div className="mb-6 flex items-center gap-2.5">
-          {currentStep > 0 ? (
-            <button
-              type="button"
-              onClick={() => goToStep(currentStep - 1)}
-              aria-label="Back"
-              className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-border bg-card text-foreground transition-colors hover:border-up-border-hover"
-            >
-              <RiArrowLeftLine className="h-4 w-4" />
-            </button>
-          ) : null}
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-up-orange-ink">
-              Step {currentStep + 1} of {steps.length}
-              <span className="ml-1.5 font-semibold normal-case tracking-normal text-muted-foreground">· {steps[currentStep].label}</span>
-            </p>
-            {/* The reaction to the answer just given pops in here, then gives the line back. */}
-            {cheer ? (
-              <p
-                key={cheer.at}
-                role="status"
-                className="mt-0.5 flex items-center gap-1 text-xs font-bold text-foreground duration-300 animate-in fade-in zoom-in-90 slide-in-from-left-2 motion-reduce:animate-none"
-              >
-                <RiCheckboxCircleFill className="h-3.5 w-3.5 shrink-0 text-up-orange" aria-hidden />
-                <span className="truncate">{cheer.text}</span>
-              </p>
-            ) : (
-              <p className="mt-0.5 text-xs text-muted-foreground duration-300 animate-in fade-in">{progressNote(currentStep, steps.length)}</p>
-            )}
+    <div className="min-h-screen bg-page">
+      <div className="mx-auto flex min-h-screen max-w-[480px] flex-col px-5 pb-8 pt-6">
+        <div className="mb-5 flex items-center gap-3">
+          <div className="flex flex-1 gap-1.5" aria-label={`Step ${screen + 1} of 3`}>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className={cn('h-[6px] flex-1 rounded-full transition-colors', i <= screen ? 'bg-up-orange' : 'bg-up-fill')} />
+            ))}
           </div>
-        </div>
-
-        <div
-          key={steps[currentStep].id}
-          className={cn(
-            'flex-1 duration-300 ease-out animate-in fade-in motion-reduce:animate-none',
-            direction === 1 ? 'slide-in-from-right-6' : 'slide-in-from-left-6',
-          )}
-        >
-          <CurrentStepComponent
-            key={steps[currentStep].id}
-            ref={stepComponentRef}
-            onSubmit={onStepSubmit}
-            initialData={formData}
-            onValidityChange={handleValidityChange}
-          />
-        </div>
-
-        {/* Nothing here is skippable, so there is one action and it is the whole width */}
-        <div className="sticky bottom-0 mt-8 bg-page pb-1 pt-4">
-          <Button
+          <button
             type="button"
-            onClick={() => stepComponentRef.current?.submit()}
-            disabled={!stepValid || isCompleting}
-            className="h-[52px] w-full text-base disabled:opacity-40"
+            className="text-[13px] font-bold text-muted-foreground hover:text-foreground"
+            onClick={() => (screen === 0 ? void saveBasics() : void finish())}
+            disabled={saving}
           >
-            {isCompleting ? (
-              <>
-                <RiLoader4Line className="mr-2 h-5 w-5 animate-spin" aria-hidden />
-                Building your feed…
-              </>
-            ) : isLastStep ? (
-              'Build my feed'
-            ) : (
-              'Continue'
-            )}
-          </Button>
-          <p className="mt-2.5 text-center text-xs text-muted-foreground">
-            {stepValid ? 'You can change any of this later in Settings.' : 'Answer this to continue.'}
-          </p>
+            Skip
+          </button>
         </div>
-      </div>
 
-      {/* Desktop: the finished feed taking shape. The flow itself stays one column. */}
-      <aside className="relative hidden overflow-hidden bg-up-navy px-14 py-12 text-up-on-navy lg:flex lg:flex-col lg:justify-end">
-        <div aria-hidden className="pointer-events-none absolute -right-5 top-20 h-[260px] w-[360px]">
-          <i className="absolute left-10 top-5 h-[150px] w-[220px] -rotate-[8deg] rounded-[22px] bg-[#1C2554]" />
-          <i className="absolute left-[120px] top-[70px] h-[140px] w-[200px] rotate-[5deg] rounded-[22px] bg-up-orange" />
-          <i className="absolute left-[70px] top-[150px] h-[86px] w-[120px] -rotate-[4deg] rounded-[22px] bg-up-lime" />
-        </div>
-        <span className="relative inline-flex w-max items-center gap-2 rounded-full border border-up-border-on-navy px-3 py-1.5 text-xs font-bold uppercase tracking-[0.06em] text-up-on-navy-muted">
-          <i className="h-2 w-2 rounded-full bg-up-lime" aria-hidden />
-          Your feed, so far
-        </span>
-        <p className="relative mt-4 font-display text-[30px] font-bold leading-[1.2]">
-          {feedSummary.length > 0 ? feedSummary.join(' · ') : 'A few answers away'}
-        </p>
-        <p className="relative mt-4 max-w-[420px] text-[15px] leading-relaxed text-up-orange">
-          Every answer moves real listings up or down. You&apos;ll see the result the moment you finish.
-        </p>
-      </aside>
+        {screen === 0 && (
+          <>
+            <UppieSays className="mb-5">
+              Hey{firstName}! I&apos;m Uppie. Give me 30 seconds and I&apos;ll find you things worth applying for.
+            </UppieSays>
+
+            <h1 className="font-display text-[26px] font-bold leading-tight text-foreground">What are you going for?</h1>
+            <p className="mb-4 mt-1 text-[14px] text-muted-foreground">Tap all that fit. Change it any time.</p>
+            <div className="grid grid-cols-2 gap-2.5">
+              {GOALS.map((g) => {
+                const on = goals.includes(g.id)
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setGoals((list) => (on ? list.filter((x) => x !== g.id) : [...list, g.id]))}
+                    className={cn(
+                      'rounded-2xl border-2 bg-card p-3 text-left transition-colors',
+                      on ? 'border-up-orange bg-up-orange-tint' : 'border-border hover:border-up-orange/50',
+                    )}
+                  >
+                    <span className="block text-[14px] font-bold text-foreground">{g.label}</span>
+                    <span className="block text-[11.5px] font-medium text-muted-foreground">{g.hint}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <p className="mb-2 mt-6 text-[13px] font-bold text-foreground">Which describes you?</p>
+            <div className="flex flex-wrap gap-2">
+              {STAGES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-pressed={stage === s.id}
+                  onClick={() => setStage(stage === s.id ? null : s.id)}
+                  className={cn(
+                    'rounded-full border-2 px-4 py-2 text-[13px] font-bold transition-colors',
+                    stage === s.id ? 'border-up-navy bg-up-navy text-up-on-navy' : 'border-border bg-card text-foreground',
+                  )}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-6">
+              {changingCountry ? (
+                <select
+                  aria-label="Country"
+                  className="w-full rounded-xl border-2 border-border bg-card px-3 py-2.5 text-[14px] font-semibold"
+                  value={countryCode ?? ''}
+                  onChange={(e) => {
+                    setCountryCode(e.target.value)
+                    setChangingCountry(false)
+                  }}
+                >
+                  {SUPPORTED_COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {countryByCode(c.code)?.name ?? c.code}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setChangingCountry(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-2 text-[13px] font-bold"
+                >
+                  <RiMapPin2Line className="h-4 w-4 text-up-orange" aria-hidden />
+                  {country?.name ?? 'Your country'} · <span className="underline">change</span>
+                </button>
+              )}
+            </div>
+
+            <Button className="mt-auto h-12 w-full rounded-full text-[15px] font-extrabold" onClick={() => void saveBasics()} disabled={saving}>
+              {saving ? <RiLoader4Line className="h-5 w-5 animate-spin" aria-hidden /> : 'Next'}
+            </Button>
+          </>
+        )}
+
+        {screen === 1 && (
+          <>
+            <UppieSays className="mb-4" size="sm">
+              {reaction ?? 'Now teach me your taste. Yes or no on a few real ones. 5 is plenty.'}
+            </UppieSays>
+            <h1 className="font-display text-[24px] font-bold leading-tight text-foreground">Teach your feed</h1>
+
+            <div className="relative mt-4 h-[330px]">
+              {deck === null ? (
+                <div className="grid h-full place-items-center">
+                  <RiLoader4Line className="h-6 w-6 animate-spin text-primary" aria-hidden />
+                </div>
+              ) : !card ? (
+                <div className="grid h-full place-items-center rounded-3xl bg-card p-6 text-center shadow-up-pop">
+                  <div>
+                    <RiCheckLine className="mx-auto h-10 w-10 text-up-orange" aria-hidden />
+                    <p className="mt-2 font-bold">Feed tuned</p>
+                  </div>
+                </div>
+              ) : (
+                <article
+                  key={card._id}
+                  className={cn(
+                    'absolute inset-0 overflow-hidden rounded-3xl bg-card shadow-up-pop transition-all duration-300',
+                    leaving === 'l' && '-translate-x-[140%] -rotate-12 opacity-0',
+                    leaving === 'r' && 'translate-x-[140%] rotate-12 opacity-0',
+                  )}
+                >
+                  <div className="relative h-[170px] bg-up-navy">
+                    {card.image ? <img src={card.image} alt="" className="h-full w-full object-cover" draggable={false} /> : null}
+                    <span className="absolute left-3 top-3 rounded-full bg-up-navy/80 px-2.5 py-1 text-[11px] font-bold capitalize text-up-on-navy">{card.kind}</span>
+                  </div>
+                  <div className="p-4">
+                    <h2 className="text-[17px] font-bold leading-snug text-foreground">{card.title}</h2>
+                    <p className="mt-1 text-[12.5px] text-muted-foreground">
+                      {[card.organization, card.country, card.deadline ? `closes ${new Date(card.deadline).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </div>
+                </article>
+              )}
+            </div>
+
+            <div className="mt-5 flex justify-center gap-6">
+              <button
+                type="button"
+                aria-label="Not for me"
+                onClick={() => vote(false)}
+                disabled={!card}
+                className="grid h-16 w-16 place-items-center rounded-full bg-card text-up-navy shadow-up-pop disabled:opacity-40"
+              >
+                <RiCloseLine className="h-7 w-7" aria-hidden />
+              </button>
+              <button
+                type="button"
+                aria-label="Yes, save it"
+                onClick={() => vote(true)}
+                disabled={!card}
+                className="grid h-16 w-16 place-items-center rounded-full bg-up-orange text-white shadow-up-pop disabled:opacity-40"
+              >
+                <RiHeart3Fill className="h-7 w-7" aria-hidden />
+              </button>
+            </div>
+            <p className="mt-3 text-center text-[12.5px] text-muted-foreground">
+              {savedCount ? `${savedCount} saved to your tracker` : 'A yes saves it, and UP reminds you before it closes'}
+            </p>
+            {deck && deck.length === 0 && (
+              <Button className="mt-auto h-12 w-full rounded-full" onClick={() => void finish()}>
+                See my matches
+              </Button>
+            )}
+          </>
+        )}
+      </div>
     </div>
   )
 }

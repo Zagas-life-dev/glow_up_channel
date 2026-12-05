@@ -3,160 +3,69 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const push = vi.fn()
 const createUserProfile = vi.fn()
+const patchProfileFields = vi.fn()
+const saveItem = vi.fn()
 const refreshUser = vi.fn()
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }))
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({
-    user: { _id: "u1", emailVerified: true },
-    isLoading: false,
-    isOnboardingCompleted: false,
-    refreshUser,
-  }),
+  useAuth: () => ({ user: { _id: "u1", emailVerified: true, firstName: "Ada" }, isLoading: false, isOnboardingCompleted: false, refreshUser }),
 }))
 vi.mock("@/lib/api-client", () => ({
-  default: { createUserProfile: (...args: unknown[]) => createUserProfile(...args) },
+  default: {
+    createUserProfile: (...a: unknown[]) => createUserProfile(...a),
+    patchProfileFields: (...a: unknown[]) => patchProfileFields(...a),
+    saveItem: (...a: unknown[]) => saveItem(...a),
+  },
+}))
+vi.mock("@/components/uppie-says", () => ({ UppieSays: ({ children }: { children: React.ReactNode }) => <p>{children}</p> }))
+vi.mock("@/components/onboarding/finish-screen", () => ({ FinishScreen: () => <div>finish screen</div> }))
+vi.mock("@/lib/geo/timezone", () => ({ countryFromBrowser: () => ({ code: "GH", name: "Ghana" }) }))
+const samples = [
+  { _id: "o1", kind: "opportunity", title: "Chevening", organization: null, country: "UK", deadline: null, tags: ["type:scholarship"], allTags: ["type:scholarship", "level:masters"] },
+  { _id: "j1", kind: "job", title: "MTN Trainee", organization: "MTN", country: "Nigeria", deadline: null, tags: ["type:graduate"], allTags: ["type:graduate"] },
+]
+vi.mock("@/lib/onboarding/preview", () => ({
+  fetchOnboardingPreview: vi.fn(async () => ({ total: 12, byKind: { job: 4, opportunity: 8, event: 0 }, skills: [], samples, industries: [] })),
 }))
 
 import OnboardingPage from "./page"
+import { interestsFor } from "@/lib/onboarding/quick-start"
 
-/** Every answer filled in, as a returning or Back-pressing user would have it. */
-const COMPLETE = {
-  country: "Nigeria",
-  countryCode: "NG",
-  phoneNumber: "+2348012345678",
-  phoneCountryCode: "NG",
-  // Already confirmed on an earlier pass, so the confirm sheet does not reopen.
-  phoneConfirmed: "+2348012345678",
-  educationLevel: "Undergraduate",
-  careerStage: "Student",
-  fieldOfStudy: "Technology",
-  interests: ["Scholarships & Grants"],
-  communities: [],
-  industrySectors: ["Technology"],
-  skills: ["Python"],
-  aspirations: ["Skill development"],
-  heardFrom: { source: "tiktok", link: "https://www.tiktok.com/@up/video/1" },
-}
-
-const continueButton = () => screen.getByRole("button", { name: /continue|build my feed/i })
-
-/** Step 1 waits for the places table to load before the saved state counts as valid. */
-const locationReady = () => waitFor(() => expect((continueButton() as HTMLButtonElement).disabled).toBe(false))
-
-describe("onboarding", () => {
+describe("onboarding (30 seconds)", () => {
   beforeEach(() => {
-    push.mockReset()
-    createUserProfile.mockReset().mockResolvedValue({})
-    refreshUser.mockReset().mockResolvedValue(undefined)
-    localStorage.clear()
+    vi.useRealTimers()
+    for (const f of [push, createUserProfile, patchProfileFields, saveItem, refreshUser]) f.mockReset().mockResolvedValue({})
   })
   afterEach(cleanup)
 
-  it("lets you continue past the optional communities step without picking anything", async () => {
-    localStorage.setItem("onboardingFormData", JSON.stringify({ ...COMPLETE, communities: undefined }))
-    render(<OnboardingPage />)
-    await locationReady()
-
-    // Steps 1-4 are already answered from the cache.
-    for (let step = 1; step <= 4; step++) {
-      expect(screen.getByText(`Step ${step} of 9`)).toBeTruthy()
-      fireEvent.click(continueButton())
-    }
-
-    expect(screen.getByText("Step 5 of 9")).toBeTruthy()
-    expect((continueButton() as HTMLButtonElement).disabled).toBe(false)
+  it("maps goals and the founder stage to interests", () => {
+    expect(interestsFor(["scholarships", "fellowships"], null)).toEqual(["scholarships-grants", "international-programs", "research-opportunities"])
+    expect(interestsFor([], "founder")).toEqual(["entrepreneurship-funding"])
   })
 
-  it("walks a fully answered profile through every step, saves it, and ends on the finish screen", async () => {
-    localStorage.setItem("onboardingFormData", JSON.stringify(COMPLETE))
+  it("saves the basics with the detected country, swipes save + teach, then finishes", async () => {
     render(<OnboardingPage />)
-    await locationReady()
+    fireEvent.click(screen.getByRole("button", { name: /Scholarships/ }))
+    fireEvent.click(screen.getByRole("button", { name: "Student" }))
+    expect(screen.getByRole("button", { name: /Ghana/ })).toBeTruthy()
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next" })))
+    expect(createUserProfile).toHaveBeenCalledWith(expect.objectContaining({ country: "Ghana", interests: ["Scholarships & Grants"], careerStage: "Student" }))
 
-    for (let step = 1; step <= 9; step++) {
-      expect(screen.getByText(`Step ${step} of 9`)).toBeTruthy()
-      expect((continueButton() as HTMLButtonElement).disabled).toBe(false)
-      await act(async () => {
-        fireEvent.click(continueButton())
-      })
-    }
-
-    expect(createUserProfile).toHaveBeenCalledTimes(1)
-    expect(createUserProfile.mock.calls[0][0].heardFrom).toEqual({
-      source: "tiktok",
-      link: "https://www.tiktok.com/@up/video/1",
-      detail: undefined,
-    })
-    expect(refreshUser).toHaveBeenCalled()
-    // No redirect yet: the finish screen previews the feed and owns the exit.
-    expect(push).not.toHaveBeenCalled()
-    fireEvent.click(await screen.findByRole("button", { name: /see my matches/i }))
-    expect(push).toHaveBeenCalledWith("/dashboard")
+    await waitFor(() => screen.getByText("Chevening"))
+    fireEvent.click(screen.getByRole("button", { name: "Yes, save it" }))
+    expect(saveItem).toHaveBeenCalledWith("opportunities", "o1")
+    await waitFor(() => screen.getByText("MTN Trainee"))
+    fireEvent.click(screen.getByRole("button", { name: "Not for me" }))
+    await waitFor(() => screen.getByText("finish screen"))
+    expect(patchProfileFields).toHaveBeenCalledWith({ likedTags: ["type:scholarship", "level:masters"], dislikedTags: ["type:graduate"] })
   })
 
-  it("asks to confirm a new phone number before moving on, and Edit goes back to the field", async () => {
-    localStorage.setItem("onboardingFormData", JSON.stringify({ ...COMPLETE, phoneConfirmed: undefined }))
+  it("Skip on the first screen still saves the country and moves on", async () => {
     render(<OnboardingPage />)
-    await locationReady()
-    fireEvent.click(continueButton())
-    expect(screen.getByText("Step 2 of 9")).toBeTruthy()
-
-    fireEvent.click(continueButton())
-    expect(screen.getByText("Is this number correct?")).toBeTruthy()
-    expect(screen.getAllByText(/234 801 234 5678/).length).toBeGreaterThan(0)
-
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
-    expect(screen.getByText("Step 2 of 9")).toBeTruthy()
-
-    fireEvent.click(continueButton())
-    fireEvent.click(screen.getByRole("button", { name: /yes, that/i }))
-    expect(screen.getByText("Step 3 of 9")).toBeTruthy()
-    expect(JSON.parse(localStorage.getItem("onboardingFormData")!).phoneConfirmed).toBe("+2348012345678")
-  })
-
-  it("keeps an answered step's Continue enabled after pressing Back", async () => {
-    localStorage.setItem("onboardingFormData", JSON.stringify(COMPLETE))
-    render(<OnboardingPage />)
-    await locationReady()
-
-    fireEvent.click(continueButton())
-    expect(screen.getByText("Step 2 of 9")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Back" }))
-
-    expect(screen.getByText("Step 1 of 9")).toBeTruthy()
-    await locationReady()
-  })
-
-  it("asks where you heard about UP: Other needs a place, social shows the link field", async () => {
-    localStorage.setItem("onboardingFormData", JSON.stringify({ ...COMPLETE, heardFrom: undefined }))
-    render(<OnboardingPage />)
-    await locationReady()
-
-    for (let step = 1; step <= 8; step++) {
-      await act(async () => {
-        fireEvent.click(continueButton())
-      })
-    }
-    expect(screen.getByText("Step 9 of 9")).toBeTruthy()
-    expect((continueButton() as HTMLButtonElement).disabled).toBe(true)
-
-    fireEvent.click(screen.getByRole("button", { name: /^Instagram/ }))
-    expect(screen.getByLabelText(/Link to the page or video/)).toBeTruthy()
-    expect((continueButton() as HTMLButtonElement).disabled).toBe(false)
-
-    fireEvent.click(screen.getByRole("button", { name: /^Other/ }))
-    expect((continueButton() as HTMLButtonElement).disabled).toBe(true)
-    fireEvent.change(screen.getByLabelText(/Where\?/), { target: { value: "A church flyer" } })
-    expect((continueButton() as HTMLButtonElement).disabled).toBe(false)
-
-    await act(async () => {
-      fireEvent.click(continueButton())
-    })
-    expect(createUserProfile.mock.calls[0][0].heardFrom).toEqual({
-      source: "other",
-      link: undefined,
-      detail: "A church flyer",
-    })
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Skip" })))
+    expect(createUserProfile).toHaveBeenCalledWith(expect.objectContaining({ country: "Ghana" }))
+    await waitFor(() => screen.getByText("Teach your feed"))
   })
 })

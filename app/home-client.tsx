@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback, useRef } from "react"
+import { Fragment, useState, useEffect, useMemo, useCallback, useRef } from "react"
+import { ProfileQuestionCard, ProfileStrengthStrip } from "@/components/profile-question-card"
 import Link from "next/link"
 import { useAuth } from "@/lib/auth-context"
 import { getPageState } from "@/lib/page-state-session"
@@ -560,9 +561,18 @@ export default function Home() {
 
         {activeTab === "all" && allContent.length > 0 ? (
           <div className="w-full max-w-full space-y-3">
-            {buildFeedWithSponsored(rankedContent, promotedRail, { postsBetween: 4 }).map((item) =>
+            {isAuthenticated && <ProfileStrengthStrip />}
+            {buildFeedWithSponsored(rankedContent, promotedRail, { postsBetween: 4 }).map((item, i) =>
               item.type === "post" ? (
-                <FeedCard key={item.post._id} item={item.post} />
+                i === 3 ? (
+                  <Fragment key={item.post._id}>
+                    {/* One profile question a day, after the first few listings. */}
+                    <ProfileQuestionCard />
+                    <FeedCard item={item.post} />
+                  </Fragment>
+                ) : (
+                  <FeedCard key={item.post._id} item={item.post} />
+                )
               ) : (
                 <FeedSponsoredSlot
                   key={item.key}
