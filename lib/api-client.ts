@@ -346,10 +346,12 @@ export class ApiClient {
     if (!response.ok) {
       // The status rides along on the error, so callers can tell failures apart
       // without reading the message (the sign-up funnel logs it, #37).
-      const fail = (message: string) => Object.assign(new Error(message), { status: response.status })
+      // retryAfter (seconds) is set by the sign-in code cooldown.
+      const retryAfter = typeof (data as any)?.retryAfter === 'number' ? (data as any).retryAfter : undefined
+      const fail = (message: string) => Object.assign(new Error(message), { status: response.status, retryAfter })
       // Handle rate limiting specifically
       if (response.status === 429) {
-        throw fail('Too many requests from this IP, please try again later.');
+        throw fail(data.message || 'Too many requests from this IP, please try again later.');
       }
 
       // Handle authentication errors specifically

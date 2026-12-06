@@ -62,6 +62,15 @@ export function PasswordlessAuth({ mode }: { mode: 'signin' | 'signup' }) {
       setCode('')
       setResendIn(60)
     } catch (err: any) {
+      // A code for this email went out under a minute ago and is still good:
+      // show the code box instead of a dead-end error.
+      if (err?.status === 429 && typeof err?.retryAfter === 'number' && err.retryAfter > 0) {
+        trackAuth('code_failed', { mode, reason: 'cooldown' })
+        setStep('code')
+        setCode('')
+        setResendIn(err.retryAfter)
+        return
+      }
       trackAuth('code_failed', { mode, reason: authReason(err) })
       setError(err?.message || 'Could not send the code. Try again.')
     } finally {
