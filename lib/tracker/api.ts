@@ -53,6 +53,13 @@ async function unwrap<T>(response: Response): Promise<T | null> {
  * same pursuit being recovered, not a fresh click, so the click count stays
  * honest.
  */
+/** Fired after the tracker changes (a return, an answer, a status move), so the weekly goal can recount. */
+export const TRACKER_CHANGED_EVENT = "up-tracker-changed"
+
+function notifyTrackerChanged() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(TRACKER_CHANGED_EVENT))
+}
+
 export async function startTracking(
   contentType: TrackerContentType,
   contentId: string,
@@ -89,6 +96,7 @@ export async function recordReturn(
       { method: "POST", body: JSON.stringify({ awayMs }) },
     )
     const data = await unwrap<{ shouldPrompt: boolean; entry: TrackerEntry }>(response)
+    notifyTrackerChanged()
     return { shouldPrompt: !!data?.shouldPrompt, entry: data?.entry ?? null }
   } catch {
     return { shouldPrompt: false, entry: null }
@@ -124,6 +132,7 @@ export async function recordOutcome(
       },
     )
     const data = await unwrap<{ entry: TrackerEntry }>(response)
+    notifyTrackerChanged()
     return data?.entry ?? null
   } catch {
     // The caller shows the failure. Throwing here would surface as an unhandled
@@ -154,6 +163,7 @@ export async function updateStatus(
       { method: "PATCH", body: JSON.stringify({ status }) },
     )
     const data = await unwrap<{ entry: TrackerEntry }>(response)
+    notifyTrackerChanged()
     return data?.entry ?? null
   } catch {
     return null

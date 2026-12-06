@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { RiMedalLine } from "react-icons/ri"
 import { useAuth } from "@/lib/auth-context"
 import { fetchProgress, newLevelSince, setWeeklyGoal, type Progress } from "@/lib/progress"
+import { TRACKER_CHANGED_EVENT } from "@/lib/tracker/api"
 import { cn } from "@/lib/utils"
 
 async function celebrate() {
@@ -29,19 +30,25 @@ export function WeeklyGoalCard({ className }: { className?: string }) {
   useEffect(() => {
     if (!user) return
     let live = true
-    fetchProgress()
-      .then((data) => {
-        if (!live) return
-        setP(data)
-        const up = newLevelSince(data.level.level)
-        if (up) {
-          void celebrate()
-          toast.success(`Level ${up}: ${data.level.name}!`, { description: "Every application counts. Keep going." })
-        }
-      })
-      .catch(() => {})
+    // Counted by the tracker's rules (an apply counts once they've been away 20 s),
+    // so recount whenever the tracker changes: a return, an answer, a status move.
+    const load = () =>
+      fetchProgress()
+        .then((data) => {
+          if (!live) return
+          setP(data)
+          const up = newLevelSince(data.level.level)
+          if (up) {
+            void celebrate()
+            toast.success(`Level ${up}: ${data.level.name}!`, { description: "Every application counts. Keep going." })
+          }
+        })
+        .catch(() => {})
+    void load()
+    window.addEventListener(TRACKER_CHANGED_EVENT, load)
     return () => {
       live = false
+      window.removeEventListener(TRACKER_CHANGED_EVENT, load)
     }
   }, [user])
 
