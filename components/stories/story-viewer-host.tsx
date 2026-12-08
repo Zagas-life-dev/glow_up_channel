@@ -12,7 +12,7 @@
  * on that slide, in the same order (lib/stories/store `rememberStoryReturn`).
  */
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
 import {
   clearStoryReturn,
@@ -25,6 +25,7 @@ import {
 import type { Story } from "@/lib/stories/api"
 import { StoryViewer } from "@/components/stories/story-viewer"
 import { orderStories, useStoriesKey } from "@/components/stories/stories-rail"
+import { withPromoSlides } from "@/lib/stories/promo-slides"
 
 /** `?story=` or `?digest=open`, read once and removed from the address bar. */
 function takeStoryParam(): string | null {
@@ -93,13 +94,17 @@ export default function StoryViewerHost() {
     }
   }, [viewer, data, frozen])
 
-  if (!viewer || !frozen || !data) return null
-  const startIndex = frozen.findIndex((s) => s.id === viewer.storyId)
+  // Extreme promotions slot into regular stories (one after every 4–5 slides).
+  // Memoised on the frozen row so slide objects stay the same while it is open.
+  const withPromos = useMemo(() => (frozen ? withPromoSlides(frozen) : null), [frozen])
+
+  if (!viewer || !withPromos || !data) return null
+  const startIndex = withPromos.findIndex((s) => s.id === viewer.storyId)
   if (startIndex === -1) return null
 
   // Saved playlists and seen ids change while it is open; take them from the live copy.
   const live = new Map(data.stories.map((s) => [s.id, s]))
-  const stories = frozen.map((s) => ({ ...s, savedPlaylistId: live.get(s.id)?.savedPlaylistId ?? s.savedPlaylistId }))
+  const stories = withPromos.map((s) => ({ ...s, savedPlaylistId: live.get(s.id)?.savedPlaylistId ?? s.savedPlaylistId }))
 
   return (
     <StoryViewer
