@@ -250,6 +250,22 @@ describe("taps, dead clicks and rage clicks (#32-34)", () => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
   })
+
+  it("the open tab and a button that moves focus are not dead clicks", async () => {
+    vi.useFakeTimers()
+    const { t, sent } = await setup()
+    document.body.innerHTML = `<button role="tab" aria-selected="true" id="tab">Code</button><button id="go">Type it</button><input id="box" />`
+    const go = document.getElementById("go")!
+    go.addEventListener("click", () => document.getElementById("box")!.focus())
+    fire(t, document.getElementById("tab")!, Date.now(), 10, 10)
+    fire(t, go, Date.now() + 5000, 200, 200)
+    go.click()
+    await vi.advanceTimersByTimeAsync(1600)
+    expect(sent().filter((e: { kind: string }) => e.kind === "dead")).toHaveLength(0)
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
 })
 
 describe("sign-up steps (#37, #38)", () => {

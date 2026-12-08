@@ -174,13 +174,19 @@ export function PasswordlessAuth({ mode }: { mode: 'signin' | 'signup' }) {
       {error && <AuthError>{error}</AuthError>}
 
       <div role="tablist" aria-label="How to sign in" className="grid grid-cols-2 gap-1 rounded-up-md bg-muted p-1">
-        {([['code', 'Email code'], ['password', 'Password']] as const).map(([key, text]) => (
+        {([['code', 'One-time code'], ['password', 'Password']] as const).map(([key, text]) => (
           <button
             key={key}
             type="button"
             role="tab"
             aria-selected={method === key}
             onClick={() => {
+              // People tap the already-open code tab expecting it to send the
+              // code: take them to the email box instead of doing nothing.
+              if (key === 'code' && method === 'code') {
+                document.getElementById('email')?.focus()
+                return
+              }
               setMethod(key)
               setError('')
             }}

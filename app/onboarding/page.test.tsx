@@ -62,6 +62,20 @@ describe("onboarding (30 seconds)", () => {
     expect(patchProfileFields).toHaveBeenCalledWith({ likedTags: ["type:scholarship", "level:masters"], dislikedTags: ["type:graduate"] })
   })
 
+  it("a tap on the card shows all of it; a swipe right saves it", async () => {
+    render(<OnboardingPage />)
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Next" })))
+    const card = await waitFor(() => screen.getByRole("button", { name: /^Chevening\./ }))
+    fireEvent.click(card)
+    expect(card.getAttribute("aria-expanded")).toBe("true")
+    expect(screen.getByText("Tap to show less")).toBeTruthy()
+    fireEvent.pointerDown(card, { clientX: 100, clientY: 100 })
+    fireEvent.pointerMove(card, { clientX: 160, clientY: 102 })
+    fireEvent.pointerMove(card, { clientX: 260, clientY: 104 })
+    fireEvent.pointerUp(card, { clientX: 260, clientY: 104 })
+    expect(saveItem).toHaveBeenCalledWith("opportunities", "o1")
+  })
+
   it("Skip on the first screen still saves the country and moves on", async () => {
     render(<OnboardingPage />)
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Skip" })))

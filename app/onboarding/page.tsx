@@ -17,7 +17,7 @@
  * what it unlocks. Uppie talks the new member through it.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { RiCheckLine, RiCloseLine, RiHeart3Fill, RiLoader4Line, RiMapPin2Line } from 'react-icons/ri'
 
@@ -62,6 +62,11 @@ export default function OnboardingPage() {
   const [disliked, setDisliked] = useState<string[]>([])
   const [savedCount, setSavedCount] = useState(0)
   const [reaction, setReaction] = useState<string | null>(null)
+  /** Card tapped open to read all of it. */
+  const [expanded, setExpanded] = useState(false)
+  /** How far the card is being dragged sideways (px); null when not dragging. */
+  const [dragX, setDragX] = useState<number | null>(null)
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
 
   const [preview, setPreview] = useState<OnboardingPreview | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
@@ -138,6 +143,8 @@ export default function OnboardingPage() {
     }
     setTimeout(() => {
       setLeavingCard(null)
+      setExpanded(false)
+      setDragX(null)
       const next = index + 1
       setIndex(next)
       if (next >= deck.length || next >= SWIPES_ENOUGH) void finish(nextLiked, nextDisliked)
@@ -292,19 +299,65 @@ export default function OnboardingPage() {
                   </div>
                 </div>
               ) : (
+                /* People tap and swipe the card itself (they tapped its photo and
+                   nothing happened, Dec 2026): a swipe votes, a tap shows all of it. */
                 <article
                   key={card._id}
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={expanded}
+                  aria-label={`${card.title}. Tap to ${expanded ? 'show less' : 'read more'}, swipe right to save, left to skip`}
+                  data-track="Onboarding card"
+                  onPointerDown={(e) => {
+                    if (leaving) return
+                    drag.current = { x: e.clientX, y: e.clientY, moved: false }
+                  }}
+                  onPointerMove={(e) => {
+                    const d = drag.current
+                    if (!d) return
+                    const dx = e.clientX - d.x
+                    if (!d.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - d.y)) {
+                      d.moved = true
+                      e.currentTarget.setPointerCapture?.(e.pointerId)
+                    }
+                    if (d.moved) setDragX(dx)
+                  }}
+                  onPointerUp={(e) => {
+                    const d = drag.current
+                    drag.current = null
+                    if (!d?.moved) return
+                    const dx = e.clientX - d.x
+                    if (Math.abs(dx) > 90) vote(dx > 0)
+                    else setDragX(null)
+                  }}
+                  onPointerCancel={() => {
+                    drag.current = null
+                    setDragX(null)
+                  }}
+                  onClick={() => {
+                    if (dragX !== null || leaving) return
+                    setExpanded((x) => !x)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowRight') vote(true)
+                    else if (e.key === 'ArrowLeft') vote(false)
+                    else if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setExpanded((x) => !x)
+                    }
+                  }}
+                  style={dragX !== null && !leaving ? { transform: `translateX(${dragX}px) rotate(${dragX / 20}deg)`, transition: 'none' } : undefined}
                   className={cn(
-                    'absolute inset-0 overflow-hidden rounded-3xl bg-card shadow-up-pop transition-all duration-300',
+                    'absolute inset-0 flex cursor-pointer touch-pan-y select-none flex-col overflow-hidden rounded-3xl bg-card shadow-up-pop transition-all duration-300',
                     leaving === 'l' && '-translate-x-[140%] -rotate-12 opacity-0',
                     leaving === 'r' && 'translate-x-[140%] rotate-12 opacity-0',
                   )}
                 >
-                  <div className="relative h-[170px] bg-up-navy">
+                  <div className={cn('relative shrink-0 bg-up-navy transition-[height] duration-300', expanded ? 'h-[56px]' : 'h-[170px]')}>
                     {card.image ? <img src={card.image} alt="" className="h-full w-full object-cover" draggable={false} /> : null}
                     <span className="absolute left-3 top-3 rounded-full bg-up-navy/80 px-2.5 py-1 text-[11px] font-bold capitalize text-up-on-navy">{card.kind}</span>
                   </div>
-                  <div className="p-4">
+                  <div className={cn('min-h-0 flex-1 p-4', expanded && 'overflow-y-auto')}>
                     <h2 className="text-[17px] font-bold leading-snug text-foreground">{card.title}</h2>
                     <p className="mt-1 text-[12.5px] text-muted-foreground">
                       {[card.organization, card.country, card.deadline ? `closes ${new Date(card.deadline).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : null]
@@ -312,8 +365,11 @@ export default function OnboardingPage() {
                         .join(' · ')}
                     </p>
                     {card.description && (
-                      <p className="mt-2 line-clamp-4 text-[13.5px] leading-relaxed text-foreground/80">{card.description}</p>
+                      <p className={cn('mt-2 text-[13.5px] leading-relaxed text-foreground/80', !expanded && 'line-clamp-4')}>{card.description}</p>
                     )}
+                    <p className="mt-2 text-[11.5px] font-semibold text-muted-foreground">
+                      {expanded ? 'Tap to show less' : 'Tap to read more · swipe to choose'}
+                    </p>
                   </div>
                 </article>
               )}

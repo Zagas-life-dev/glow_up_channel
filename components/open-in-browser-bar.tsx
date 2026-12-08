@@ -20,6 +20,8 @@ export function OpenInBrowserBar() {
   const [app, setApp] = useState<InAppBrowser | null>(null)
   const [android, setAndroid] = useState(false)
   const [copied, setCopied] = useState(false)
+  /** The Open tap was blocked by the app: fall back to copying the link. */
+  const [blocked, setBlocked] = useState(false)
 
   useEffect(() => {
     const ua = navigator.userAgent
@@ -52,6 +54,11 @@ export function OpenInBrowserBar() {
 
   const open = () => {
     window.location.href = androidIntentUrl(link())
+    // Instagram, TikTok and others often block the jump to Chrome. If this page
+    // is still on screen a moment later, nothing happened: offer the copy way.
+    setTimeout(() => {
+      if (document.visibilityState === "visible") setBlocked(true)
+    }, 1200)
   }
 
   const copy = async () => {
@@ -60,9 +67,11 @@ export function OpenInBrowserBar() {
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
     } catch {
-      window.prompt("Copy this link and open it in Safari", link())
+      window.prompt(`Copy this link and open it in ${android ? "Chrome" : "Safari"}`, link())
     }
   }
+
+  const showOpen = android && !blocked
 
   return (
     <div
@@ -72,15 +81,19 @@ export function OpenInBrowserBar() {
     >
       <RiExternalLinkLine className="h-5 w-5 shrink-0 text-up-orange-ink" aria-hidden />
       <p className="min-w-0 flex-1 text-[13px] leading-snug text-foreground">
-        {android ? (
+        {showOpen ? (
           <>You&apos;re in {IN_APP_NAMES[app]}&apos;s browser. Open UP in Chrome to stay signed in and use Google sign-in.</>
+        ) : android ? (
+          <>
+            {IN_APP_NAMES[app]} would not open Chrome. Tap <b>⋮</b> then <b>Open in browser</b>, or copy the link into Chrome.
+          </>
         ) : (
           <>
             You&apos;re in {IN_APP_NAMES[app]}&apos;s browser. Tap <b>•••</b> then <b>Open in browser</b>, or copy the link into Safari.
           </>
         )}
       </p>
-      {android ? (
+      {showOpen ? (
         <button type="button" onClick={open} className="h-9 shrink-0 rounded-full bg-up-orange px-3 text-[13px] font-semibold text-white">
           Open
         </button>
