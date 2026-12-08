@@ -219,7 +219,8 @@ export function StoryViewer({
   const [failedFlyers, setFailedFlyers] = useState<Set<string>>(() => new Set())
   // The media holdout (lib/media/holdout): 10% of members see text-only slides for 14 days.
   const hideMedia = useMediaHidden()
-  const pickedLook = item?.image && !failedFlyers.has(item.id) && !hideMedia ? flyerLooks[frame] : null
+  // A promoted slide always shows its whole photo (stage); the feed keeps the 16:9 crop.
+  const pickedLook = item?.image && !failedFlyers.has(item.id) && !hideMedia ? (item.promoted ? "stage" : flyerLooks[frame]) : null
   // A video can't be shown uncropped or zoomed in two acts: those looks play it full bleed.
   const flyerLook = pickedLook && item?.video && (pickedLook === "stage" || pickedLook === "reveal") ? "bleed" : pickedLook
   // What this slide shows, sent with its events so the media test can compare slides.
@@ -892,6 +893,7 @@ export function StoryViewer({
             </>
           ) : (
             <div className="flex flex-col gap-2">
+              {story.kind === "featured" ? null : (
               <button
                 type="button"
                 onClick={onSaveAll}
@@ -901,6 +903,7 @@ export function StoryViewer({
                 {story.savedPlaylistId ? <Check className="h-5 w-5" /> : <ListPlus className="h-5 w-5" />}
                 {story.savedPlaylistId ? "Saved · open playlist" : savingAll ? "Saving…" : "Save all to playlist"}
               </button>
+              )}
               <button
                 type="button"
                 onClick={() => goStory(storyIdx + 1, "auto")}

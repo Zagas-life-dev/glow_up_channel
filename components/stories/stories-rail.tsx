@@ -22,9 +22,11 @@ export function useStoriesKey(): string | null {
   return id ? `user:${id}` : "guest"
 }
 
-/** Unseen first, keeping the server's order inside each half. */
+/** Featured (extreme promotions) always first; then unseen, keeping the server's order inside each half. */
 export function orderStories(stories: Story[]): Story[] {
-  return [...stories.filter((s) => !s.seen), ...stories.filter((s) => s.seen)]
+  const featured = stories.filter((s) => s.kind === "featured")
+  const rest = stories.filter((s) => s.kind !== "featured")
+  return [...featured, ...rest.filter((s) => !s.seen), ...rest.filter((s) => s.seen)]
 }
 
 function Ring({ story, onOpen }: { story: Story; onOpen: () => void }) {

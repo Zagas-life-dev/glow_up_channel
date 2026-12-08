@@ -22,6 +22,7 @@ import {
   Leaf,
   Megaphone,
   Microscope,
+  Flame,
   Palette,
   Rocket,
   Sparkles,
@@ -56,6 +57,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 }
 
 export function storyIcon(story: { kind: string; categoryId?: string | null }): LucideIcon {
+  if (story.kind === "featured") return Flame
   if (story.kind === "digest") return Sparkles
   if (story.kind === "expiring") return Clock
   return (story.categoryId && CATEGORY_ICONS[story.categoryId]) || CalendarDays
@@ -78,6 +80,7 @@ export function StoryIcon({
 
 /** The disc inside the ring. */
 export function storyDisc(story: { kind: string; categoryId?: string | null }): string {
+  if (story.kind === "featured") return "bg-up-orange text-up-navy"
   if (story.kind === "digest") return "bg-up-navy text-up-orange"
   if (story.kind === "expiring") return "bg-up-orange text-white"
   if (story.categoryId?.endsWith("-events")) return "bg-up-lime text-up-lime-ink"

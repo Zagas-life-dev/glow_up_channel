@@ -11,7 +11,8 @@ import { readViewingSelection } from "@/lib/geo/viewing-country"
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL
 
-export type StoryKind = "digest" | "expiring" | "category"
+/** `featured`: live extreme promotions, first in the row, built live by the server (never saved to a playlist). */
+export type StoryKind = "digest" | "expiring" | "category" | "featured"
 
 export interface StoryItem {
   id: string
@@ -31,6 +32,8 @@ export interface StoryItem {
   applyUrl: string | null
   /** Days this item has carried over unseen. */
   carry: number
+  /** An extreme promotion (featured story): `image` is the whole uploaded photo. */
+  promoted?: boolean
 }
 
 export interface Story {

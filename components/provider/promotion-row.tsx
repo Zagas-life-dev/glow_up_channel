@@ -40,7 +40,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import ApiClient from "@/lib/api-client"
-import { IMAGE_TARGETS, formatBytes, prepareErrorMessage, prepareImageUpload } from "@/lib/images/compress-image"
+import { IMAGE_TARGETS, formatBytes, prepareErrorMessage, prepareFullPhoto, prepareImageUpload } from "@/lib/images/compress-image"
 import { ImageCropDialog } from "@/components/image-crop-dialog"
 import { announcementCount } from "@/lib/promotions/announcement"
 import { cn } from "@/lib/utils"
@@ -140,21 +140,26 @@ export function PromotionRow({
   // Picked photo waiting to be framed (GIFs skip it: a crop would freeze them).
   const [cropFile, setCropFile] = useState<File | null>(null)
 
-  const changePhoto = async (file: File) => {
+  /** `original`: the whole photo the crop was cut from, kept for Stories. */
+  const changePhoto = async (file: File, original: File | null = null) => {
     setPhotoBusy("compressing")
     try {
-      const result = await prepareImageUpload(file, IMAGE_TARGETS.promotionHero)
+      const [result, fullFile] = await Promise.all([
+        prepareImageUpload(file, IMAGE_TARGETS.promotionHero),
+        original ? prepareFullPhoto(original) : Promise.resolve(null),
+      ])
       if (!result.ok) {
         toast.error(prepareErrorMessage(result, file, IMAGE_TARGETS.promotionHero))
         return
       }
       setPhotoBusy("uploading")
-      const url = await ApiClient.uploadPromotionHeroImage({
+      const uploaded = await ApiClient.uploadPromotionHeroImage({
         file: result.file,
+        fullFile,
         contentId: promotion.contentId,
         contentType: promotion.contentType as "opportunity" | "event" | "job" | "resource",
       })
-      setPhoto(await ApiClient.updatePromotionHeroImage(promotion._id, url))
+      setPhoto(await ApiClient.updatePromotionHeroImage(promotion._id, uploaded.heroImageUrl, uploaded.heroImageFullUrl))
       toast.success(
         result.compressedFrom ? `Photo updated (compressed from ${formatBytes(result.compressedFrom)})` : "Photo updated",
       )
@@ -396,8 +401,9 @@ export function PromotionRow({
                 title="Choose what shows on your listing"
                 onCancel={() => setCropFile(null)}
                 onDone={(cropped) => {
+                  const original = cropFile
                   setCropFile(null)
-                  void changePhoto(cropped)
+                  void changePhoto(cropped, original)
                 }}
               />
             </div>

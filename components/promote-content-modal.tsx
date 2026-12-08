@@ -50,7 +50,7 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { IMAGE_TARGETS, formatBytes, prepareErrorMessage, prepareImageUpload } from '@/lib/images/compress-image'
+import { IMAGE_TARGETS, formatBytes, prepareErrorMessage, prepareFullPhoto, prepareImageUpload } from '@/lib/images/compress-image'
 import { ImageCropDialog } from '@/components/image-crop-dialog'
 
 const MIN_DURATION = 7
@@ -195,6 +195,8 @@ export function PromoteContentModal({
   const [heroFile, setHeroFile] = useState<File | null>(null)
   // A picked photo waits here while they frame it (GIFs skip this: a crop would freeze them).
   const [cropFile, setCropFile] = useState<File | null>(null)
+  // The whole photo the crop came from: Stories show it uncropped. Null for GIFs (the hero is already whole).
+  const [fullFile, setFullFile] = useState<File | null>(null)
 
   /** Always prepared, not just when over the cap: the server keeps 1920x1080, so a bigger photo is only upload time. */
   const applyHeroFile = async (file: File) => {
@@ -254,13 +256,17 @@ export function PromoteContentModal({
       // Uploaded first: a failed image must not leave a started campaign with a
       // half-applied hero, and the start call needs the hosted URL.
       let heroImageUrl: string | null = null
+      let heroImageFullUrl: string | null = null
       if (heroFile) {
         try {
-          heroImageUrl = await ApiClient.uploadPromotionHeroImage({
+          const uploaded = await ApiClient.uploadPromotionHeroImage({
             file: heroFile,
+            fullFile,
             contentId: item._id,
             contentType: item.type,
           })
+          heroImageUrl = uploaded.heroImageUrl
+          heroImageFullUrl = uploaded.heroImageFullUrl
         } catch (uploadError) {
           const message = uploadError instanceof Error ? uploadError.message : 'Image upload failed'
           toast.error(`${message}. Start the promotion without an image, or try again.`)
@@ -274,6 +280,7 @@ export function PromoteContentModal({
         contentType: item.type,
         durationDays: effectiveDuration,
         heroImageUrl,
+        heroImageFullUrl,
         ...(isExtreme && { packageType: 'extreme' as const }),
       })
 
@@ -449,7 +456,10 @@ export function PromoteContentModal({
                 <img src={heroPreview} alt="Hero preview" className="h-32 w-full object-cover" />
                 <button
                   type="button"
-                  onClick={() => setHeroFile(null)}
+                  onClick={() => {
+                    setHeroFile(null)
+                    setFullFile(null)
+                  }}
                   disabled={busy}
                   aria-label="Remove image"
                   className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-card text-foreground shadow-up-pop"
@@ -480,8 +490,10 @@ export function PromoteContentModal({
                     // Let the same file be re-picked after a failure.
                     e.target.value = ''
                     if (!file) return
-                    if (file.type === 'image/gif') await applyHeroFile(file)
-                    else setCropFile(file)
+                    if (file.type === 'image/gif') {
+                      setFullFile(null)
+                      await applyHeroFile(file)
+                    } else setCropFile(file)
                   }}
                 />
               </label>
@@ -524,8 +536,10 @@ export function PromoteContentModal({
           title="Choose what shows on your listing"
           onCancel={() => setCropFile(null)}
           onDone={(cropped) => {
+            const original = cropFile
             setCropFile(null)
             void applyHeroFile(cropped)
+            if (original) void prepareFullPhoto(original).then(setFullFile)
           }}
         />
       </DialogContent>

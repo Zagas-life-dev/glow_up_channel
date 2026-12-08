@@ -236,3 +236,17 @@ export function formatBytes(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
   return `${Math.max(1, Math.round(bytes / 1024))}KB`
 }
+
+/**
+ * The whole photo a promotion hero was cropped from, for Stories (which show it
+ * uncropped): shrunk to fit a tall phone screen, never cut. Null when it cannot
+ * be prepared; the crop alone is then uploaded and Stories fall back to it.
+ */
+export async function prepareFullPhoto(file: File): Promise<File | null> {
+  try {
+    const result = await prepareImageUpload(file, IMAGE_TARGETS.listingFlyer)
+    return result.ok ? result.file : null
+  } catch {
+    return null
+  }
+}

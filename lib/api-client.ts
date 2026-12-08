@@ -1824,9 +1824,11 @@ export class ApiClient {
    */
   static async uploadPromotionHeroImage(params: {
     file: File;
+    /** The whole photo the crop was cut from: Stories show it uncropped. */
+    fullFile?: File | null;
     contentId: string;
     contentType: 'opportunity' | 'event' | 'job' | 'resource';
-  }): Promise<string> {
+  }): Promise<{ heroImageUrl: string; heroImageFullUrl: string | null }> {
     // Multipart uploads bypass makeAuthenticatedRequest, so the read-only rule
     // has to be restated here rather than inherited.
     this.assertWritableOffline('POST');
@@ -1836,6 +1838,7 @@ export class ApiClient {
     formData.append('contentId', params.contentId);
     formData.append('contentType', params.contentType);
     formData.append('heroImage', params.file);
+    if (params.fullFile) formData.append('fullImage', params.fullFile);
 
     const url = `${API_BASE_URL}/api/promotions/upload-hero-image`;
     const doFetch = () => {
@@ -1855,7 +1858,8 @@ export class ApiClient {
     const json = await this.handleResponse(response) as any;
     const heroImageUrl = json?.data?.heroImageUrl ?? json?.heroImageUrl;
     if (!heroImageUrl) throw new Error(json?.message || 'Failed to upload image');
-    return heroImageUrl as string;
+    const heroImageFullUrl = json?.data?.heroImageFullUrl ?? json?.heroImageFullUrl ?? null;
+    return { heroImageUrl: heroImageUrl as string, heroImageFullUrl: (heroImageFullUrl as string | null) || null };
   }
 
   /**
@@ -1891,6 +1895,8 @@ export class ApiClient {
     /** Hosted URL from uploadPromotionHeroImage. Applied to the listing for the
      *  run of the promotion and cleared again when it expires. */
     heroImageUrl?: string | null;
+    /** The uncropped photo from the same upload, for Stories. */
+    heroImageFullUrl?: string | null;
     /**
      * Tier. Omitted for an ordinary promotion.
      *
@@ -1909,6 +1915,7 @@ export class ApiClient {
         contentType: params.contentType,
         durationDays: params.durationDays,
         ...(params.heroImageUrl && { heroImageUrl: params.heroImageUrl }),
+        ...(params.heroImageUrl && params.heroImageFullUrl && { heroImageFullUrl: params.heroImageFullUrl }),
         ...(params.packageType && { packageType: params.packageType }),
       }),
     });
@@ -1926,10 +1933,14 @@ export class ApiClient {
    * what has already elapsed ends it — the response says so with `ended`.
    */
   /** Replace a running promotion's hero photo (an uploadPromotionHeroImage URL), or remove it with null. */
-  static async updatePromotionHeroImage(promotionId: string, heroImageUrl: string | null): Promise<string | null> {
+  static async updatePromotionHeroImage(
+    promotionId: string,
+    heroImageUrl: string | null,
+    heroImageFullUrl: string | null = null,
+  ): Promise<string | null> {
     const response = await this.makeAuthenticatedRequest(
       `${API_BASE_URL}/api/promotions/${promotionId}/hero-image`,
-      { method: 'PATCH', body: JSON.stringify({ heroImageUrl }) },
+      { method: 'PATCH', body: JSON.stringify({ heroImageUrl, heroImageFullUrl }) },
     );
     // handleResponse already unwraps `data` (and throws on success: false).
     const data = await this.handleResponse<{ heroImageUrl: string | null }>(response);
