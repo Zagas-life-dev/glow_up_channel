@@ -35,6 +35,8 @@ export type DiscoverPage = {
   playlists: Playlist[]
   lastId: string | null
   hasMore: boolean
+  /** Lists per browse category, across all of Discover (not just this page). */
+  categoryCounts?: Record<string, number>
 }
 
 /**
@@ -49,12 +51,15 @@ export async function fetchDiscoverPage(opts: {
   limit?: number
   /** A search term: only matching lists come back, best match first. */
   q?: string
+  /** A browse category id (lib/categories): only lists in it come back. */
+  cat?: string | null
 }): Promise<DiscoverPage> {
   const url = new URL(`${API_BASE_URL}/api/playlists/discover`)
   url.searchParams.set("limit", String(opts.limit ?? 20))
   if (opts.seed !== null) url.searchParams.set("seed", String(opts.seed))
   if (opts.lastId) url.searchParams.set("lastId", opts.lastId)
   if (opts.q?.trim()) url.searchParams.set("q", opts.q.trim())
+  if (opts.cat) url.searchParams.set("cat", opts.cat)
 
   const response = await fetch(url.toString(), { headers: headers(false), credentials: "include" })
   if (!response.ok) throw new Error(`Discover failed: ${response.status}`)
@@ -63,6 +68,7 @@ export async function fetchDiscoverPage(opts: {
     playlists: result?.data?.playlists ?? [],
     lastId: result?.data?.pagination?.lastId ?? null,
     hasMore: Boolean(result?.data?.pagination?.hasMore),
+    categoryCounts: result?.data?.categoryCounts ?? undefined,
   }
 }
 

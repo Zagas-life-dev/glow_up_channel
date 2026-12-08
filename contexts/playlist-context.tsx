@@ -109,6 +109,8 @@ export interface Playlist {
   /** Discover only: the 0–100 rank score and the one-line reason it was shown. */
   score?: number
   reason?: "matchesInterests" | "popular" | "justPosted" | null
+  /** Discover only: browse category ids (lib/categories), strongest first. */
+  categories?: string[]
 }
 
 export interface PlaylistMetrics {

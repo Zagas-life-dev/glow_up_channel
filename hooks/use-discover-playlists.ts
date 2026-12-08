@@ -4,8 +4,20 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type { Playlist } from "@/contexts/playlist-context"
 import { getFeedSessionSeed } from "@/lib/feed-session-seed"
 import { cacheDiscover, fetchDiscoverPage, getCachedDiscover } from "@/lib/playlist-engagement"
+import { understandQuery } from "@/lib/search/fuzzy"
 
 const PAGE_SIZE = 20
+const COUNTS_KEY = "up-playlist-category-counts-v1"
+
+/** Lists per category, kept for the session: a cached Discover opens with no request. */
+function readCounts(): Record<string, number> | null {
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(COUNTS_KEY) ?? "null")
+    return parsed && typeof parsed === "object" ? parsed : null
+  } catch {
+    return null
+  }
+}
 
 /**
  * The Discover feed: ranked on the server, paged by cursor, shuffled per visit.
@@ -24,7 +36,7 @@ const PAGE_SIZE = 20
  * cache, which holds the unsearched feed alone, so clearing the box goes
  * straight back to where the reader was.
  */
-export function useDiscoverPlaylists(viewerKey: string, enabled = true, query = "") {
+export function useDiscoverPlaylists(viewerKey: string, enabled = true, query = "", category: string | null = null) {
   const [playlists, setPlaylists] = useState<Playlist[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
@@ -35,10 +47,18 @@ export function useDiscoverPlaylists(viewerKey: string, enabled = true, query = 
   const viewerKeyRef = useRef(viewerKey)
   const term = query.trim()
   const queryRef = useRef(term)
+  const categoryRef = useRef(category)
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number> | null>(null)
+  // After mount, so the server render and the first client render agree.
+  useEffect(() => {
+    const stored = readCounts()
+    if (stored) setCategoryCounts((current) => current ?? stored)
+  }, [])
   useEffect(() => {
     viewerKeyRef.current = viewerKey
     queryRef.current = term
-  }, [viewerKey, term])
+    categoryRef.current = category
+  }, [viewerKey, term, category])
   const cursorRef = useRef<string | null>(null)
   const inFlightRef = useRef(false)
   // Bumped on reset, so a page that lands after the reader changed is dropped.
@@ -56,10 +76,21 @@ export function useDiscoverPlaylists(viewerKey: string, enabled = true, query = 
         seed: seedRef.current,
         lastId: first ? null : cursorRef.current,
         limit: PAGE_SIZE,
-        q: queryRef.current,
+        // Typos fixed and similar words added (lib/search/fuzzy); the server
+        // matches any alternative of each word.
+        q: queryRef.current ? understandQuery(queryRef.current).apiSearch : "",
+        cat: categoryRef.current,
       })
       if (generation !== generationRef.current) return
       cursorRef.current = page.lastId
+      if (first && page.categoryCounts) {
+        setCategoryCounts(page.categoryCounts)
+        try {
+          sessionStorage.setItem(COUNTS_KEY, JSON.stringify(page.categoryCounts))
+        } catch {
+          // Storage blocked: counts arrive with the next fetch.
+        }
+      }
       setHasMore(page.hasMore)
       setError(null)
       setPlaylists((prev) => {
@@ -68,7 +99,7 @@ export function useDiscoverPlaylists(viewerKey: string, enabled = true, query = 
           const seen = new Set(prev.map((p) => p._id))
           next = [...prev, ...page.playlists.filter((p) => !seen.has(p._id))]
         }
-        if (!queryRef.current) {
+        if (!queryRef.current && !categoryRef.current) {
           cacheDiscover(viewerKeyRef.current, { playlists: next, lastId: page.lastId, hasMore: page.hasMore })
         }
         return next
@@ -102,11 +133,11 @@ export function useDiscoverPlaylists(viewerKey: string, enabled = true, query = 
   // cached opens instantly, with no request at all.
   const loadedForRef = useRef<string | null>(null)
   useEffect(() => {
-    const loadKey = `${viewerKey}\n${term}`
+    const loadKey = `${viewerKey}\n${term}\n${category ?? ""}`
     if (!enabled || loadedForRef.current === loadKey) return
     loadedForRef.current = loadKey
     // The ref effect above has already run this commit, so loadPage sees `term`.
-    const cached = term ? null : getCachedDiscover(viewerKey)
+    const cached = term || category ? null : getCachedDiscover(viewerKey)
     if (cached) {
       generationRef.current += 1
       seedRef.current = getFeedSessionSeed()
@@ -119,7 +150,7 @@ export function useDiscoverPlaylists(viewerKey: string, enabled = true, query = 
     // Clear first, so the last term's lists are not shown under the new one.
     setPlaylists([])
     reload()
-  }, [viewerKey, enabled, term, reload])
+  }, [viewerKey, enabled, term, category, reload])
 
   const loadMore = useCallback(() => {
     if (!hasMore || isLoading || isLoadingMore) return
@@ -135,5 +166,5 @@ export function useDiscoverPlaylists(viewerKey: string, enabled = true, query = 
     if (cached) cacheDiscover(viewerKeyRef.current, { ...cached, playlists: apply(cached.playlists) })
   }, [])
 
-  return { playlists, isLoading, isLoadingMore, hasMore, error, loadMore, reload, patch }
+  return { playlists, isLoading, isLoadingMore, hasMore, error, loadMore, reload, patch, categoryCounts }
 }
