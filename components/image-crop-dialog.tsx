@@ -26,7 +26,11 @@ export function ImageCropDialog({
   onCancel: () => void
   onDone: (cropped: File) => void
 }) {
-  const frameRef = useRef<HTMLDivElement>(null)
+  // A callback ref (state), not useRef: the frame lives in the dialog portal and
+  // mounts after this component, so an effect keyed on `src` read it as missing
+  // and the width stayed 0. With 0 the photo rendered at full size (spilling past
+  // the screen) and zoom did nothing.
+  const [frameEl, setFrameEl] = useState<HTMLDivElement | null>(null)
   const imgRef = useRef<HTMLImageElement | null>(null)
   const [src, setSrc] = useState<string | null>(null)
   const [frameW, setFrameW] = useState(0)
@@ -51,14 +55,12 @@ export function ImageCropDialog({
 
   // The frame's width depends on the dialog, measured once it is on screen.
   useEffect(() => {
-    if (!src) return
-    const el = frameRef.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setFrameW(el.clientWidth))
-    ro.observe(el)
-    setFrameW(el.clientWidth)
+    if (!frameEl) return
+    const ro = new ResizeObserver(() => setFrameW(frameEl.clientWidth))
+    ro.observe(frameEl)
+    setFrameW(frameEl.clientWidth)
     return () => ro.disconnect()
-  }, [src])
+  }, [frameEl])
 
   const scale = natural && frameW ? Math.max(frameW / natural.w, frameH / natural.h) * zoom : 1
   const dw = natural ? natural.w * scale : 0
@@ -76,10 +78,12 @@ export function ImageCropDialog({
   const prev = useRef<{ dw: number; dh: number } | null>(null)
   useEffect(() => {
     if (!natural || !frameW) return
+    // Read before overwriting: the updater runs later, after prev.current moves on.
+    const before = prev.current
     setPos((p) => {
-      if (!prev.current) return clamp((frameW - dw) / 2, (frameH - dh) / 2)
-      const cx = (frameW / 2 - p.x) / prev.current.dw
-      const cy = (frameH / 2 - p.y) / prev.current.dh
+      if (!before || !before.dw) return clamp((frameW - dw) / 2, (frameH - dh) / 2)
+      const cx = (frameW / 2 - p.x) / before.dw
+      const cy = (frameH / 2 - p.y) / before.dh
       return clamp(frameW / 2 - cx * dw, frameH / 2 - cy * dh)
     })
     prev.current = { dw, dh }
@@ -131,12 +135,12 @@ export function ImageCropDialog({
 
   return (
     <Dialog open={!!file} onOpenChange={(open) => !open && !busy && onCancel()}>
-      <DialogContent className="max-w-[640px]">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-[640px] overflow-hidden">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>Drag to move the photo. Zoom to get closer.</DialogDescription>
 
         <div
-          ref={frameRef}
+          ref={setFrameEl}
           className="relative w-full touch-none select-none overflow-hidden rounded-lg bg-up-fill ring-1 ring-border"
           style={{ aspectRatio: `${width} / ${height}`, cursor: dragging ? "grabbing" : "grab" }}
           onPointerDown={onPointerDown}
@@ -153,7 +157,7 @@ export function ImageCropDialog({
               draggable={false}
               onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
               className="pointer-events-none absolute left-0 top-0 max-w-none"
-              style={{ width: dw || undefined, height: dh || undefined, transform: `translate(${pos.x}px, ${pos.y}px)`, opacity: natural ? 1 : 0 }}
+              style={{ width: dw || undefined, height: dh || undefined, transform: `translate(${pos.x}px, ${pos.y}px)`, opacity: natural && frameW ? 1 : 0 }}
             />
           )}
           {/* Rule-of-thirds guide. */}
