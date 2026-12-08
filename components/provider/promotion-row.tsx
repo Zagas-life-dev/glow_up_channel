@@ -41,6 +41,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import ApiClient from "@/lib/api-client"
 import { IMAGE_TARGETS, formatBytes, prepareErrorMessage, prepareImageUpload } from "@/lib/images/compress-image"
+import { ImageCropDialog } from "@/components/image-crop-dialog"
 import { announcementCount } from "@/lib/promotions/announcement"
 import { cn } from "@/lib/utils"
 import { statusToneClass } from "@/components/provider/provider-ui"
@@ -136,6 +137,8 @@ export function PromotionRow({
   const [photo, setPhoto] = useState<string | null>(promotion.heroImageUrl ?? null)
   const [photoBusy, setPhotoBusy] = useState<false | "compressing" | "uploading" | "removing">(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  // Picked photo waiting to be framed (GIFs skip it: a crop would freeze them).
+  const [cropFile, setCropFile] = useState<File | null>(null)
 
   const changePhoto = async (file: File) => {
     setPhotoBusy("compressing")
@@ -381,7 +384,20 @@ export function PromotionRow({
                 onChange={(e) => {
                   const file = e.target.files?.[0]
                   e.target.value = ""
-                  if (file) void changePhoto(file)
+                  if (!file) return
+                  if (file.type === "image/gif") void changePhoto(file)
+                  else setCropFile(file)
+                }}
+              />
+              <ImageCropDialog
+                file={cropFile}
+                width={IMAGE_TARGETS.promotionHero.width}
+                height={IMAGE_TARGETS.promotionHero.height}
+                title="Choose what shows on your listing"
+                onCancel={() => setCropFile(null)}
+                onDone={(cropped) => {
+                  setCropFile(null)
+                  void changePhoto(cropped)
                 }}
               />
             </div>

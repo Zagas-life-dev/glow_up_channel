@@ -51,6 +51,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { IMAGE_TARGETS, formatBytes, prepareErrorMessage, prepareImageUpload } from '@/lib/images/compress-image'
+import { ImageCropDialog } from '@/components/image-crop-dialog'
 
 const MIN_DURATION = 7
 const MAX_DURATION = 365
@@ -192,6 +193,23 @@ export function PromoteContentModal({
   const [durationDays, setDurationDays] = useState(7)
   const [submitting, setSubmitting] = useState(false)
   const [heroFile, setHeroFile] = useState<File | null>(null)
+  // A picked photo waits here while they frame it (GIFs skip this: a crop would freeze them).
+  const [cropFile, setCropFile] = useState<File | null>(null)
+
+  /** Always prepared, not just when over the cap: the server keeps 1920x1080, so a bigger photo is only upload time. */
+  const applyHeroFile = async (file: File) => {
+    setCompressing(true)
+    const result = await prepareImageUpload(file, IMAGE_TARGETS.promotionHero)
+    setCompressing(false)
+    if (!result.ok) {
+      toast.error(prepareErrorMessage(result, file, IMAGE_TARGETS.promotionHero))
+      return
+    }
+    setHeroFile(result.file)
+    if (result.compressedFrom) {
+      toast.success(`Compressed from ${formatBytes(result.compressedFrom)} to ${formatBytes(result.file.size)}.`)
+    }
+  }
   /** An oversized pick is re-encoded before it becomes the selection. */
   const [compressing, setCompressing] = useState(false)
 
@@ -462,23 +480,8 @@ export function PromoteContentModal({
                     // Let the same file be re-picked after a failure.
                     e.target.value = ''
                     if (!file) return
-                    // Always prepared, not just when over the cap: the server
-                    // keeps 1920x1080, so a bigger photo is only upload time.
-                    setCompressing(true)
-                    const result = await prepareImageUpload(file, IMAGE_TARGETS.promotionHero)
-                    setCompressing(false)
-
-                    if (!result.ok) {
-                      toast.error(prepareErrorMessage(result, file, IMAGE_TARGETS.promotionHero))
-                      return
-                    }
-
-                    setHeroFile(result.file)
-                    if (result.compressedFrom) {
-                      toast.success(
-                        `Compressed from ${formatBytes(result.compressedFrom)} to ${formatBytes(result.file.size)}.`,
-                      )
-                    }
+                    if (file.type === 'image/gif') await applyHeroFile(file)
+                    else setCropFile(file)
                   }}
                 />
               </label>
@@ -514,6 +517,17 @@ export function PromoteContentModal({
           </Button>
           </div>
         </DialogFooter>
+        <ImageCropDialog
+          file={cropFile}
+          width={IMAGE_TARGETS.promotionHero.width}
+          height={IMAGE_TARGETS.promotionHero.height}
+          title="Choose what shows on your listing"
+          onCancel={() => setCropFile(null)}
+          onDone={(cropped) => {
+            setCropFile(null)
+            void applyHeroFile(cropped)
+          }}
+        />
       </DialogContent>
     </Dialog>
   )

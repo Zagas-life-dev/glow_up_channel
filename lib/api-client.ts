@@ -1931,10 +1931,9 @@ export class ApiClient {
       `${API_BASE_URL}/api/promotions/${promotionId}/hero-image`,
       { method: 'PATCH', body: JSON.stringify({ heroImageUrl }) },
     );
-    const json = await this.handleResponse(response) as ApiResponse<{ heroImageUrl: string | null }>;
-    const data = (json as any)?.data;
-    if (!data) throw new Error((json as any)?.message || 'Failed to update the photo');
-    return data.heroImageUrl ?? null;
+    // handleResponse already unwraps `data` (and throws on success: false).
+    const data = await this.handleResponse<{ heroImageUrl: string | null }>(response);
+    return data?.heroImageUrl ?? null;
   }
 
   static async updatePromotionDuration(
@@ -1945,11 +1944,12 @@ export class ApiClient {
       `${API_BASE_URL}/api/promotions/${promotionId}/duration`,
       { method: 'PATCH', body: JSON.stringify({ durationDays }) },
     );
-    const json = await this.handleResponse(response) as ApiResponse<{
+    // handleResponse already unwraps `data`; reading `.data` again threw on every
+    // successful save, so the length changed but the panel said it had failed.
+    const data = await this.handleResponse<{
       duration: number; endDate: string; ended: boolean; remainingDays: number;
-    }>;
-    const data = (json as any)?.data;
-    if (!data) throw new Error((json as any)?.message || 'Failed to update the promotion');
+    }>(response);
+    if (!data) throw new Error('Failed to update the promotion');
     return data;
   }
 
