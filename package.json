@@ -2,6 +2,7 @@
   "name": "glowup-channel",
   "version": "3.5.0-12",
   "private": true,
+  "packageManager": "pnpm@12.26.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -33,7 +34,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "1.0.4",
-    "date-fns": "latest",
+    "date-fns": "4.4.0",
     "docx-preview": "0.4.0",
     "input-otp": "1.4.1",
     "lucide-react": "^0.454.0",

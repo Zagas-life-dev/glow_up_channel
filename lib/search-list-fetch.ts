@@ -69,6 +69,7 @@ const FILTER_KEYS = [
   "dateTo",
   "isRemote",
   "isPaid",
+  "cat",
 ] as const satisfies readonly (keyof SearchFilters)[]
 
 /** Writes the filters into a query string — for the URL, and as a change key. */
@@ -98,7 +99,7 @@ export function parseSearchFilters(
     typeof source === "string" ? new URLSearchParams(source) : source
   const filters: SearchFilters = {}
 
-  for (const key of ["country", "city", "type"] as const) {
+  for (const key of ["country", "city", "type", "cat"] as const) {
     const value = params.get(key)?.trim()
     if (value) filters[key] = value
   }

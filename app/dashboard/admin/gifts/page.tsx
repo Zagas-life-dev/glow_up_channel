@@ -627,7 +627,7 @@ export default function AdminGiftsPage() {
                 <Input
                   id="gift-file"
                   type="file"
-                  accept=".pdf,.doc,.docx,.ppt,.pptx,image/jpeg,image/png,image/gif,image/webp,image/avif"
+                  accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,application/zip,image/jpeg,image/png,image/gif,image/webp,image/avif"
                   onChange={async (e) => {
                     const original = e.target.files?.[0] ?? null
                     if (!original) {
@@ -675,7 +675,8 @@ export default function AdminGiftsPage() {
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   PDF, Word (.doc/.docx), PowerPoint, or an image. Up to 25MB. PDFs, images and
                   .docx render in the app as-is; .doc, .ppt and .pptx are converted to a PDF
-                  first, which needs LibreOffice on the server.
+                  first, which needs LibreOffice on the server. A .zip pack is download-only (no
+                  in-app reader), so downloading is always on for it. Keep zips under 10MB.
                 </p>
 
                 {/* Reading happens in the app either way; this only decides

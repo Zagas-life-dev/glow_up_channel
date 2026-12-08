@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UP-NLP — Board report, December 2026</title>
+<style>
+  :root {
+    --orange:#FF6A00; --navy:#0B1233; --mark:#3D4B8F;
+    --ink:#141a2e; --ink2:#4a5168; --ink3:#7a8099; --line:#e6e8f0; --soft:#f5f6fa; --surface:#fff;
+    --good:#1e8449; --warn:#b9770e; --bad:#c0392b;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif; color:var(--ink); background:var(--soft); }
+  .slide { background:var(--surface); max-width:1080px; margin:28px auto; border-radius:18px; padding:48px 56px; box-shadow:0 1px 3px rgba(11,18,51,.08); page-break-after:always; }
+  .cover { background:var(--navy); color:#fff; position:relative; overflow:hidden; }
+  .cover::after { content:""; position:absolute; right:-120px; top:-120px; width:420px; height:420px; border-radius:50%; background:var(--orange); opacity:.95; }
+  .cover > * { position:relative; z-index:1; }
+  .eyebrow { font-size:13px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--orange); margin:0 0 10px; }
+  .cover .eyebrow { color:#ffb37a; }
+  h1 { font-size:46px; line-height:1.08; margin:0 0 16px; max-width:640px; }
+  h2 { font-size:30px; line-height:1.15; margin:0 0 8px; color:var(--navy); }
+  .lede { font-size:19px; color:var(--ink2); margin:0 0 28px; max-width:760px; }
+  .cover .lede { color:#cfd4e8; max-width:600px; }
+  .ask { display:inline-block; margin-top:22px; background:#fff; color:var(--navy); border-radius:12px; padding:16px 20px; font-weight:600; max-width:620px; }
+  .ask b { color:var(--orange); }
+  .meta { margin-top:40px; color:#9aa2c2; font-size:14px; }
+  .grid { display:grid; gap:16px; }
+  .g4 { grid-template-columns:repeat(4,1fr); } .g3 { grid-template-columns:repeat(3,1fr); } .g2 { grid-template-columns:repeat(2,1fr); }
+  @media (max-width:820px){ .g4,.g3,.g2 { grid-template-columns:1fr 1fr; } .slide { padding:32px 22px; } h1 { font-size:34px; } }
+  .tile { background:var(--soft); border-radius:14px; padding:18px 18px 16px; }
+  .tile .n { font-size:34px; font-weight:800; color:var(--navy); line-height:1.1; font-variant-numeric:tabular-nums; }
+  .tile .n.o { color:var(--orange); }
+  .tile .l { font-size:14px; color:var(--ink2); margin-top:4px; }
+  .card { border:1px solid var(--line); border-radius:14px; padding:20px; }
+  .card h3 { margin:0 0 6px; color:var(--navy); font-size:18px; }
+  .card p { margin:0; color:var(--ink2); font-size:15px; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 9px; border-radius:99px; background:var(--navy); color:#fff; margin-bottom:10px; }
+  .badge.o { background:var(--orange); }
+  table { width:100%; border-collapse:collapse; font-size:15px; margin-top:10px; }
+  th, td { text-align:left; padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--ink3); font-weight:600; font-size:13px; text-transform:uppercase; letter-spacing:.05em; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.pick td { background:#fff4ec; font-weight:600; }
+  tr.total td { font-weight:800; color:var(--navy); border-top:2px solid var(--navy); }
+  .yes { color:var(--good); font-weight:700; } .no { color:var(--bad); font-weight:700; } .mid { color:var(--warn); font-weight:700; }
+  .callout { background:var(--navy); color:#fff; border-radius:14px; padding:20px 24px; margin-top:22px; font-size:17px; }
+  .callout b { color:#ffb37a; }
+  .note { font-size:13px; color:var(--ink3); margin-top:12px; }
+  .chart { margin-top:18px; }
+  .chart svg { width:100%; height:auto; display:block; overflow:visible; }
+  .chart text { font-family:inherit; }
+  .legend { display:flex; gap:18px; font-size:13px; color:var(--ink2); margin-top:8px; flex-wrap:wrap; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  #tip { position:fixed; pointer-events:none; background:var(--navy); color:#fff; font-size:13px; padding:8px 10px; border-radius:8px; opacity:0; transition:opacity .12s; max-width:260px; z-index:10; }
+  .hit { cursor:default; }
+  .flow { display:grid; grid-template-columns:1fr 40px 1fr 40px 1fr; align-items:stretch; gap:0; margin-top:18px; }
+  .flow .arrow { display:flex; align-items:center; justify-content:center; color:var(--orange); font-size:26px; font-weight:800; }
+  @media (max-width:820px){ .flow { grid-template-columns:1fr; } .flow .arrow { transform:rotate(90deg); height:30px; } }
+  .gantt { margin-top:20px; }
+  .grow { display:grid; grid-template-columns:200px 1fr; align-items:center; gap:12px; margin:8px 0; }
+  .grow .lab { font-size:14px; color:var(--ink); font-weight:600; }
+  .grow .lab span { display:block; font-weight:400; color:var(--ink3); font-size:12px; }
+  .track { position:relative; height:30px; background:var(--soft); border-radius:6px; }
+  .bar { position:absolute; top:4px; bottom:4px; border-radius:4px; background:var(--mark); color:#fff; font-size:12px; display:flex; align-items:center; padding-left:8px; white-space:nowrap; }
+  .bar.o { background:var(--orange); }
+  .bar.later { background:repeating-linear-gradient(45deg,#c9cde0,#c9cde0 6px,#dfe2ee 6px,#dfe2ee 12px); color:var(--ink2); }
+  .weeks { display:grid; grid-template-columns:200px 1fr; gap:12px; font-size:12px; color:var(--ink3); }
+  .weeks div:last-child { display:flex; justify-content:space-between; }
+  ul.tight { margin:8px 0 0; padding-left:20px; } ul.tight li { margin:5px 0; color:var(--ink2); }
+  .sources a { color:var(--ink2); }
+  @media print { body { background:#fff; } .slide { box-shadow:none; margin:0 auto; border-radius:0; } }
+</style>
+</head>
+<body>
+<div id="tip" role="tooltip"></div>
+
+<!-- 1. COVER -->
+<section class="slide cover">
+  <p class="eyebrow">Board report · December 2026</p>
+  <h1>UP-NLP: our own matching brain</h1>
+  <p class="lede">A light AI model, trained on UP's own data, that tells every user whether they qualify for a listing and how well it fits them, before they spend an hour applying.</p>
+  <div class="ask">The ask: approve an <b>8-11 week build</b> that costs about <b>$1-2 a month</b> to run, even at 10× today's traffic.</div>
+  <p class="meta">Prepared by the UP product team · Outsidee Solutions</p>
+</section>
+
+<!-- 2. SUMMARY -->
+<section class="slide">
+  <p class="eyebrow">Summary</p>
+  <h2>Better matches, almost no running cost</h2>
+  <p class="lede">UP already has the users, the listings and the behaviour data. UP-NLP turns that data into the feature competitors are only promising.</p>
+  <div class="grid g4">
+    <div class="tile"><div class="n o">~$1-2</div><div class="l">monthly cost of UP-NLP at 10× traffic</div></div>
+    <div class="tile"><div class="n">8-11</div><div class="l">weeks to build phases P0-P4</div></div>
+    <div class="tile"><div class="n">$0</div><div class="l">paid AI APIs. Everything is trained in-house</div></div>
+    <div class="tile"><div class="n">~9,300</div><div class="l">real user actions a month to learn from</div></div>
+  </div>
+  <div class="grid g3" style="margin-top:22px">
+    <div class="card"><span class="badge o">For users</span><h3>"You qualify" before applying</h3><p>Citizenship, degree and experience rules checked against each user's profile.</p></div>
+    <div class="card"><span class="badge o">For users</span><h3>A fit score they can read</h3><p>"92% fit": eligible · goal fit · experience · funding, all shown.</p></div>
+    <div class="card"><span class="badge">For UP</span><h3>Data that compounds</h3><p>Every click, save and CV upload makes the model better. A competitor starting today can't copy that history.</p></div>
+  </div>
+</section>
+
+<!-- 3. WHY NOW -->
+<section class="slide">
+  <p class="eyebrow">Why now</p>
+  <h2>A competitor is pitching exactly this</h2>
+  <p class="lede">Oppverse AI targets the same Nigerian audience with "your next opportunity should find you". It is a waitlist today, with no live product, users or prices. Its pitch is strong, and UP should ship the real thing first.</p>
+  <table>
+    <tr><th>Capability</th><th>Oppverse AI (waitlist)</th><th>UP today</th><th>UP after UP-NLP</th></tr>
+    <tr><td>Live product with real listings</td><td class="no">No</td><td class="yes">Yes, 700 live</td><td class="yes">Yes</td></tr>
+    <tr><td>Eligibility check</td><td class="mid">Promised</td><td class="no">No</td><td class="yes">Yes</td></tr>
+    <tr><td>Readable fit score</td><td class="mid">Promised</td><td class="no">No</td><td class="yes">Yes</td></tr>
+    <tr><td>Goal agent ("MBA in the UK, 2027")</td><td class="mid">Promised</td><td class="no">No</td><td class="yes">Yes</td></tr>
+    <tr><td>CV → profile</td><td class="mid">Promised</td><td class="no">No</td><td class="yes">Yes</td></tr>
+    <tr><td>Application tracker</td><td class="mid">Promised</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Push, email, installable app, Stories, playlists</td><td class="no">No</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+    <tr><td>Revenue line</td><td class="no">None stated</td><td class="yes">Work with us</td><td class="yes">Work with us</td></tr>
+  </table>
+  <div class="callout">UP's lead is <b>distribution and data</b>. UP-NLP closes the one gap in the pitch: <b>intelligence</b>.</div>
+</section>
+
+<!-- 4. WHAT WE BUILD -->
+<section class="slide">
+  <p class="eyebrow">What we build</p>
+  <h2>Three small models working together</h2>
+  <p class="lede">Each model has one job. None of them calls a paid API, and no user data leaves UP.</p>
+  <div class="flow">
+    <div class="card"><span class="badge">A · Understands</span><h3>Sentence encoder</h3><p>Turns listings, CVs and goals into meaning, so "MBA in the UK" finds "Chevening" even with no shared words. An open model, trained further on UP data.</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><span class="badge">B · Checks</span><h3>Eligibility reader</h3><p>Reads each listing's rules (citizenship, degree, years, age, funding). Built from zero on UP labels.</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><span class="badge o">C · Decides</span><h3>Fit scorer</h3><p>Combines it all with user behaviour into one score with reasons. Built from zero on UP clicks, saves and applications.</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:22px">
+    <div class="card"><h3>How it learns</h3><ul class="tight"><li>A daily batch agent reads listings and records eligibility rules (50 a day now, ~300 a day at 10×).</li><li>An in-house model on our own hardware writes the first labels. The team reviews a sample daily.</li><li>The models are retrained on the laptop, offline, at no cost.</li></ul></div>
+    <div class="card"><h3>What users see</h3><ul class="tight"><li>A "You qualify" or "You may not qualify" badge on every card. Listings are never hidden.</li><li>A fit % with a 4-part breakdown.</li><li>Goals: type one sentence, get daily matches by push or email.</li><li>CV upload that fills the profile automatically.</li></ul></div>
+  </div>
+</section>
+
+<!-- 5. DATA -->
+<section class="slide">
+  <p class="eyebrow">Our data · last 30 days</p>
+  <h2>Enough signal to train on today</h2>
+  <p class="lede">Measured from the production database on 8 December 2026.</p>
+  <div class="grid g4">
+    <div class="tile"><div class="n">1,034</div><div class="l">visitors a day (peak 2,359)</div></div>
+    <div class="tile"><div class="n">1,416</div><div class="l">signed-in users this month</div></div>
+    <div class="tile"><div class="n">29</div><div class="l">new listings a day</div></div>
+    <div class="tile"><div class="n">39</div><div class="l">signups a day</div></div>
+    <div class="tile"><div class="n">4,327</div><div class="l">listing clicks</div></div>
+    <div class="tile"><div class="n">3,823</div><div class="l">tracker adds</div></div>
+    <div class="tile"><div class="n">99k</div><div class="l">feed cards seen</div></div>
+    <div class="tile"><div class="n o">2.5%</div><div class="l">of users have education or skills filled in, so CV upload is the biggest data win</div></div>
+  </div>
+</section>
+
+<!-- 6. MODEL CHOICE -->
+<section class="slide">
+  <p class="eyebrow">Model choice</p>
+  <h2>We chose quality: R-trim</h2>
+  <p class="lede">Four options were compared. The cost gap between them is under $2 a month, so quality decided.</p>
+  <div class="chart" id="qchart" aria-label="Estimated quality versus model size"></div>
+  <p class="note">Quality is shown as % of the full model (R). S1 and S2 ranges are estimates from public benchmarks and are now being measured on UP's own click data.</p>
+  <table>
+    <tr><th>Option</th><th class="num">Size</th><th>Quality</th><th>Runs in</th><th class="num">Added cost/month at 10×</th></tr>
+    <tr><td>R · e5-small, fine-tuned</td><td class="num">120 MB</td><td>Best</td><td>Its own service, with cold starts</td><td class="num">~$0.50</td></tr>
+    <tr class="pick"><td>R-trim · same, unused tokens cut ✓</td><td class="num">~40 MB</td><td>Best</td><td>Existing backend, loaded only when needed</td><td class="num">~$1.50-2</td></tr>
+    <tr><td>S2 · UP-Mini transformer</td><td class="num">~15 MB</td><td>~90-95%</td><td>Existing backend</td><td class="num">$0</td></tr>
+    <tr><td>S1 · UP-Static</td><td class="num">~12 MB</td><td>~85-90%</td><td>Anywhere</td><td class="num">$0</td></tr>
+  </table>
+  <div class="callout"><b>Decision:</b> R-trim in production. S1 and S2 are being prototyped as experiments, to measure the gap on real UP data.</div>
+</section>
+
+<!-- 7. COST -->
+<section class="slide">
+  <p class="eyebrow">Cost</p>
+  <h2>UP-NLP is ~2-3% of the bill, even at 10×</h2>
+  <p class="lede">The backend paid $0.17 for 1-8 December (forecast $0.47 for the month). Most of the free tier is still unused.</p>
+  <div class="chart" id="cchart" aria-label="Monthly cost range per line item at 10 times traffic"></div>
+  <div class="legend"><span><i style="background:var(--mark)"></i>Platform cost</span><span><i style="background:var(--orange)"></i>UP-NLP</span><span style="color:var(--ink3)">Bars show the low-high monthly range at 10× traffic</span></div>
+  <table>
+    <tr><th>Line</th><th class="num">Today</th><th class="num">At 10× traffic</th></tr>
+    <tr><td>Vercel frontend (Pro, includes $20 usage credit)</td><td class="num">$20</td><td class="num">$20-40</td></tr>
+    <tr><td>Backend (Cloud Run)</td><td class="num">~$0.50</td><td class="num">$28-31</td></tr>
+    <tr><td>MongoDB Atlas (Flex tier at 10×)</td><td class="num">$0</td><td class="num">$8-30</td></tr>
+    <tr><td>CV files (Cloudinary)</td><td class="num">$0</td><td class="num">$0-5</td></tr>
+    <tr class="pick"><td>UP-NLP (R-trim)</td><td class="num">$0-1</td><td class="num">$1.50-2</td></tr>
+    <tr class="total"><td>Total per month</td><td class="num">~$21</td><td class="num">~$60-110</td></tr>
+  </table>
+  <p class="note">At 10×, the database needs a paid tier with or without UP-NLP: Flex at $8-30/month, or a dedicated M10 at ~$57/month plus storage, which puts the total at ~$105-135. Prices checked 8 December 2026. See the sources at the end.</p>
+</section>
+
+<!-- 8. ROADMAP -->
+<section class="slide">
+  <p class="eyebrow">Roadmap</p>
+  <h2>Live in 8-11 weeks, in five steps</h2>
+  <p class="lede">Each step ships on its own and is useful by itself.</p>
+  <div class="gantt">
+    <div class="weeks"><div></div><div><span>Wk 1</span><span>3</span><span>5</span><span>7</span><span>9</span><span>11</span></div></div>
+    <div class="grow"><div class="lab">P0 · Behaviour tracking<span>skips, dwell, apply clicks</span></div><div class="track"><div class="bar" style="left:0%;width:9%">1 wk</div></div></div>
+    <div class="grow"><div class="lab">P1 · Eligibility data<span>schema + daily batch agent</span></div><div class="track"><div class="bar" style="left:9%;width:18%">1-2 wks</div></div></div>
+    <div class="grow"><div class="lab">P2 · Train UP-NLP<span>models A, B, C</span></div><div class="track"><div class="bar" style="left:27%;width:27%">2-3 wks</div></div></div>
+    <div class="grow"><div class="lab">P3 · CV → profile<span>upload, parse, confirm</span></div><div class="track"><div class="bar" style="left:54%;width:18%">2 wks</div></div></div>
+    <div class="grow"><div class="lab">P4 · In the feed<span>badge, fit %, goals</span></div><div class="track"><div class="bar o" style="left:72%;width:28%">2-3 wks · launch</div></div></div>
+    <div class="grow"><div class="lab">P5 · Grounded chatbot<span>answers only from UP data</span></div><div class="track"><div class="bar later" style="left:72%;width:28%">after launch</div></div></div>
+    <div class="grow"><div class="lab">P6 · Tracker agent<span>parked</span></div><div class="track"><div class="bar later" style="left:86%;width:14%">later</div></div></div>
+  </div>
+</section>
+
+<!-- 9. RISKS -->
+<section class="slide">
+  <p class="eyebrow">Risks</p>
+  <h2>What could go wrong, and the plan for each</h2>
+  <table>
+    <tr><th>Risk</th><th>Plan</th></tr>
+    <tr><td>Eligibility reader gets a rule wrong</td><td>Listings are never hidden, only badged. A daily human review sample. It ships only at ≥90% agreement with reviewed labels.</td></tr>
+    <tr><td>Database fills up (512 MB free cap)</td><td>Move tracking data to a second free cluster now. Budget for a paid tier ($8-30) at around 5-10× traffic.</td></tr>
+    <tr><td>CVs are sensitive personal data</td><td>CVs are processed only by our own model, never sent to outside AI. Files are private and deleted with the account.</td></tr>
+    <tr><td>Labels depend on a laptop being on</td><td>A free GitHub Actions or Oracle Always Free runner can take over. After training, the batch moves into the cloud.</td></tr>
+    <tr><td>Fit score doesn't beat today's ranking</td><td>A/B test against the current ranker on a holdout before full rollout.</td></tr>
+  </table>
+</section>
+
+<!-- 10. DECISION -->
+<section class="slide">
+  <p class="eyebrow">Decision requested</p>
+  <h2>Three approvals</h2>
+  <div class="grid g3" style="margin-top:18px">
+    <div class="card"><span class="badge o">1</span><h3>Build UP-NLP P0-P4</h3><p>8-11 weeks, in-house, using R-trim as the core model.</p></div>
+    <div class="card"><span class="badge o">2</span><h3>Running budget</h3><p>Up to $5/month for UP-NLP, plus database headroom of $8-30/month when traffic grows.</p></div>
+    <div class="card"><span class="badge o">3</span><h3>Data policy</h3><p>No user data goes to outside AI providers. CVs are kept private and deleted with the account.</p></div>
+  </div>
+  <div class="callout">Outcome: every UP user sees <b>what they qualify for</b> and <b>why it fits</b>, on a model UP owns, for about the price of a coffee each month.</div>
+  <p class="note sources">Price sources (checked 8 Dec 2026): <a href="https://cloud.google.com/run/pricing">Cloud Run pricing</a> · <a href="https://www.mongodb.com/pricing">MongoDB Atlas pricing</a> · <a href="https://mongodb.com/docs/atlas/billing/atlas-flex-costs">Atlas Flex costs</a> · <a href="https://vercel.com/docs/plans/pro-plan">Vercel Pro plan</a> · <a href="https://cloudinary.com/documentation/billing_and_plans">Cloudinary billing</a>. Usage figures come from UP's production database, last 30 days.</p>
+</section>
+
+<script>
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const tip = document.getElementById('tip');
+  const css = getComputedStyle(document.documentElement);
+  const C = { mark: css.getPropertyValue('--mark').trim(), orange: css.getPropertyValue('--orange').trim(),
+              ink2: css.getPropertyValue('--ink2').trim(), ink3: css.getPropertyValue('--ink3').trim(), line: css.getPropertyValue('--line').trim() };
+  function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function txt(parent, x, y, s, attrs) { const t = el('text', Object.assign({ x, y, 'font-size': 13, fill: C.ink2 }, attrs || {}), parent); t.textContent = s; return t; }
+  function hover(node, html) {
+    node.classList.add('hit');
+    node.addEventListener('mousemove', e => { tip.innerHTML = html; tip.style.opacity = 1; tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+    node.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+  }
+
+  // --- Cost range chart (horizontal floating bars) ---
+  (function () {
+    const rows = [
+      { k: 'Vercel frontend', lo: 20, hi: 40 },
+      { k: 'Backend (Cloud Run)', lo: 28, hi: 31 },
+      { k: 'MongoDB Atlas (Flex)', lo: 8, hi: 30 },
+      { k: 'CV files (Cloudinary)', lo: 0, hi: 5 },
+      { k: 'UP-NLP (R-trim)', lo: 1.5, hi: 2, nlp: true },
+    ];
+    const W = 960, rowH = 40, top = 10, left = 190, right = 70, H = top + rows.length * rowH + 30, max = 45;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' }, document.getElementById('cchart'));
+    const x = v => left + (v / max) * (W - left - right);
+    for (let v = 0; v <= 40; v += 10) {
+      el('line', { x1: x(v), x2: x(v), y1: top, y2: top + rows.length * rowH, stroke: C.line, 'stroke-width': 1 }, svg);
+      txt(svg, x(v), H - 8, '$' + v, { 'text-anchor': 'middle', fill: C.ink3, 'font-size': 12 });
+    }
+    rows.forEach((r, i) => {
+      const y = top + i * rowH + 8, h = rowH - 16;
+      txt(svg, left - 12, y + h / 2 + 5, r.k, { 'text-anchor': 'end', 'font-weight': r.nlp ? 700 : 400 });
+      const w = Math.max(x(r.hi) - x(r.lo), 6);
+      const bar = el('rect', { x: x(r.lo), y, width: w, height: h, rx: 4, fill: r.nlp ? C.orange : C.mark }, svg);
+      txt(svg, x(r.lo) + w + 8, y + h / 2 + 5, `$${r.lo}-${r.hi}`, { 'font-weight': 600 });
+      const hit = el('rect', { x: left, y: y - 6, width: W - left - right, height: h + 12, fill: 'transparent' }, svg);
+      hover(hit, `<b>${r.k}</b><br>At 10× traffic: $${r.lo}-${r.hi} / month`);
+    });
+  })();
+
+  // --- Quality vs size dot chart with ranges ---
+  (function () {
+    const pts = [
+      { k: 'S1 UP-Static', mb: 12, lo: 85, hi: 90 },
+      { k: 'S2 UP-Mini', mb: 15, lo: 90, hi: 95 },
+      { k: 'R-trim ✓', mb: 40, lo: 100, hi: 100, pick: true },
+      { k: 'R', mb: 120, lo: 100, hi: 100 },
+    ];
+    const W = 960, H = 320, left = 70, right = 40, top = 44, bottom = 46;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' }, document.getElementById('qchart'));
+    const lx = v => Math.log10(v), x0 = lx(8), x1 = lx(160);
+    const x = v => left + (lx(v) - x0) / (x1 - x0) * (W - left - right);
+    const y = v => top + (1 - (v - 80) / 22) * (H - top - bottom);
+    [80, 85, 90, 95, 100].forEach(v => {
+      el('line', { x1: left, x2: W - right, y1: y(v), y2: y(v), stroke: C.line }, svg);
+      txt(svg, left - 10, y(v) + 4, v + '%', { 'text-anchor': 'end', fill: C.ink3, 'font-size': 12 });
+    });
+    [10, 20, 40, 80, 160].forEach(v => txt(svg, x(v), H - bottom + 20, v + ' MB', { 'text-anchor': 'middle', fill: C.ink3, 'font-size': 12 }));
+    txt(svg, (left + W - right) / 2, H - 6, 'Model size (log scale) →', { 'text-anchor': 'middle', fill: C.ink3, 'font-size': 12 });
+    txt(svg, left, top - 6, 'Quality vs full model ↑', { fill: C.ink3, 'font-size': 12 });
+    pts.forEach(p => {
+      const cx = x(p.mb), mid = (p.lo + p.hi) / 2, col = p.pick ? C.orange : C.mark;
+      if (p.hi > p.lo) el('line', { x1: cx, x2: cx, y1: y(p.lo), y2: y(p.hi), stroke: col, 'stroke-width': 2, 'stroke-linecap': 'round' }, svg);
+      el('circle', { cx, cy: y(mid), r: p.pick ? 9 : 7, fill: col, stroke: '#fff', 'stroke-width': 2 }, svg);
+      txt(svg, cx + 14, y(mid) + 4, p.k, { 'font-weight': p.pick ? 700 : 600, fill: '#141a2e' });
+      const hit = el('circle', { cx, cy: y(mid), r: 22, fill: 'transparent' }, svg);
+      hover(hit, `<b>${p.k}</b><br>Size: ~${p.mb} MB<br>Quality: ${p.lo === p.hi ? p.lo + '%' : p.lo + '-' + p.hi + '% (estimate)'}`);
+    });
+  })();
+})();
+</script>
+</body>
+</html>

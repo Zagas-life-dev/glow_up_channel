@@ -10,10 +10,12 @@ import {
   RiCheckLine,
   RiErrorWarningLine,
   RiGraduationCapLine,
-  RiLeafLine,
   RiLoader4Line,
   RiLockLine,
   RiMegaphoneLine,
+  RiCloseLine,
+  RiGroupLine,
+  RiHandHeartLine,
   RiPlantLine,
   RiRocket2Line,
   RiSeedlingLine,
@@ -30,7 +32,9 @@ import { cn } from "@/lib/utils"
 import {
   AUDIENCE,
   BUNDLES,
+  COMMUNITY_ADDON_ID,
   MAX_LISTINGS,
+  PARTNERSHIP,
   RESOURCE_COMMISSION,
   buildOrder,
   earliestStart,
@@ -68,6 +72,8 @@ type Answers = {
   about?: string
   /** A package (bundle) id. */
   size?: string
+  /** Packages only: whether the Community add-on was taken. */
+  community?: boolean
   /** Packages only: the preferred start date. */
   start?: string
   rtype?: string
@@ -83,6 +89,7 @@ type StepId =
   | "goal"
   | "kind"
   | "size"
+  | "addon"
   | "title"
   | "link"
   | "date"
@@ -113,7 +120,7 @@ function path(a: Answers): StepId[] {
     steps.push("about")
   } else if (a.goal === "promote") {
     // Rate card, "How to book": package, start date, then the opportunity itself.
-    steps.push("size", "start", "title", "link", "deadline", "about")
+    steps.push("size", "addon", "start", "title", "link", "deadline", "about")
   } else if (a.goal === "sell") {
     steps.push("title", "rtype", "price", "link", "about")
   }
@@ -128,6 +135,8 @@ function unanswered(step: StepId, a: Answers): boolean {
       return !a.kind
     case "size":
       return !a.size
+    case "addon":
+      return a.community === undefined
     case "link":
       return a.link === undefined
     case "deadline":
@@ -178,7 +187,7 @@ function payloadFrom(a: Answers, earlier: Record<string, string>[]): SubmissionP
     entries: a.goal === "post" ? [...earlier, entryFrom(a)] : [entryFrom(a)],
     duration: "standard",
     bundleId: kind === "promotion" && a.size ? a.size : null,
-    promotions: [],
+    promotions: kind === "promotion" && a.community ? [{ id: COMMUNITY_ADDON_ID, quantity: 1 }] : [],
     revenueShare: kind === "resource" ? RESOURCE_COMMISSION : null,
     contact: {
       name: a.name?.trim() ?? "",
@@ -225,6 +234,9 @@ function answersFrom(payload: SubmissionPayload): { answers: Answers; earlier: R
       answers.goal = "promote"
       // An old pick-your-own order has no package, so the size question asks again.
       answers.size = BUNDLES.some((b) => b.id === payload.bundleId) ? payload.bundleId! : undefined
+      answers.community = answers.size
+        ? payload.promotions.some((chosen) => chosen.id === COMMUNITY_ADDON_ID)
+        : undefined
       break
   }
   return { answers, earlier: answers.goal === "post" ? payload.entries.slice(0, -1) : [] }
@@ -672,7 +684,7 @@ export default function QuestionFlow({
       )
 
     case "size": {
-      const icons = [RiSeedlingLine, RiPlantLine, RiLeafLine]
+      const icons = [RiSeedlingLine, RiPlantLine]
       return frame(
         FLOW.size.title,
         FLOW.size.hint,
@@ -681,7 +693,7 @@ export default function QuestionFlow({
             <Tile
               key={bundle.id}
               icon={icons[i]}
-              label={`${FLOW.size.names[bundle.id] ?? ""} · ${bundle.label}`}
+              label={bundle.label}
               sub={bundle.blurb}
               list={bundle.contents}
               price={naira(bundle.price)}
@@ -689,13 +701,24 @@ export default function QuestionFlow({
               onClick={() => pick({ size: bundle.id })}
             />
           ))}
+
           <a
-            href={whatsappHref(FLOW.size.tailoredMessage)}
+            href={whatsappHref(PARTNERSHIP.message)}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 block w-full py-2 text-center text-base font-semibold underline underline-offset-4"
+            className="flex w-full items-center gap-4 rounded-[22px] border-2 border-dashed border-border bg-card p-4 text-left transition-colors hover:border-up-border-hover"
           >
-            {FLOW.size.tailored}
+            <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-up-lg bg-up-fill text-[26px]">
+              <RiHandHeartLine />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-bold leading-snug">{PARTNERSHIP.label}</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">{PARTNERSHIP.includes}</span>
+              <span className="mt-1.5 block text-sm font-semibold underline underline-offset-4">{FLOW.size.partnerCta}</span>
+            </span>
+            <span className="shrink-0 self-start whitespace-nowrap pt-1 text-right text-sm font-bold text-up-orange-ink">
+              {FLOW.size.from(naira(PARTNERSHIP.fromPrice))}
+            </span>
           </a>
 
           <section className="mt-6 rounded-up-xl border border-border bg-card p-4">
@@ -717,19 +740,66 @@ export default function QuestionFlow({
                   </ul>
                 </div>
               ))}
+              <div>
+                <p className="flex justify-between gap-3 font-semibold">
+                  <span>Community add-on</span>
+                  <span className="text-right text-up-orange-ink">
+                    {BUNDLES.map((bundle) => `${naira(bundle.communityPrice)} (${bundle.runDays} days)`).join(" / ")}
+                  </span>
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Additional promotion through relevant UP community channels. Added to either Distribute option.
+                </p>
+              </div>
+              <div>
+                <p className="flex justify-between gap-3 font-semibold">
+                  <span>{PARTNERSHIP.label}</span>
+                  <span className="text-right text-up-orange-ink">{FLOW.size.from(naira(PARTNERSHIP.fromPrice))}</span>
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">{PARTNERSHIP.blurb}</p>
+              </div>
             </div>
+            <p className="mt-4 text-sm text-muted-foreground">{PARTNERSHIP.note}</p>
 
             <h2 className="mt-5 border-t border-border pt-4 font-bold">{FLOW.size.reach}</h2>
             <ul className="mt-2 space-y-1 text-sm">
               {AUDIENCE.map((stat) => (
                 <li key={stat.label}>
                   <span className="font-semibold tabular-nums">{stat.figure}</span>{" "}
-                  <span className="text-muted-foreground">{stat.label}</span>
+                  <span className="text-muted-foreground">
+                    {stat.label}
+                    {stat.via && ` · ${stat.via}`}
+                  </span>
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-sm text-muted-foreground">{FLOW.size.measured}</p>
           </section>
+        </div>,
+      )
+    }
+
+    case "addon": {
+      const bundle = BUNDLES.find((entry) => entry.id === a.size)
+      return frame(
+        FLOW.addon.title,
+        FLOW.addon.hint,
+        <div role="radiogroup" aria-labelledby="wwu-q" className="grid gap-3">
+          <Tile
+            icon={RiGroupLine}
+            lime
+            label={FLOW.addon.yes}
+            sub={FLOW.addon.yesSub}
+            price={bundle ? `+${naira(bundle.communityPrice)}` : undefined}
+            selected={a.community === true}
+            onClick={() => pick({ community: true })}
+          />
+          <Tile
+            icon={RiCloseLine}
+            label={FLOW.addon.no}
+            sub={FLOW.addon.noSub}
+            selected={a.community === false}
+            onClick={() => pick({ community: false })}
+          />
         </div>,
       )
     }
@@ -803,7 +873,6 @@ export default function QuestionFlow({
       )
 
     case "start": {
-      const limited = BUNDLES.find((b) => b.id === a.size)?.limitedDates
       return frame(
         FLOW.startDate.title,
         FLOW.startDate.hint,
@@ -818,11 +887,6 @@ export default function QuestionFlow({
               onChange={(event) => set({ start: event.target.value })}
             />
             {problems.start && <Problem>{problems.start}</Problem>}
-            {limited && (
-              <p className="mt-3 rounded-up-md bg-up-fill px-3.5 py-2.5 text-sm text-muted-foreground">
-                {FLOW.startDate.limited}
-              </p>
-            )}
           </>,
         ),
       )
@@ -976,6 +1040,11 @@ export default function QuestionFlow({
     }
     add("kind", "Posting", { job: "A job vacancy", event: "An event", opp: "An opportunity" }[a.kind ?? "job"])
     add("size", "Package", bundle && `${bundle.label} · ${naira(bundle.price)} + VAT`)
+    add(
+      "addon",
+      "Community add-on",
+      bundle && (a.community ? `Yes · ${naira(bundle.communityPrice)} + VAT` : "No"),
+    )
     add("start", "Preferred start", prettyDate(a.start))
     add("title", "Name", a.title)
     add("link", "Link", a.link || "No link")

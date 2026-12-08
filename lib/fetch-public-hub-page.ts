@@ -32,6 +32,7 @@ import {
 } from "@/lib/fetch-home-list-page"
 import { deriveSeed, orderByDeadlineLottery } from "@/lib/public-hub-order"
 import { isExtremePromotion, isPromoted } from "@/lib/promotion-boost"
+import { rankByRelevance, understandQuery } from "@/lib/search/fuzzy"
 import {
   MAX_EXTREME_IN_FEED_TOP,
   MAX_PROMOTED_IN_FEED_TOP,
@@ -72,6 +73,8 @@ export interface FetchPublicHubPageParams {
    * listings, the same rule as the home feed.
    */
   viewingCountry?: string | null
+  /** A browse category id (lib/categories); narrows the list to it. */
+  category?: string | null
 }
 
 export async function fetchPublicHubPage({
@@ -82,9 +85,14 @@ export async function fetchPublicHubPage({
   sessionSeed,
   score,
   viewingCountry = null,
+  category = null,
 }: FetchPublicHubPageParams): Promise<HomeListPageResult> {
   const searchTerm = search?.trim() ?? ""
   const isSearching = Boolean(searchTerm)
+  // Typos fixed and similar words added; see lib/search/fuzzy.
+  const understood = isSearching ? understandQuery(searchTerm) : null
+  // A category is a different list from the cached unfiltered one.
+  const isNarrowed = isSearching || Boolean(category)
   const isFirstPage = !cursorLastId
   const cacheKey = HUB_CACHE_KEY[type]
 
@@ -96,7 +104,7 @@ export async function fetchPublicHubPage({
   // A refresh mints a new boot id, which drops these entries and the seed with
   // them — that is what makes every refresh a new order.
   let page: HomeListPageResult | null = null
-  if (isFirstPage && !isSearching) {
+  if (isFirstPage && !isNarrowed) {
     const cached = getContentCache<HomeListItem>(cacheKey)
     if (cached?.items?.length) {
       page = {
@@ -112,7 +120,9 @@ export async function fetchPublicHubPage({
     type,
     cursorLastId,
     backendUrl,
-    query: isSearching ? { search: searchTerm } : undefined,
+    query: isNarrowed
+      ? { search: understood?.apiSearch, filters: category ? { cat: category } : undefined }
+      : undefined,
     cache: false,
     throwOnError: true,
     viewingCountry,
@@ -125,8 +135,8 @@ export async function fetchPublicHubPage({
   // Search results keep the API's ordering. Someone who typed a query is
   // looking for specific listings, and reshuffling matches under them would
   // make the same search look broken twice in a row.
-  const ordered = isSearching
-    ? scored
+  const ordered = understood
+    ? rankByRelevance(scored, understood)
     : orderByDeadlineLottery(scored, {
         seed: deriveSeed(sessionSeed ?? 0, type, cursorLastId ?? "first"),
       })
@@ -159,7 +169,7 @@ export async function fetchPublicHubPage({
 
   const result: HomeListPageResult = { ...page, items }
 
-  if (isFirstPage && !isSearching && !cameFromCache && page.items.length > 0) {
+  if (isFirstPage && !isNarrowed && !cameFromCache && page.items.length > 0) {
     setContentCache(cacheKey, {
       items: page.items,
       lastId: result.lastId,

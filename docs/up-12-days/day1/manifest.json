@@ -1,0 +1,14 @@
+{
+  "title": "First Job Pack",
+  "zipName": "day1-first-job-pack",
+  "items": [
+    { "type": "pdf",  "src": "00-start-here.html",       "out": "00 Start Here.pdf" },
+    { "type": "pdf",  "src": "01-proof-workbook.html",    "out": "01 Proof Without Experience Workbook.pdf" },
+    { "type": "docx", "script": "cv_and_letters.py",      "out": "02 CV Templates.docx" },
+    { "type": "docx", "script": "cv_and_letters.py",      "out": "03 Cover Letters and Emails.docx" },
+    { "type": "pdf",  "src": "04-interview-kit.html",     "out": "04 Interview Kit.pdf" },
+    { "type": "xlsx", "script": "tracker.cjs",            "out": "05 Application Tracker.xlsx" },
+    { "type": "pdf",  "src": "06-linkedin-guide.html",    "out": "06 LinkedIn and Online Profile Guide.pdf", "tiers": ["paid"] },
+    { "type": "pdf",  "src": "07-job-search-map.html",    "out": "07 Nigeria Job Search Map.pdf", "tiers": ["paid"] }
+  ]
+}

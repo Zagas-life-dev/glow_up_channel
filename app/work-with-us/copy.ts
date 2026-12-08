@@ -46,18 +46,20 @@ export const FLOW = {
     opp: { label: "An opportunity", sub: "Scholarship, grant, fellowship, programme, competition" },
   },
   size: {
-    title: "How big a push?",
-    hint: "Bigger means more places, for longer. VAT is added at checkout.",
-    names: {
-      "bundle-boost": "Small",
-      "bundle-distribute": "Medium",
-      "bundle-campaign": "Big",
-    } as Record<string, string>,
-    tailored: "Need something tailored? Reach out",
-    includes: "What each package includes",
+    title: "How long should we promote it?",
+    hint: "On the web app, in relevant emails and through push notifications. VAT is added at checkout.",
+    includes: "What each option includes",
     reach: "Who you reach",
-    measured: "Every package ends with a performance summary: what we delivered, clicks through to your link, and what happened next.",
-    tailoredMessage: "Hi UP, I'd like a custom promotion, partnership or larger campaign.",
+    partnerCta: "Talk to us about a partnership",
+    from: (price: string) => `From ${price}/month`,
+  },
+  addon: {
+    title: "Add community promotion?",
+    hint: "We also share it in the relevant UP community channels, for the same length of time.",
+    yes: "Yes, add it",
+    yesSub: "Shared in relevant UP community channels",
+    no: "No thanks",
+    noSub: "Just the web app, email and push",
   },
   title: {
     question: {
@@ -104,7 +106,6 @@ export const FLOW = {
   startDate: {
     title: "When should it start?",
     hint: "Book at least 5 working days before your start date. We confirm your go-live date.",
-    limited: "Distribute and Campaign start dates are limited, so we confirm them in the order payments arrive.",
     error: "Pick a start date at least 5 working days from today.",
   },
   where: {
@@ -229,15 +230,14 @@ export const SUCCESS = {
     "We review your opportunity.",
     "Email us your logo, quoting your order ID, if you'd like it on the promotion.",
     "We confirm your go-live date and publish.",
-    "Your performance summary follows within 5 working days of your package ending.",
   ],
   support: "Need to update something? Get in touch and quote your order ID.",
   seePackages: "See packages",
   crossSell: {
     listing:
-      "Want more people to see it? Boost, Distribute and Campaign put your listing in front of more of our audience.",
+      "Want more people to see it? Distribute promotes it on the web app, in relevant emails and through push notifications, for 7 or 30 days.",
     promotion:
-      "Need something more tailored? For custom promotions, partnerships and larger campaigns, get in touch.",
+      "Need something more tailored? Partnerships start from ₦250,000 a month and are scoped with you. Get in touch.",
   },
 }
 

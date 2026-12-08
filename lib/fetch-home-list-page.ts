@@ -11,6 +11,7 @@ import {
   type ContentCacheType,
 } from "@/lib/content-cache-session"
 import { normalizeFeedListItem } from "@/lib/feed-content-type"
+import { categoryTagsParam } from "@/lib/categories"
 
 export const HOME_LIST_PAGE_SIZE = 20
 
@@ -37,6 +38,13 @@ export type SearchFilters = {
   dateField?: "deadline" | "posted"
   isRemote?: boolean
   isPaid?: boolean
+  /**
+   * A browse category id (lib/categories). Sent as the `tags` param — the
+   * category's taxonomy ids — so the backend never needs to know the names.
+   */
+  cat?: string
+  /** Raw taxonomy ids, comma separated — "more like this" lookups. */
+  tags?: string
 }
 
 /** Drops empty values so a blank filter never reaches the query string. */
@@ -45,6 +53,11 @@ function filterQueryParams(filters?: SearchFilters): [string, string][] {
   const out: [string, string][] = []
   for (const [key, value] of Object.entries(filters)) {
     if (value === undefined || value === null) continue
+    if (key === "cat") {
+      const tags = categoryTagsParam(String(value))
+      if (tags) out.push(["tags", tags])
+      continue
+    }
     if (typeof value === "string") {
       const trimmed = value.trim()
       if (trimmed) out.push([key, trimmed])

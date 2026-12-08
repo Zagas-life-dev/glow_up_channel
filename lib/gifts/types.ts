@@ -195,6 +195,14 @@ export function isClientRenderedGift(fileType: string | null): boolean {
   return fileType !== null && CLIENT_RENDERED_FILE_TYPES.has(fileType)
 }
 
+/**
+ * True for a zip gift pack. It has no in-app viewer, so the page offers a
+ * download instead (the backend always allows downloading a zip).
+ */
+export function isArchiveGift(fileType: string | null): boolean {
+  return fileType === "zip"
+}
+
 /** Human-readable file size for the gift card, e.g. "2.4 MB". */
 export function formatGiftSize(bytes: number | null): string | null {
   if (!bytes || bytes <= 0) return null

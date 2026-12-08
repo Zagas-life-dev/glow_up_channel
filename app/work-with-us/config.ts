@@ -3,7 +3,7 @@
  * Prices live here only — the browser uses them to show a breakdown, the server
  * uses the same numbers to charge, so the two can never drift apart.
  *
- * The numbers follow the UP Rate Card: Launch Copy (3 Nov 2026). Launch prices
+ * The numbers follow UP Distribution & Partnership Pricing (Dec 2026). Prices
  * are in naira and exclude VAT, which is added at checkout.
  */
 
@@ -192,97 +192,98 @@ export const PROMOTION_ITEMS: PromotionItem[] = [
 export const MAX_PROMOTION_QUANTITY = 20
 
 // ---------------------------------------------------------------------------
-// Packages — rate card, "Our distribution packages" 02–04
+// Packages — UP Distribution & Partnership Pricing (Dec 2026)
 // ---------------------------------------------------------------------------
 
 /**
- * The three paid packages. The price is fixed, so `contents` is only ever read
- * out on the card — nothing in it is added up. Ids are unchanged from the old
- * bundles so earlier orders still resolve.
+ * Distribute is the one standard service: the client picks 7 or 30 days and
+ * whether to add community promotion. Social media is not sold here — it is
+ * reserved for partners. Prices exclude VAT, which is added at checkout.
  */
 export type Bundle = {
   id: string
   label: string
   /** The one-line promise under the name. */
   blurb: string
-  /** Who it is for. */
-  forWho: string
   price: number
   /** The short version, on the tile. */
   contents: string[]
-  /** Everything in it, word for word from the rate card, listed under the tiles. */
+  /** Everything in it, word for word from the price list, listed under the tiles. */
   details: string[]
   /** How long the platform placement inside it runs. */
   runDays: number
-  /** Distribute and Campaign start dates are limited and go in payment order. */
-  limitedDates?: boolean
+  /** What the Community add-on costs on top of this duration. */
+  communityPrice: number
 }
 
 export const BUNDLES: Bundle[] = [
   {
-    id: "bundle-boost",
-    label: "Boost",
-    blurb: "Give your opportunity an extra push.",
-    forWho: "More visibility and a targeted push.",
-    price: 20000,
-    contents: ["14 days featured", "Email to 2,000 matched subscribers", "One community push", "Stories + roundup"],
+    id: "distribute-7",
+    label: "Distribute – 7 days",
+    blurb: "A week of promotion across UP's platform.",
+    price: 25000,
+    contents: ["7 days on the web app", "Relevant email distribution", "Available push notifications"],
     details: [
-      "14 days featured on the UP platform",
-      "One email to a targeted group of up to 2,000 subscribers matched to your opportunity",
-      "Inclusion in one opportunity roundup",
-      "One community push",
-      "Social media stories",
-      "A performance summary",
+      "Promotion through UP's digital platform infrastructure for 7 days",
+      "The web app, relevant email distribution and available push notifications",
     ],
-    runDays: 14,
+    runDays: 7,
+    communityPrice: 10000,
   },
   {
-    id: "bundle-distribute",
-    label: "Distribute",
-    blurb: "Reach more people. Stay visible for a month.",
-    forWho: "Broader reach and repeated exposure across UP's channels.",
-    price: 50000,
-    contents: ["30 days featured", "Top of the midweek email (10,000)", "Two community pushes", "A dedicated carousel"],
+    id: "distribute-30",
+    label: "Distribute – 30 days",
+    blurb: "Extended promotion for a whole month.",
+    price: 75000,
+    contents: ["30 days on the web app", "Relevant email distribution", "Available push notifications"],
     details: [
-      "30 days featured on the UP platform",
-      "Top placement in the midweek email to our full list of 10,000 subscribers",
-      "Inclusion in two opportunity roundups",
-      "Two community pushes",
-      "One dedicated social media carousel",
-      "Social media stories",
-      "A performance summary",
+      "Extended promotion through UP's digital platform infrastructure for 30 days",
+      "The web app, relevant email distribution and available push notifications",
     ],
     runDays: 30,
-    limitedDates: true,
-  },
-  {
-    id: "bundle-campaign",
-    label: "Campaign",
-    blurb: "Make your opportunity hard to miss.",
-    forWho: "A coordinated 30-day campaign with content made for your opportunity.",
-    price: 125000,
-    contents: ["30 days featured", "Its own email to all 10,000", "Two carousels + a video", "Four community pushes"],
-    details: [
-      "30 days featured on the UP platform",
-      "A dedicated email about your opportunity only, sent to all 10,000 subscribers",
-      "Two dedicated social media carousels",
-      "One dedicated promotional video",
-      "Inclusion in four opportunity roundups",
-      "Four community pushes",
-      "Social media stories",
-      "A performance summary with recommendations for what to do next",
-    ],
-    runDays: 30,
-    limitedDates: true,
+    communityPrice: 30000,
   },
 ]
 
-/** Who a package reaches — rate card, "The UP audience". */
-export const AUDIENCE: { figure: string; label: string }[] = [
+/**
+ * The id the Community add-on is stored under in `promotions`. It runs no
+ * platform placement of its own, so `promotionRunDays` adds nothing for it.
+ */
+export const COMMUNITY_ADDON_ID = "community-addon"
+
+export function communityAddOnLabel(bundle: Bundle): string {
+  return `Community add-on (${bundle.runDays} days)`
+}
+
+/**
+ * The packages sold before the Dec 2026 price list. Nothing here can be bought;
+ * they stay so older orders still resolve their run length in the review queue.
+ */
+const LEGACY_BUNDLES: { id: string; runDays: number }[] = [
+  { id: "bundle-boost", runDays: 14 },
+  { id: "bundle-distribute", runDays: 30 },
+  { id: "bundle-campaign", runDays: 30 },
+]
+
+/**
+ * Partner is not a fixed package and is never checked out online: the monthly
+ * fee is where the conversation starts. Social media promotion lives here.
+ */
+export const PARTNERSHIP = {
+  label: "Partner",
+  fromPrice: 250000,
+  blurb: "A tailored promotional partnership designed around your objectives, audience and campaign requirements.",
+  includes: "Social media promotion is reserved for partners.",
+  note: "All promotional partnerships are subject to consultation and a tailored proposal. Final deliverables, campaign duration, channels and fees are agreed based on the organisation's objectives and requirements.",
+  message: "Hi UP, I'd like to talk about a promotional partnership.",
+}
+
+/** Who a package reaches, and through what. */
+export const AUDIENCE: { figure: string; label: string; via?: string }[] = [
   { figure: "11,500+", label: "registered platform users" },
   { figure: "10,000+", label: "email subscribers" },
-  { figure: "7,500+", label: "social media followers" },
-  { figure: "5,200+", label: "community members" },
+  { figure: "5,200+", label: "community members", via: "with the Community add-on" },
+  { figure: "7,500+", label: "social media followers", via: "Partner only" },
 ]
 
 /** Bookings need this many working days' notice before the start date. */
@@ -315,7 +316,7 @@ export function promotionRunDays(promotions: { id: string; quantity: number }[])
       days += item.runDays * chosen.quantity
       continue
     }
-    const bundle = BUNDLES.find((entry) => entry.id === chosen.id)
+    const bundle = [...BUNDLES, ...LEGACY_BUNDLES].find((entry) => entry.id === chosen.id)
     if (bundle) days += bundle.runDays * chosen.quantity
   }
   return days > 0 ? days : null
@@ -430,9 +431,9 @@ export type SubmissionPayload = {
   entries: Record<string, string>[]
   /** How long paid listings stay up. Every other kind ignores it. */
   duration: Duration
-  /** A signature bundle, when one was picked instead of individual items. */
+  /** The Distribute package picked, for promotions. */
   bundleId: string | null
-  /** Chosen promotion items. Empty for every other track. */
+  /** Add-ons to the package — only ever the Community add-on now. Empty for every other track. */
   promotions: { id: string; quantity: number }[]
   /** UP's commission, for resources only. Always `RESOURCE_COMMISSION` now. */
   revenueShare: number | null
@@ -471,12 +472,19 @@ export function buildOrder(payload: SubmissionPayload): Order {
   // Listings are free and resources pay by commission, so only a package costs anything.
   if (!bundle) return { lines: [], total: 0 }
 
-  const vat = Math.round(bundle.price * VAT_RATE)
-  return {
-    lines: [
-      { label: `${bundle.label} package`, quantity: 1, unitPrice: bundle.price, total: bundle.price },
-      { label: VAT_LABEL, quantity: 1, unitPrice: vat, total: vat },
-    ],
-    total: bundle.price + vat,
+  const lines: OrderLine[] = [
+    { label: bundle.label, quantity: 1, unitPrice: bundle.price, total: bundle.price },
+  ]
+  if (payload.promotions.some((chosen) => chosen.id === COMMUNITY_ADDON_ID)) {
+    lines.push({
+      label: communityAddOnLabel(bundle),
+      quantity: 1,
+      unitPrice: bundle.communityPrice,
+      total: bundle.communityPrice,
+    })
   }
+  const subtotal = lines.reduce((sum, line) => sum + line.total, 0)
+  const vat = Math.round(subtotal * VAT_RATE)
+  lines.push({ label: VAT_LABEL, quantity: 1, unitPrice: vat, total: vat })
+  return { lines, total: subtotal + vat }
 }

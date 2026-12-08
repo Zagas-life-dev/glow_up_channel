@@ -55,6 +55,10 @@ import { useFeedSeen } from "@/hooks/use-feed-seen"
 import { useViewingCountry, viewingCountryName, withViewingCountryParam } from "@/lib/geo/viewing-country"
 import LandingPage from "@/components/landing/landing-page"
 import { WeeklyGoalCard } from "@/components/progress/weekly-goal-card"
+import { CategoryPicker } from "@/components/categories/category-picker"
+import { CategoryTour } from "@/components/categories/category-tour"
+import { getCategory } from "@/lib/categories"
+import { useRouter } from "next/navigation"
 
 type TabType = 'all' | 'opportunities' | 'jobs' | 'events' | 'resources'
 
@@ -91,12 +95,22 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<TabType>(
     () => (savedState?.state?.activeTab as TabType) || 'all',
   )
+  // The browse category picked on each per-type tab (lib/categories). For
+  // You has none: picking one there opens search across every type.
+  const [categoryByTab, setCategoryByTab] = useState<Partial<Record<TabType, string>>>(
+    () => (savedState?.state?.categoryByTab as Partial<Record<TabType, string>>) ?? {},
+  )
+  const activeCategory = activeTab === 'all' ? null : categoryByTab[activeTab] ?? null
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const router = useRouter()
   const [initialFeed] = useState<{ items: any[], lastId: string | null } | null>(() => {
     const s = savedState
     const tab = (s?.state?.activeTab as TabType) || 'all'
+    const savedCategory = tab === 'all' ? null : (s?.state?.categoryByTab as Record<string, string> | undefined)?.[tab]
+    const savedKey = savedCategory ? `home_${tab}_${savedCategory}` : `home_${tab}`
     // Prefer page-state restore (exact tab + scroll). For "all" tab don't use content cache here so
     // signed-in users never get anonymous cached feed as initial state; they'll get recommendations from API.
-    if (s?.feed && s.feed.storageKey === `home_${tab}`) {
+    if (s?.feed && s.feed.storageKey === savedKey) {
       return { items: (s.feed.items || []) as any[], lastId: s.feed.lastId ?? null }
     }
     // The shared per-type cache is not used as a seed: it holds pages in the
@@ -116,7 +130,10 @@ export default function Home() {
   const countryName = useMemo(() => viewingCountryName(viewingSelection), [viewingSelection])
 
   // Storage key based on active tab
-  const storageKey = useMemo(() => `home_${activeTab}`, [activeTab])
+  const storageKey = useMemo(
+    () => (activeCategory ? `home_${activeTab}_${activeCategory}` : `home_${activeTab}`),
+    [activeTab, activeCategory],
+  )
 
   // Fetch function for "all" tab (personalized unified recommendations or anonymous
   // public feed). Lives in lib/for-you-feed so the background prefetcher warms the
@@ -139,7 +156,7 @@ export default function Home() {
 
   // Fetch function for individual content types (same lastId pagination as Opportunities/Jobs)
   const fetchContentByType = useCallback(
-    async (type: HomeListType, cursorLastId: string | null) => {
+    async (type: HomeListType, cursorLastId: string | null, category: string | null = null) => {
       if (!backendUrl) {
         console.warn("Backend URL not configured")
         return { items: [], lastId: null, hasMore: false }
@@ -156,6 +173,7 @@ export default function Home() {
         // Read from storage at call time, not from context: the provider only
         // loads the saved choice in an effect, after the first fetch can fire.
         viewingCountry: viewingCountryName(),
+        query: category ? { filters: { cat: category } } : undefined,
       })
 
       // "Best for you", drawn rather than sorted: score the page for this
@@ -191,9 +209,9 @@ export default function Home() {
         events: "events",
         resources: "resources",
       }
-      return fetchContentByType(typeMap[activeTab], lastId)
+      return fetchContentByType(typeMap[activeTab], lastId, activeCategory)
     },
-    [activeTab, fetchAllContent, fetchContentByType]
+    [activeTab, activeCategory, fetchAllContent, fetchContentByType]
   )
 
   // Signed-out visitors get the marketing landing page instead of the feed, so the
@@ -232,14 +250,34 @@ export default function Home() {
   // Reset when tab changes. Skipped on mount, where the pagination hook has
   // already fetched (or restored) the first page — running it there too would
   // throw away a restored feed and the scroll depth that goes with it.
-  const fetchedTabRef = useRef(activeTab)
+  const fetchedTabRef = useRef(`${activeTab}|${activeCategory ?? ''}`)
   useEffect(() => {
-    if (fetchedTabRef.current === activeTab) return
-    fetchedTabRef.current = activeTab
+    const key = `${activeTab}|${activeCategory ?? ''}`
+    if (fetchedTabRef.current === key) return
+    fetchedTabRef.current = key
     restoredFromCacheRef.current = false
     resetContent()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: run only when tab changes
-  }, [activeTab])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: run only when tab or category changes
+  }, [activeTab, activeCategory])
+
+  const pickCategory = useCallback(
+    (id: string | null) => {
+      if (activeTab === 'all') {
+        // For You is ranked across every type, so a category there is a
+        // search across every type.
+        if (id) router.push(`/search?cat=${encodeURIComponent(id)}`)
+        return
+      }
+      setCategoryByTab((current) => {
+        const next = { ...current }
+        if (id) next[activeTab] = id
+        else delete next[activeTab]
+        return next
+      })
+      window.scrollTo({ top: 0 })
+    },
+    [activeTab, router],
+  )
 
   // Reset feed only when user actually logs in/out, not when auth first settles (avoids double fetch with enabled defer)
   const prevAuthRef = useRef<boolean | undefined>(undefined)
@@ -255,7 +293,7 @@ export default function Home() {
   // Save tab, feed and scroll when leaving home, so coming back from a listing
   // lands on the same tab at the same depth (session-scoped; works for all users).
   useSavePageStateOnLeave(HOME_PATH, () => ({
-    state: { activeTab },
+    state: { activeTab, categoryByTab },
     feed: {
       storageKey,
       items: allContent,
@@ -521,7 +559,15 @@ export default function Home() {
             />
           </div>
           {/* The country the feed is ranked for moved to Settings → Feed & stories
-              (Nov 2026), so the bar holds only the tabs. */}
+              (Nov 2026). The bar holds the tabs and the category picker. */}
+          <CategoryPicker
+            feed={activeTab === 'all' ? 'all' : activeTab}
+            value={activeCategory}
+            onChange={pickCategory}
+            open={pickerOpen}
+            onOpenChange={setPickerOpen}
+            compact
+          />
         </div>
       </div>
 
@@ -597,7 +643,9 @@ export default function Home() {
               activeTab === "all" ? "Loading your feed…" : `Loading ${activeTab}…`
             }
             emptyMessage={
-              // Resources have no location, so the country never empties that tab.
+              activeCategory
+                ? `No ${activeTab} in ${getCategory(activeCategory)?.label ?? 'this category'} right now. Try another category.`
+                : // Resources have no location, so the country never empties that tab.
               countryName && isAuthenticated && activeTab !== "resources"
                 ? `No listings available for ${countryName} for now. Change the country in Settings → Feed & stories.`
                 : activeTab === "all"
@@ -606,6 +654,7 @@ export default function Home() {
             }
           />
         )}
+        <CategoryTour enabled={!feedLoading} onShowMe={() => setPickerOpen(true)} />
 
         {/* Infinite scroll sentinel */}
         <div

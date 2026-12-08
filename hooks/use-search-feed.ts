@@ -17,6 +17,8 @@ import {
 } from "@/lib/search-list-fetch"
 import type { HomeListItem, HomeListType } from "@/lib/fetch-home-list-page"
 import { trackSearch } from "@/lib/tracking"
+import { rankByRelevance, understandQuery, type UnderstoodQuery } from "@/lib/search/fuzzy"
+import { loadCategoryData } from "@/hooks/use-category-data"
 
 type SearchFeedItem = HomeListItem & { _id: string }
 
@@ -44,9 +46,28 @@ export function useSearchFeed(
   const activeFilters = useMemo(() => parseSearchFilters(filtersKey), [filtersKey])
   const filtersNarrow = hasActiveFilters(activeFilters)
 
+  // Typos fixed and similar words added (lib/search/fuzzy). Recomputed when the
+  // live vocabulary lands, so the first search of a visit is corrected too.
+  const [vocabReady, setVocabReady] = useState(0)
+  useEffect(() => {
+    void loadCategoryData().then((data) => {
+      if (data) setVocabReady((n) => n + 1)
+    })
+  }, [])
+  const understood: UnderstoodQuery | null = useMemo(
+    () => (searchQuery.trim() ? understandQuery(searchQuery) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- vocabReady re-reads the loaded vocabulary
+    [searchQuery, vocabReady],
+  )
+  const apiSearch = understood?.apiSearch ?? ""
+  const rank = useCallback(
+    <T extends Record<string, unknown>>(rows: T[]): T[] => (understood ? rankByRelevance(rows, understood) : rows),
+    [understood],
+  )
+
   const runFetch = useCallback(
     async (mode: "reset" | "more") => {
-      const term = searchQuery.trim()
+      const term = apiSearch.trim()
       // A filter on its own is a search: "everything closing this week" needs
       // no keyword to be a sensible thing to ask for.
       if (!term && !hasActiveFilters(activeFilters)) {
@@ -92,13 +113,14 @@ export function useSearchFeed(
           if (requestId !== requestIdRef.current) return
 
           singleLastIdRef.current = page.lastId
+          const rankedPage = rank(page.items)
 
           if (mode === "reset") {
-            setItems(page.items as SearchFeedItem[])
+            setItems(rankedPage as SearchFeedItem[])
           } else {
             setItems((prev) => {
               const seen = new Set(prev.map((i) => i._id))
-              const next = page.items.filter((i) => !seen.has(String(i._id)))
+              const next = rankedPage.filter((i) => !seen.has(String(i._id)))
               return [...prev, ...(next as SearchFeedItem[])]
             })
           }
@@ -117,13 +139,14 @@ export function useSearchFeed(
 
           allCursorsRef.current = result.cursors
           allHasMoreRef.current = result.hasMoreByType
+          const rankedAll = rank(result.items)
 
           if (mode === "reset") {
-            setItems(result.items as SearchFeedItem[])
+            setItems(rankedAll as SearchFeedItem[])
           } else {
             setItems((prev) => {
               const seen = new Set(prev.map((i) => i._id))
-              const next = result.items.filter((i) => !seen.has(String(i._id)))
+              const next = rankedAll.filter((i) => !seen.has(String(i._id)))
               return [...prev, ...(next as SearchFeedItem[])]
             })
           }
@@ -141,7 +164,7 @@ export function useSearchFeed(
         }
       }
     },
-    [searchQuery, activeTab, activeFilters, backendUrl],
+    [apiSearch, activeTab, activeFilters, backendUrl, rank],
   )
 
   const reset = useCallback(() => {
@@ -160,8 +183,9 @@ export function useSearchFeed(
       // trackSearch itself dedupes to one event per session per day.
       if (searchQuery.trim()) trackSearch()
       void runFetch("reset")
-    }, 400)
+    }, 250)
     return () => clearTimeout(timer)
+    // 250ms: fast enough to feel instant, long enough to skip mid-word requests.
   }, [searchQuery, activeTab, runFetch])
 
   return {
@@ -174,6 +198,8 @@ export function useSearchFeed(
     /** Something to search on: a keyword, a filter, or both. */
     hasQuery: Boolean(searchQuery.trim()) || filtersNarrow,
     hasKeyword: Boolean(searchQuery.trim()),
+    /** How the query was read: typo fixes and the words searched. */
+    understood,
     hasFilters: filtersNarrow,
   }
 }

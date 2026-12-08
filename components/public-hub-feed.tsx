@@ -35,6 +35,10 @@ import {
 } from "@/hooks/use-personalized-ranking"
 import { useCursorPagination } from "@/hooks/use-cursor-pagination"
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll"
+import { CategoryPicker } from "@/components/categories/category-picker"
+import { CategoryTour } from "@/components/categories/category-tour"
+import { getCategory } from "@/lib/categories"
+import { understandQuery } from "@/lib/search/fuzzy"
 
 /** Per-hub copy and styling. Everything else on these pages is identical. */
 export interface PublicHubConfig {
@@ -89,6 +93,12 @@ export default function PublicHubFeed({ config }: { config: PublicHubConfig }) {
   /** The debounced term actually sent to the API. */
   const [activeSearch, setActiveSearch] = useState(searchInput)
   const [promoted, setPromoted] = useState<Record<string, unknown>[]>([])
+  /** Browse category (lib/categories), from `?cat=` or the picker. */
+  const [category, setCategory] = useState<string | null>(() => {
+    const fromUrl = searchParams.get("cat")
+    return getCategory(fromUrl) ? fromUrl : null
+  })
+  const [pickerOpen, setPickerOpen] = useState(false)
 
   // Restore a feed left behind by an earlier visit in this session. Only the
   // unsearched list is ever restored — a saved search would strand the reader
@@ -99,6 +109,7 @@ export default function PublicHubFeed({ config }: { config: PublicHubConfig }) {
   const [restored] = useState<{ items: unknown[]; lastId: string | null } | null>(() => {
     if (!saved?.feed || saved.feed.storageKey !== `hub_${type}`) return null
     if (saved.state?.search) return null
+    if (getCategory(searchParams.get("cat"))) return null
     return { items: saved.feed.items ?? [], lastId: saved.feed.lastId ?? null }
   })
   const restoredFromSessionRef = useRef(Boolean(restored?.items?.length))
@@ -144,9 +155,10 @@ export default function PublicHubFeed({ config }: { config: PublicHubConfig }) {
           rankForFeedRef.current(rows, { preserveOrder: true, dropExpired: false }) as typeof rows,
         // Read at call time: the picked country reloads the page when changed.
         viewingCountry: viewingCountryName(),
+        category,
       })
     },
-    [backendUrl, type, activeSearch],
+    [backendUrl, type, activeSearch, category],
   )
 
   const {
@@ -177,14 +189,29 @@ export default function PublicHubFeed({ config }: { config: PublicHubConfig }) {
   // the hook has already issued (or restored) the first page — running it there
   // too would fire every visit's first request twice.
   // Compared by value, so Strict Mode's second run of this effect is a no-op too.
-  const fetchedSearchRef = useRef(activeSearch)
+  const fetchedSearchRef = useRef(`${activeSearch}|${category ?? ""}`)
   useEffect(() => {
-    if (fetchedSearchRef.current === activeSearch) return
-    fetchedSearchRef.current = activeSearch
+    const key = `${activeSearch}|${category ?? ""}`
+    if (fetchedSearchRef.current === key) return
+    fetchedSearchRef.current = key
     restoredFromSessionRef.current = false
     reset()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the term changes
-  }, [activeSearch])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the term or category changes
+  }, [activeSearch, category])
+
+  // What the search was read as, for the "Showing results for" line.
+  const correctedSearch = useMemo(
+    () => (activeSearch ? understandQuery(activeSearch).corrected : null),
+    [activeSearch],
+  )
+
+  // Keep `?cat=` in the address bar, so a category view can be shared.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (category) url.searchParams.set("cat", category)
+    else url.searchParams.delete("cat")
+    if (url.toString() !== window.location.href) window.history.replaceState(window.history.state, "", url)
+  }, [category])
 
   // Promoted placements for this content type, deferred a tick so the listing
   // request gets the connection first.
@@ -267,7 +294,7 @@ export default function PublicHubFeed({ config }: { config: PublicHubConfig }) {
   useSavePageStateOnLeave(path, () => ({
     state: { search: activeSearch },
     feed: {
-      storageKey: `hub_${type}`,
+      storageKey: category ? `hub_${type}_${category}` : `hub_${type}`,
       items,
       lastId: getLastId?.() ?? null,
     },
@@ -331,6 +358,13 @@ export default function PublicHubFeed({ config }: { config: PublicHubConfig }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <CategoryPicker
+              feed={type}
+              value={category}
+              onChange={(id) => setCategory(id)}
+              open={pickerOpen}
+              onOpenChange={setPickerOpen}
+            />
             <span className="text-xs font-bold text-muted-foreground">Popular</span>
             {suggestionTags.map((tag) => (
               <button
@@ -347,12 +381,29 @@ export default function PublicHubFeed({ config }: { config: PublicHubConfig }) {
 
         <PublicHubDisclaimer label={noun} />
 
-        {activeSearch && !feedLoading && !showError && (
+        {(activeSearch || category) && !feedLoading && !showError && (
           <p className="mb-4 text-sm text-muted-foreground">
-            {items.length} result{items.length === 1 ? "" : "s"} for{" "}
-            <span className="font-semibold text-foreground">
-              &ldquo;{activeSearch}&rdquo;
-            </span>
+            {items.length}
+            {hasMore ? "+" : ""} result{items.length === 1 ? "" : "s"}
+            {activeSearch ? (
+              <>
+                {" "}for{" "}
+                <span className="font-semibold text-foreground">
+                  &ldquo;{correctedSearch ?? activeSearch}&rdquo;
+                </span>
+              </>
+            ) : null}
+            {category ? (
+              <>
+                {" "}in{" "}
+                <span className="font-semibold text-foreground">{getCategory(category)?.label}</span>
+              </>
+            ) : null}
+            {correctedSearch ? (
+              <span className="block text-xs">
+                Fixed a typo — you typed &ldquo;{activeSearch}&rdquo;. Similar words are included too.
+              </span>
+            ) : null}
           </p>
         )}
 
@@ -363,7 +414,7 @@ export default function PublicHubFeed({ config }: { config: PublicHubConfig }) {
             {/* Sponsored slots are for browsing, not for search: a query is a
                 request for specific listings, and padding the answer with
                 placements that do not match it is noise. */}
-            {!activeSearch && items.length > 0 ? (
+            {!activeSearch && !category && items.length > 0 ? (
               <div className="w-full max-w-full space-y-5">
                 {buildFeedWithSponsored(routedItems, promotedCards, { postsBetween: 4 }).map(
                   (entry) =>
@@ -386,7 +437,9 @@ export default function PublicHubFeed({ config }: { config: PublicHubConfig }) {
                 loadingMessage={`Loading ${heading.toLowerCase()}…`}
                 emptyMessage={
                   activeSearch
-                    ? `Nothing matches “${activeSearch}”. Try a different search.`
+                    ? `Nothing matches “${activeSearch}”${category ? ` in ${getCategory(category)?.label}` : ""}. Try a different search.`
+                    : category
+                    ? `No ${heading.toLowerCase()} in ${getCategory(category)?.label} right now. Try another category.`
                     : `No ${heading.toLowerCase()} are listed right now. Check back soon.`
                 }
               />
@@ -411,6 +464,7 @@ export default function PublicHubFeed({ config }: { config: PublicHubConfig }) {
             )}
           </>
         )}
+        <CategoryTour enabled={!feedLoading} onShowMe={() => setPickerOpen(true)} />
       </div>
     </PageShell>
   )

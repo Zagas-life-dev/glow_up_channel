@@ -2,7 +2,9 @@ import { NextResponse } from "next/server"
 
 import {
   BUNDLES,
+  COMMUNITY_ADDON_ID,
   buildOrder,
+  communityAddOnLabel,
   contentTypeForKind,
   trackForKind,
   type SubmissionPayload,
@@ -23,10 +25,18 @@ import { initializePayment } from "../../server/paystack"
 function buildItems(payload: SubmissionPayload): ItemDraft[] {
   if (payload.kind === "promotion") {
     const bundle = BUNDLES.find((entry) => entry.id === payload.bundleId)
-    // The package is the purchase; its contents are listed in the queue's fields.
+    // The package (and the Community add-on, if taken) is the purchase.
     const bought = bundle
-      ? [{ id: bundle.id, label: `${bundle.label} package`, quantity: 1, price: bundle.price }]
+      ? [{ id: bundle.id, label: bundle.label, quantity: 1, price: bundle.price }]
       : []
+    if (bundle && payload.promotions.some((chosen) => chosen.id === COMMUNITY_ADDON_ID)) {
+      bought.push({
+        id: COMMUNITY_ADDON_ID,
+        label: communityAddOnLabel(bundle),
+        quantity: 1,
+        price: bundle.communityPrice,
+      })
+    }
 
     return [
       {

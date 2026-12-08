@@ -24,7 +24,7 @@
 
 import { useEffect, useState } from "react"
 
-export type Interruption = "advent" | "gift" | "extreme" | "location-confirm" | "location-consent" | "install" | "push" | "digest"
+export type Interruption = "advent" | "gift" | "extreme" | "location-confirm" | "location-consent" | "install" | "push" | "digest" | "category-tour"
 
 const KEY = "up-interruption-slot"
 

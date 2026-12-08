@@ -1182,3 +1182,9 @@ html[data-season="newyear"] .story-ring { background-image: conic-gradient(from 
 @media (prefers-reduced-motion: reduce) {
   .up-firework { animation: none; opacity: 1; }
 }
+
+/* Search hero: the single orange glow drifts slowly behind the navy panel. */
+@keyframes up-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-60px, 40px) scale(1.15); }
+}

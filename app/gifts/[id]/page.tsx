@@ -79,6 +79,7 @@ import {
   formatGiftSize,
   giftListingDate,
   GIFT_LISTING_LABELS,
+  isArchiveGift,
   isClientRenderedGift,
   type Gift,
 } from "@/lib/gifts/types"
@@ -286,6 +287,8 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
   }
 
   const isFile = gift.giftType === "file"
+  /** A zip pack: no reader, the download is the whole gift. */
+  const isArchive = isFile && isArchiveGift(gift.fileType)
   const listing = gift.listing
   // Null once the listing has left its live collection: its detail route 404s,
   // so the page stops offering the trip rather than sending members to it.
@@ -305,8 +308,8 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
    * cover shrinks to a jacket thumbnail beside the facts rather than repeating
    * the same artwork twice at full width.
    */
-  const coverBanner = gift.image && !isFile
-  const coverThumb = gift.image && isFile
+  const coverBanner = gift.image && (!isFile || isArchive)
+  const coverThumb = gift.image && isFile && !isArchive
 
   const primaryAction = listing ? (
     listingHref ? (
@@ -325,6 +328,21 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
         </span>
       </Button>
     )
+  ) : isArchive ? (
+    <Button
+      type="button"
+      size="lg"
+      onClick={handleDownload}
+      disabled={downloading}
+      className="h-14 w-full rounded-full text-[15px] font-semibold"
+    >
+      {downloading ? (
+        <RiLoader4Line className="h-4 w-4 animate-spin" aria-hidden />
+      ) : (
+        <RiDownload2Line className="h-4 w-4" aria-hidden />
+      )}
+      <span className="truncate">{downloading ? t("gifts.downloading") : t("gifts.download")}</span>
+    </Button>
   ) : isFile ? (
     <Button
       type="button"
@@ -514,7 +532,9 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
                 <span className="capitalize">{gift.category}</span>
               </Fact>
               <Fact icon={RiFileTextLine} label="Format">
-                {isFile
+                {isArchive
+                  ? "ZIP pack — download to open"
+                  : isFile
                   ? `${(gift.fileType ?? "file").toUpperCase()} — ${
                       gift.allowDownload ? t("gifts.readOrDownload") : t("gifts.readInApp")
                     }`
@@ -540,7 +560,7 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
 
       {/* The gift itself. The reader is the body of the page for a file gift,
           which is why the primary action scrolls here rather than navigating. */}
-      {isFile && (
+      {isFile && !isArchive && (
         <DetailSection label="Read it here">
           <div ref={readerRef} className="scroll-mt-20">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

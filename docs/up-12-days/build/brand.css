@@ -1,0 +1,158 @@
+/* UP 12 days: shared print styles for every PDF gift pack.
+   Two colours (UP orange + navy), Unbounded headings, Plus Jakarta Sans body. */
+@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=block');
+
+:root {
+  --orange: #FF6A00;
+  --navy: #0B1233;
+  --ink: #1d2340;
+  --muted: #5b6280;
+  --line: #e4e6ef;
+  --tint: #fff3ea;
+  --navy-tint: #eef0f8;
+}
+
+@page { size: A4; margin: 16mm 16mm 18mm; }
+@page :first { margin: 0; }
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 10.5pt;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+/* Tier switches: the build injects one of these on <html>. */
+html.tier-free .paid-only { display: none !important; }
+html.tier-paid .free-only { display: none !important; }
+
+/* ---------- cover ---------- */
+.cover {
+  height: 297mm;
+  width: 210mm;
+  background: var(--navy);
+  color: #fff;
+  padding: 22mm 18mm;
+  display: flex;
+  flex-direction: column;
+  page-break-after: always;
+  position: relative;
+  overflow: hidden;
+}
+.cover::after {
+  content: '';
+  position: absolute;
+  right: -60mm; bottom: -60mm;
+  width: 170mm; height: 170mm;
+  border-radius: 50%;
+  background: var(--orange);
+  opacity: .95;
+}
+.cover .brand { font-family: 'Unbounded'; font-weight: 800; font-size: 22pt; letter-spacing: -.5px; }
+.cover .brand span { color: var(--orange); }
+.cover .brand img { width: 30mm; height: 30mm; border-radius: 5mm; display: block; }
+.cover .day {
+  margin-top: 40mm;
+  display: inline-block;
+  font-family: 'Unbounded'; font-weight: 700; font-size: 10pt;
+  background: var(--orange); color: #fff;
+  padding: 2mm 4mm; border-radius: 99px; align-self: flex-start;
+  letter-spacing: 1px; text-transform: uppercase;
+}
+.cover h1 {
+  font-family: 'Unbounded'; font-weight: 800;
+  font-size: 34pt; line-height: 1.08; margin: 6mm 0 4mm; max-width: 150mm;
+  position: relative; z-index: 1;
+}
+.cover .sub { font-size: 13pt; max-width: 130mm; opacity: .85; position: relative; z-index: 1; }
+.cover .tier {
+  margin-top: auto; position: relative; z-index: 1;
+  font-weight: 700; font-size: 10pt; letter-spacing: 1px; text-transform: uppercase; opacity: .9;
+}
+
+/* ---------- body ---------- */
+h2 {
+  font-family: 'Unbounded'; font-weight: 700; font-size: 17pt; color: var(--navy);
+  margin: 0 0 3mm; line-height: 1.2;
+}
+h2 .num { color: var(--orange); }
+h3 { font-family: 'Unbounded'; font-weight: 700; font-size: 11.5pt; color: var(--navy); margin: 6mm 0 2mm; break-after: avoid; }
+h2, h4 { break-after: avoid; }
+.compact table { font-size: 8.6pt; margin-bottom: 2mm; }
+.compact td, .compact th { padding: 1.3mm 2.4mm; }
+.compact h3 { margin: 3.5mm 0 1.5mm; font-size: 10.5pt; }
+h4 { font-weight: 800; font-size: 10.5pt; margin: 4mm 0 1mm; color: var(--navy); }
+p { margin: 0 0 2.5mm; }
+.lead { font-size: 12pt; color: var(--muted); margin-bottom: 5mm; }
+.section { page-break-before: always; }
+.section.first { page-break-before: auto; }
+.avoid { break-inside: avoid; }
+ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; }
+li { margin-bottom: 1.2mm; }
+strong { color: var(--navy); }
+a { color: var(--orange); text-decoration: none; font-weight: 600; }
+.small { font-size: 8.5pt; color: var(--muted); }
+
+/* stat row */
+.stats { display: flex; gap: 4mm; margin: 4mm 0 5mm; }
+.stat {
+  flex: 1; background: var(--navy); color: #fff; border-radius: 4mm; padding: 4mm;
+}
+.stat b { display: block; font-family: 'Unbounded'; font-size: 20pt; color: var(--orange); line-height: 1.1; }
+.stat span { font-size: 9pt; opacity: .9; }
+
+/* callouts */
+.box { border-radius: 4mm; padding: 4mm 5mm; margin: 3mm 0 4mm; break-inside: avoid; }
+.box.tip { background: var(--tint); border-left: 2mm solid var(--orange); }
+.box.navy { background: var(--navy-tint); border-left: 2mm solid var(--navy); }
+.box.dark { background: var(--navy); color: #fff; }
+.box.dark strong, .box.dark h3, .box.dark h4 { color: #fff; }
+.box h4:first-child, .box h3:first-child { margin-top: 0; }
+
+/* before / after */
+.ba { display: flex; gap: 3mm; margin: 2mm 0 4mm; break-inside: avoid; }
+.ba > div { flex: 1; border-radius: 3mm; padding: 3mm 4mm; font-size: 9.5pt; }
+.ba .before { background: #f4f4f6; color: #555; }
+.ba .after { background: var(--tint); }
+.ba .label { font-weight: 800; font-size: 8pt; text-transform: uppercase; letter-spacing: .8px; display: block; margin-bottom: 1mm; }
+.ba .before .label { color: #888; }
+.ba .after .label { color: var(--orange); }
+
+/* tables */
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.5pt; break-inside: auto; }
+th { background: var(--navy); color: #fff; text-align: left; padding: 2mm 3mm; font-weight: 700; }
+td { padding: 2mm 3mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr { break-inside: avoid; }
+tr:nth-child(even) td { background: #fafbfd; }
+
+/* worksheet lines */
+.lines { margin: 2mm 0 4mm; }
+.lines div { border-bottom: 1px solid #c9ccda; height: 8mm; }
+.field { margin: 2mm 0 1mm; font-weight: 700; font-size: 9.5pt; color: var(--navy); }
+
+/* checklist */
+.check { list-style: none; padding-left: 0; }
+.check li { padding-left: 7mm; position: relative; }
+.check li::before {
+  content: ''; position: absolute; left: 0; top: 1.2mm;
+  width: 3.4mm; height: 3.4mm; border: 1.6px solid var(--orange); border-radius: 1mm;
+}
+
+/* question cards (interview kit) */
+.q { border: 1px solid var(--line); border-radius: 3mm; padding: 3mm 4mm; margin: 0 0 3mm; break-inside: avoid; }
+.q .qt { font-weight: 800; color: var(--navy); }
+.q .qt::before { content: attr(data-n) '  '; color: var(--orange); font-family: 'Unbounded'; }
+.q .why { font-size: 9pt; color: var(--muted); margin: 1mm 0; }
+.q .ans { font-size: 9.5pt; background: #fafbfd; border-radius: 2mm; padding: 2mm 3mm; margin-top: 1.5mm; }
+
+/* day plan */
+.days { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+.days > div { border: 1px solid var(--line); border-radius: 3mm; padding: 3mm 4mm; break-inside: avoid; }
+.days b { font-family: 'Unbounded'; color: var(--orange); font-size: 9pt; display: block; }
+
+.foot-note { margin-top: 6mm; padding-top: 3mm; border-top: 1px solid var(--line); font-size: 8pt; color: var(--muted); }
+.pill { display: inline-block; background: var(--orange); color: #fff; font-weight: 800; font-size: 7.5pt;
+  padding: .4mm 2.4mm; border-radius: 99px; letter-spacing: .6px; text-transform: uppercase; vertical-align: middle; }

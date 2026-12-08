@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UP-NLP: matching, eligibility and fit-score plan</title>
+<style>
+  :root { --orange:#FF6A00; --navy:#0B1233; --ink:#1b1f2e; --mute:#5b6275; --line:#e4e6ee; --soft:#f6f7fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fff; }
+  header { background:var(--navy); color:#fff; padding:40px 24px 32px; }
+  header .wrap, main { max-width:920px; margin:0 auto; }
+  header h1 { margin:0 0 8px; font-size:30px; }
+  header p { margin:0; color:#c8cde0; }
+  .tag { display:inline-block; background:var(--orange); color:#fff; font-weight:700; font-size:12px; padding:3px 9px; border-radius:99px; margin-bottom:12px; letter-spacing:.04em; }
+  main { padding:24px; }
+  h2 { color:var(--navy); margin:40px 0 10px; font-size:22px; border-bottom:3px solid var(--orange); padding-bottom:6px; }
+  h3 { color:var(--navy); margin:22px 0 6px; font-size:17px; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; font-size:14.5px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); color:var(--navy); }
+  .box { background:var(--soft); border-left:4px solid var(--orange); padding:14px 16px; border-radius:6px; margin:14px 0; }
+  .warn { border-left-color:#c0392b; }
+  .phase { border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:14px 0; }
+  .phase h3 { margin-top:0; }
+  .pill { display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:99px; background:var(--navy); color:#fff; margin-right:6px; }
+  .pill.o { background:var(--orange); }
+  code { background:var(--soft); padding:1px 5px; border-radius:4px; font-size:13.5px; }
+  ul, ol { padding-left:22px; }
+  li { margin:4px 0; }
+  .yes { color:#1e8449; font-weight:700; } .no { color:#c0392b; font-weight:700; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <span class="tag">DRAFT · 8 DEC 2026</span>
+  <h1>UP-NLP: our own matching brain</h1>
+  <p>Eligibility check, fit score, goal agent and CV profile, all running on a light model trained on UP's own data. The chatbot and tracker agent come later and sit on top.</p>
+</div></header>
+<main>
+
+<h2>1. The short answer: yes, we train it</h2>
+<p>UP-NLP is three small models, not one. Each is trained differently:</p>
+<table>
+  <tr><th>Model</th><th>Job</th><th>How it's built</th><th>Size</th></tr>
+  <tr><td><b>A. Sentence encoder</b></td><td>Turns a listing, a CV or a user goal into a vector, so "MBA in the UK" lands near "Chevening scholarship" even with no shared words.</td><td>Start from a small open multilingual encoder and <b>fine-tune it on UP pairs</b> (user saved/clicked listing X after seeing goal or profile Y).</td><td>~20-120M params, ~25-120 MB, runs on CPU</td></tr>
+  <tr><td><b>B. Eligibility extractor</b></td><td>Reads a listing and fills structured rules: citizenship, countries, degree level, years of experience, age range, deadline, funded or not.</td><td><b>Trained from scratch on UP labels.</b> Labels come from the daily batch agent (teacher model + our review), then a tiny tagger learns to do it alone.</td><td>A few MB</td></tr>
+  <tr><td><b>C. Fit scorer</b></td><td>Combines eligibility, encoder similarity, tags, location and behaviour into one score with a readable breakdown ("94%: eligible · goal fit · experience · funding").</td><td><b>Trained from scratch on UP behaviour</b>: seen → click → save → track → applied. Gradient-boosted trees or logistic regression.</td><td>Under 1 MB, runs in plain JS</td></tr>
+</table>
+
+<div class="box warn">
+  <b>Why not a language model fully from scratch?</b> A model that understands sentences needs hundreds of millions of sentences to learn the language itself. UP has thousands of listings and ~22k users. Trained from zero, it would learn our tag words and nothing else, and "sentence-based connection" would not work. Fine-tuning a small pretrained encoder gives the language part for free and makes it <b>ours</b> through our data. Models B and C are fully from scratch, because they learn UP-specific things only we have.
+</div>
+
+<h2>1b. Decided 8 Dec 2026</h2>
+<table>
+  <tr><th>Question</th><th>Decision</th></tr>
+  <tr><td>Model A</td><td>Fine-tune a free open-source encoder on UP data, on the local PC. B and C are built from zero.</td></tr>
+  <tr><td>Teacher for labels</td><td><b>No Gemini, no paid APIs.</b> The local Gemma E2B on the laptop GPU is the teacher (~4.6 s a listing, so 50 a day ≈ 4 min).</td></tr>
+  <tr><td>CV files</td><td><b>Keep the file</b> (private Cloudinary raw upload, already a backend dependency) so it can be re-parsed when the model improves. Delete when the user deletes it or closes the account.</td></tr>
+  <tr><td>Not eligible</td><td>Show in the feed, ranked lower, with a "you may not qualify" badge. Never hide.</td></tr>
+  <tr><td>Cost</td><td>Near zero: everything trains and labels on the laptop. Production only runs a small CPU model and plain JS.</td></tr>
+</table>
+
+<h2>1c. Free open-source stack</h2>
+<table>
+  <tr><th>Use</th><th>Pick</th><th>Why</th></tr>
+  <tr><td>Base encoder (A)</td><td><code>intfloat/multilingual-e5-small</code> (MIT, 118M params, 384 dims)</td><td>Covers en/fr/es/pt/sw/am (UP's languages), fast on CPU, small vectors. Alternative: <code>paraphrase-multilingual-MiniLM-L12-v2</code>.</td></tr>
+  <tr><td>Fine-tuning A</td><td><code>sentence-transformers</code> (Python, Apache 2), MultipleNegativesRanking loss</td><td>A few thousand UP pairs train on a laptop CPU in under an hour.</td></tr>
+  <tr><td>Export + serving</td><td><code>optimum</code> → ONNX int8; <code>@huggingface/transformers</code> (transformers.js) in Node</td><td>Same model runs in the Node backend on Cloud Run CPU. No Python server, no GPU.</td></tr>
+  <tr><td>Eligibility (B)</td><td>Rules (regex for years and ages, degree words, country names from <code>places.json</code>) + a small classifier on A's sentence vectors that picks which sentences are rules</td><td>Runs in Node. A few KB of weights. Trained from zero on Gemma-made and admin-fixed labels.</td></tr>
+  <tr><td>Fit score (C)</td><td><code>scikit-learn</code> logistic regression first, <code>LightGBM</code> later (both free)</td><td>Logistic regression exports as plain numbers into <code>lib/ranking/weights.ts</code>.</td></tr>
+  <tr><td>Skills vocabulary</td><td><b>ESCO</b> (EU skills and occupations, CC BY 4.0, multilingual)</td><td>Free outside data: maps CV skills and listing skills onto one list. Extra training pairs for A.</td></tr>
+  <tr><td>CV text</td><td><code>unpdf</code> or <code>pdf-parse</code> (PDF), <code>mammoth</code> (DOCX)</td><td>Free, Node.</td></tr>
+  <tr><td>Teacher labels</td><td>Gemma 4 E2B via the existing local llama.cpp setup</td><td>Already wired as the <code>local</code> tagger.</td></tr>
+</table>
+
+<h2>2. What UP already has (reuse, don't rebuild)</h2>
+<table>
+  <tr><th>Piece</th><th>Where</th><th>State</th></tr>
+  <tr><td>Ranking layer</td><td><code>lib/ranking/</code> (rank, signals, reasons, weights)</td><td><span class="yes">Live.</span> Reason codes already exist; fit-score breakdown plugs in here.</td></tr>
+  <tr><td>Home-grown NLP</td><td><code>lib/nlp/</code> (stemming, language detect, sparse cosine, taxonomy match)</td><td><span class="yes">Live.</span> Word-level only, no sentence meaning. Model A upgrades this.</td></tr>
+  <tr><td>Controlled taxonomy</td><td><code>src/taxonomy/taxonomy.json</code> (135 tags, mirrored in <code>lib/</code>)</td><td><span class="yes">Live.</span> Features for model C.</td></tr>
+  <tr><td>Eligibility fields</td><td><code>Opportunity.requirements</code> (citizenship, educationLevel, experience, ageRange…)</td><td><span class="no">Exists, mostly empty.</span> Jobs and events lack it. Model B fills it.</td></tr>
+  <tr><td>Embedding service</td><td><code>latest-glowup-channel/src/services/embeddingService.js</code></td><td><span class="no">Stub</span> that throws. Model A replaces it.</td></tr>
+  <tr><td>Behaviour signals</td><td>seen (2 s impressions), clicks, saves, <code>UserActivity</code>, <code>ClickTracking</code></td><td><span class="yes">Live.</span> Need skips, dwell and apply-clicks added (Phase 0).</td></tr>
+  <tr><td>Application tracker</td><td><code>app/tracker/page.tsx</code> + <code>ApplicationTracker</code> model</td><td><span class="yes">Live.</span> The agent version waits, as you said.</td></tr>
+  <tr><td>Local AI runner</td><td><code>scripts/local-tagger-agent.js</code>, Gemma on the laptop GPU</td><td><span class="yes">Works.</span> Teacher for labels; training box.</td></tr>
+  <tr><td>Assistant plan</td><td><code>AI_ASSISTANT_BUILD_PLAN.html</code></td><td>Planned. Rule kept: the model talks, ranking ranks.</td></tr>
+  <tr><td>CV upload</td><td>None found</td><td><span class="no">Missing.</span> Phase 3.</td></tr>
+</table>
+
+<h2>3. The daily batch agent (cron, 50 a day)</h2>
+<ol>
+  <li>Cron fires once a day (off-peak, e.g. 03:30 WAT, after the expired-items sweep).</li>
+  <li>Picks <b>50 live listings</b>: never-processed first, then the oldest processed, then any whose source text changed.</li>
+  <li>For each: extract eligibility rules, a one-sentence "who this is for", funded yes/no, and missing-field flags.</li>
+  <li>Writes results to the listing <b>plus</b> a small <code>nlp_labels</code> row (input text hash + output). Those rows are the training set for model B.</li>
+  <li>Logs the run (count, failures, time) like <code>ai_tagging_runs</code>.</li>
+</ol>
+<div class="box">
+  <b>Teacher, then student.</b> Because there are no paid APIs, the batch runs <b>on the laptop</b> (Windows scheduled task, like the local tagger), not as a backend cron: local Gemma E2B labels 50 listings and writes through the backend API. Once ~1,500 reviewed labels exist (~1 month), model B trains on them and moves into a real backend cron, so the laptop no longer needs to be on. Gemma then spot-checks ~5 a day.
+</div>
+<p><b>Pace check:</b> 50/day = 350/week = ~1,500/month. If the live backlog is bigger than ~1,500, the first full pass takes over a month. New listings must jump the queue so fresh posts get checked within a day.</p>
+
+<h2>4. Phases</h2>
+
+<div class="phase">
+  <h3><span class="pill o">P0</span> Better behaviour tracking (the fuel) · ~1 week</h3>
+  <ul>
+    <li><b>Skip</b> = seen 2 s, never clicked, within the same session → a negative label.</li>
+    <li><b>Dwell</b> = seconds on the listing page (bucketed: &lt;5 s, 5-30 s, 30 s+).</li>
+    <li><b>Apply-click</b> = tapped the outbound "Apply" link. Strongest positive label after "applied" in the tracker.</li>
+    <li><b>"Not for me"</b> button with 3 reasons (not eligible / wrong field / wrong place) → direct labels for B and C.</li>
+    <li>Storage stays daily-aggregated with TTLs, like seen counts (512 MB cap).</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h3><span class="pill o">P1</span> Eligibility schema + batch agent · ~1-2 weeks</h3>
+  <ul>
+    <li>One shared <code>eligibility</code> block on jobs, opportunities and events (citizenship list, allowed countries, min degree, min/max years, age range, funded).</li>
+    <li>Cron agent from section 3, teacher mode.</li>
+    <li>Admin review page: 10 random extractions a day, tick right or fix. Those fixes are the gold labels.</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h3><span class="pill o">P2</span> Train UP-NLP v1 · ~2-3 weeks</h3>
+  <ul>
+    <li><b>Model A:</b> fine-tune the small encoder on (profile/goal text, listing text) pairs from P0 signals. Offline on the laptop; export ONNX int8.</li>
+    <li><b>Model B:</b> train the eligibility extractor on <code>nlp_labels</code>. Target ≥90% agreement with reviewed labels before it replaces the teacher.</li>
+    <li>Listing vectors computed offline, stored compact (int8, 384 dims ≈ 384 bytes each). <b>No per-user float vectors in Mongo</b>: 22k users × 384 floats as doubles ≈ 67 MB, too much for the cap. Users get a small vector built at request time from their last saves.</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h3><span class="pill o">P3</span> CV upload → profile · ~2 weeks</h3>
+  <ul>
+    <li>Upload PDF/DOCX → extract text → model B (profile mode) pulls degree, field, years, skills, countries, languages.</li>
+    <li>User confirms the parsed profile on one screen (edit anything wrong; every edit is a label).</li>
+    <li><b>CVs are personal data, so they never go to Gemini.</b> This is where our own model pays off.</li>
+    <li>Raw file kept as a private Cloudinary upload, so a better model can re-parse it. Deleted with the user's CV or account.</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h3><span class="pill">P4</span> Eligibility check + fit score + goals in the feed · ~2-3 weeks</h3>
+  <ul>
+    <li>Card badge: <b>"You qualify"</b>, "Check: needs 2 yrs experience", or hidden if clearly not eligible (setting).</li>
+    <li>Fit score from model C, shown as % with a 4-part breakdown, using the reason codes in <code>lib/ranking/reasons.ts</code>.</li>
+    <li><b>Goals ("missions")</b>: user types a goal in a sentence. The daily cron matches new listings against each goal with model A + eligibility, and sends top matches through the existing push/email caps.</li>
+    <li>Model C becomes a signal in <code>lib/ranking/</code> next to <code>baseScore</code>, tuned in <code>weights.ts</code>. A/B against the current ranker on a holdout before full rollout.</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h3><span class="pill">P5</span> Grounded chatbot · per existing assistant plan</h3>
+  <ul>
+    <li>It answers only from what's in UP's database and what the user can access. If the answer isn't there, it says so.</li>
+    <li>Model A now makes query-time sentence search possible, which the old plan couldn't do (no runtime embedding).</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h3><span class="pill">P6</span> Tracker agent · later</h3>
+  <p>Parked until the core idea is fleshed out. Builds on the existing <code>/tracker</code>, eligibility data and goals.</p>
+</div>
+
+<h2>5. Where it runs and what it costs</h2>
+<table>
+  <tr><th>Part</th><th>Runs on</th><th>Cost</th></tr>
+  <tr><td>Training (A, B, C)</td><td>Laptop, offline, weekly or monthly</td><td>Free</td></tr>
+  <tr><td>Batch agent (teacher phase)</td><td>Laptop scheduled task → local Gemma E2B → backend API</td><td>Free</td></tr>
+  <tr><td>Batch agent (student phase)</td><td>Backend cron running model B in Node</td><td>Free</td></tr>
+  <tr><td>CV files</td><td>Cloudinary (existing account)</td><td>Free tier at current scale</td></tr>
+  <tr><td>Model A at request time (chat, goals, CV)</td><td>Backend Cloud Run CPU via ONNX runtime. No GPU.</td><td>Slightly bigger image and memory. Must stay safe at 10 instances.</td></tr>
+  <tr><td>Model C scoring</td><td>Plain JS in <code>lib/ranking/</code></td><td>Free</td></tr>
+</table>
+
+<h2>5b. Costing from real platform usage (last 30 days, read 8 Dec 2026)</h2>
+<table>
+  <tr><th>Measure</th><th>Value</th><th>What it means for the model</th></tr>
+  <tr><td>Visitors a day</td><td>avg 1,034 · peak 2,359</td><td>Feed requests. Model C scores these: plain JS, ~0 cost.</td></tr>
+  <tr><td>Signed-in active a day / month</td><td>avg 81 · peak 140 / 1,416</td><td>People with a profile to match against</td></tr>
+  <tr><td>Signups a day</td><td>39</td><td>Max CV uploads. Expect ~8 a day if 20% upload.</td></tr>
+  <tr><td>New listings a day</td><td>29 (875 in 30 days)</td><td><b>The 50/day batch covers new posts plus ~21 of backlog a day.</b> 700 live listings are done in ~5 weeks, all 3,100 incl. past in ~5 months.</td></tr>
+  <tr><td>Feed cards seen</td><td>99,039 (1,357 users)</td><td>Negative and "skip" labels once P0 lands</td></tr>
+  <tr><td>Clicks / tracker adds / saves / outbound</td><td>4,327 / 3,823 / 801 / 340</td><td><b>~9,300 positive labels a month.</b> Enough to fine-tune A and train C.</td></tr>
+  <tr><td>Users with education or skills filled</td><td>326 of 12,885 (2.5%)</td><td>Profiles are nearly empty, so CV upload (P3) is the biggest data win</td></tr>
+  <tr><td>Opportunities with citizenship/education rules</td><td>83 of 248</td><td>Model B has most of the job to do</td></tr>
+  <tr><td>Avg job description</td><td>567 characters</td><td>Short texts, so every model here is fast</td></tr>
+</table>
+
+<h3>Current hosting (read from Cloud Run config)</h3>
+<p>Backend: Cloud Run <code>up-backend</code>, europe-west1, <b>1 vCPU / 512 MiB</b>, concurrency 80, min 0, max 10. Frontend: Vercel. DB: Atlas M0 free (296 MB data of 512 MB, <code>story_days</code> alone 112 MB). Files: Cloudinary.</p>
+
+<h3>Monthly cost per option</h3>
+<p>Cloud Run list price (request-based): $0.000024 per vCPU-second, $0.0000025 per GiB-second. Free each month: 180,000 vCPU-s, 360,000 GiB-s, 2M requests. Confirm on GCP's pricing page before relying on it.</p>
+<table>
+  <tr><th>Part</th><th>Load at today's usage</th><th>Cost/month</th></tr>
+  <tr><td>Training A, B, C</td><td>Laptop CPU, &lt;1 h a week</td><td>$0</td></tr>
+  <tr><td>Gemma teacher, 50 a day</td><td>~4 min/day on the laptop GPU</td><td>$0 (laptop must be on)</td></tr>
+  <tr><td>Listing vectors</td><td>29 a day, offline. 3,100 × 256 bytes ≈ 0.8 MB in Mongo</td><td>$0</td></tr>
+  <tr><td>User vectors</td><td>Averaged from stored listing vectors at request time. No model call, nothing stored.</td><td>$0</td></tr>
+  <tr><td>Model C in the feed</td><td>~1,000 feeds a day, microseconds each</td><td>$0</td></tr>
+  <tr><td>Model A at runtime: CV + goals + chat later</td><td>~330 calls a day ≈ 10k/month × ~0.2 s</td><td><b>$0</b> as a separate scale-to-zero service (~2,000 vCPU-s, far under the free tier)</td></tr>
+  <tr><td>…or model A inside <code>up-backend</code></td><td>Needs 512 MiB → 1 GiB on every instance</td><td>~$3-10 extra, plus slower cold starts on every feed. <b>Avoid.</b></td></tr>
+  <tr><td>CV files</td><td>~8 a day × ~200 KB ≈ 50 MB/month</td><td>$0 (Cloudinary free tier)</td></tr>
+  <tr><td><b>At 10× today's traffic</b></td><td>~100k model-A calls/month</td><td>Still ~$0-2</td></tr>
+</table>
+<div class="box"><b>Bottom line:</b> the models cost ~$0/month at today's usage. The real costs are (1) the laptop has to be on for the teacher, (2) a 3-6 s cold start if model A runs in its own scale-to-zero service, and (3) Atlas space, since P0 tracking adds data to a cluster that's already 58% full.</div>
+
+<h2>5c. Alternative: build our own small model</h2>
+<p>Every option uses the same models B and C. The only difference is model A, the sentence encoder.</p>
+<table>
+  <tr><th>Option</th><th>What it is</th><th>Size · speed</th><th>Quality (estimate)</th><th>Build time</th><th>Where it runs</th></tr>
+  <tr><td><b>R. e5-small fine-tuned</b> (first plan)</td><td>Open model, trained further on UP pairs</td><td>~120 MB · ~30 ms a text</td><td>Best. The baseline.</td><td>~1 week</td><td>Own Cloud Run service (cold starts)</td></tr>
+  <tr><td><b>R-trim.</b> e5-small with vocab cut down</td><td>Same model, but 250k tokens → only tokens our 6 languages use (~40k). 80% of the weights are the token table.</td><td>~35-45 MB · ~30 ms</td><td>Same as R</td><td>+2 days</td><td>Fits in the backend at 768 MiB</td></tr>
+  <tr><td><b>S1. UP-Static</b> (Model2Vec, MIT)</td><td><b>Our own small model</b>, distilled from the fine-tuned R into fixed word vectors, then trained on UP text. No transformer at runtime: look up words and average.</td><td><b>~10-15 MB · &lt;0.1 ms</b></td><td>~85-90% of R on public tests. Ignores word order.</td><td>+3-4 days after R</td><td>Anywhere: backend with no memory change, Vercel, even the browser</td></tr>
+  <tr><td><b>S2. UP-Mini transformer</b></td><td>Tiny 4-layer transformer (~10-15M params) we train ourselves, copying R's outputs on UP text plus free multilingual text</td><td>~12-20 MB · ~3-5 ms</td><td>~90-95% of R. Keeps word order.</td><td>2-3 weeks, overnight training runs on the laptop CPU</td><td>Backend, no memory change</td></tr>
+  <tr><td><b>S3. Fully from zero</b> (fastText-style)</td><td>Word vectors learned only from UP's 3,100 listings (~300k words) plus clicks</td><td>~5 MB · &lt;0.1 ms</td><td>Weakest. Learns "MBA ↔ Chevening" only if UP data shows it.</td><td>~1 week</td><td>Anywhere</td></tr>
+</table>
+<div class="box">
+  <b>Recommended: R as the teacher, S1 in production.</b> Fine-tune e5-small on the laptop (never deployed), distil it into UP-Static, and ship only that. Result: our own ~12 MB model, no cold start, no new service, no memory bump, $0. If S1 loses too much quality, move up to S2.<br><br>
+  <b>Decide by measurement, not guesswork:</b> hold out the last 2 weeks of clicks and tracker adds. Score each option on "is the item they clicked in our top 10?" (recall@10). Ship the smallest model within 5% of R.
+</div>
+
+<h3>Total cost per option (everything included: training, teacher, vectors, runtime, CV files)</h3>
+<table>
+  <tr><th>Option</th><th>One-time</th><th>Monthly at today's usage</th><th>Monthly at 10× usage</th><th>Catch</th></tr>
+  <tr><td><b>R</b>, own scale-to-zero service</td><td>$0 · ~1 week</td><td><b>$0-0.10</b></td><td>~$1</td><td>3-6 s cold start on the first chat message after idle</td></tr>
+  <tr><td><b>R</b>, own service kept warm (min 1)</td><td>$0 · ~1 week</td><td><b>~$10-15</b> (estimate)</td><td>~$15</td><td>Pays for an idle instance 24/7</td></tr>
+  <tr><td><b>R-trim</b>, inside <code>up-backend</code> at 768 MiB, loaded lazily</td><td>$0 · ~1.5 weeks</td><td><b>~$1-2</b></td><td>~$3-5</td><td>+256 MiB on every instance. Feed cold starts unaffected because the model loads only on CV/goal/chat calls.</td></tr>
+  <tr><td><b>S1</b> UP-Static</td><td>$0 · ~2 weeks (R first)</td><td><b>$0</b></td><td>$0</td><td>Lower quality</td></tr>
+  <tr><td><b>S2</b> UP-Mini</td><td>$0 · ~3-4 weeks (R first)</td><td><b>$0</b></td><td>$0</td><td>Longest build, most to maintain</td></tr>
+</table>
+<p>The figures assume the Cloud Run free tier is already used up by <code>up-backend</code>. If it isn't, R and R-trim are also $0. All training happens on the laptop at $0.</p>
+<div class="box"><b>Real bill, 1-8 Dec 2026:</b> backend project <code>up-channel</code> cost $0.91, free tier covered $0.74, so it paid <b>$0.17</b> (December forecast $0.47). The frontend is a flat $20/month on Vercel. The free tier is still mostly unused, so <b>R-trim adds about $0-1/month</b> and the whole UP-NLP stack keeps the backend under ~$2/month. Total platform cost stays about $20-22/month.</div>
+
+<h3>At 10× today's usage (~10,000 visitors/day, ~810 active, ~290 new listings/day, ~390 signups/day)</h3>
+<table>
+  <tr><th>Line</th><th>Today</th><th>At 10×</th><th>Note</th></tr>
+  <tr><td>Vercel frontend</td><td>$20 flat</td><td>$20-40</td><td>Pro includes a lot. Watch function and bandwidth usage.</td></tr>
+  <tr><td>Backend Cloud Run (no UP-NLP)</td><td>~$3.4 gross, ~$0.6 paid</td><td>~$34 gross, <b>~$28-31 paid</b></td><td>The free tier is worth at most ~$6/month and stops covering growth</td></tr>
+  <tr><td><b>R-trim added</b></td><td>~$0-1</td><td><b>~$1.5-2</b></td><td>+256 MiB ≈ +2.5% of instance cost, plus ~100k model calls ≈ $0.5</td></tr>
+  <tr><td>Batch agent</td><td>50/day, laptop</td><td>Must rise to <b>~300/day</b> to keep up with new posts</td><td>Teacher: ~23 min/day on the laptop. Student (Cloud Run Job): ~30 s/day, $0.</td></tr>
+  <tr><td>CV files (Cloudinary)</td><td>~50 MB/month</td><td>~470 MB/month added</td><td>Free credits are shared with images. Fine for roughly a year, then ~$0-5.</td></tr>
+  <tr><td><b>MongoDB Atlas</b></td><td>$0 (M0, 296 MB)</td><td><b>~$8-30 (Flex) or ~$57+ (M10)</b></td><td>Tracking data grows 10× too. Even two free M0s fill up. This is the biggest new cost, and it comes with or without UP-NLP.</td></tr>
+  <tr><td><b>Total</b></td><td><b>~$21/month</b></td><td><b>~$60-110/month</b> (Flex) · ~$105-135 (M10)</td><td>UP-NLP is ~2-3% of it</td></tr>
+</table>
+<p>Other options at 10×: R in its own service +$0.5 (or +$10-15 kept warm), S1/S2 +$0. The gap between all four models is still under $2/month. Atlas Flex and M10 prices are list prices from memory, so confirm on MongoDB's pricing page.</p>
+
+<h3>Quality first: analysis</h3>
+<ol>
+  <li><b>Most matching runs offline, so the big model is affordable.</b> Listing vectors (29 a day), goal matching (daily cron) and CV parsing (async, a minute later is fine) can all run the full model in batch. The feed only averages stored vectors. <b>Only the chatbot (P5) needs the model live.</b> So the best model costs almost nothing.</li>
+  <li><b>R-trim keeps R's quality.</b> Only tokens UP's 6 languages never use are removed. To be safe, keep every token seen in UP text, ESCO skills and our 6 languages' common words, then confirm on the test that results match R.</li>
+  <li><b>S1 drops word order.</b> "Funding for Nigerians" and "Nigerians funding others" look the same to it. For eligibility and goals that loss matters. It's fine for the feed signal, wrong for chat and goals.</li>
+  <li><b>S2 is close to R but costs 3-4 weeks to save ~$1-2 a month.</b> Not worth it now.</li>
+  <li><b>The encoder is not the main quality lever.</b> Final match quality depends more on (a) filled profiles (2.5% today, so CV upload), (b) eligibility accuracy (model B) and (c) behaviour labels (P0). Spend effort there.</li>
+</ol>
+<div class="box"><b>LOCKED 8 Dec 2026: R-trim inside <code>up-backend</code>, loaded lazily.</b> S1 and S2 are being prototyped for benchmark only, in <code>ml/</code>.</div>
+<div class="box"><b>Recommended for quality: R-trim inside <code>up-backend</code>, loaded lazily.</b> Best quality, ~$1-2 a month, no new service, no cold start on the feed. S1 and S2 are dropped for now. Run the recall@10 test anyway, to prove R-trim equals R before shipping.</div>
+
+<h2>5d. Free and cheap hosting alternatives</h2>
+<table>
+  <tr><th>Need</th><th>Today</th><th>Free/cheap alternative</th><th>Catch</th></tr>
+  <tr><td>Teacher batch without the laptop</td><td>Laptop GPU</td><td><b>GitHub Actions cron</b>: Gemma E2B on the runner's CPU, ~25 min/day ≈ 750 of the 2,000 free minutes (private repo). Writes via the backend API with a key.</td><td>Slower (~30 s a listing). Listing text only, never user data.</td></tr>
+  <tr><td>Always-on box for teacher + training</td><td>Laptop</td><td><b>Oracle Cloud Always Free</b> Ampere A1: 4 cores, 24 GB RAM, $0</td><td>Sign-up capacity is limited. Oracle can reclaim instances that look idle.</td></tr>
+  <tr><td>Student batch after P2</td><td>—</td><td><b>Cloud Run Jobs + Cloud Scheduler</b> in project <code>up-channel</code> (3 scheduler jobs free)</td><td>None at 50 a day</td></tr>
+  <tr><td>Model A runtime (if R/R-trim)</td><td>—</td><td>Separate <code>up-nlp</code> Cloud Run service, scale to zero</td><td>3-6 s cold start. Gone with S1/S2.</td></tr>
+  <tr><td>Atlas space for new tracking</td><td>One M0, 296/512 MB</td><td><b>Second free M0 in a new Atlas project</b> for analytics/tracking (<code>story_days</code>, activities, P0 events)</td><td>Two connection strings. Cross-DB joins move to code.</td></tr>
+  <tr><td>CV files</td><td>Cloudinary</td><td>Keep Cloudinary (private raw), or a GCS bucket in a US region (5 GB always free)</td><td>EU users' CVs in a US region: check data-protection notes</td></tr>
+  <tr><td>Hugging Face Spaces (free CPU)</td><td>—</td><td>Fine for demos only</td><td><b>No for CVs</b>: sleeps when idle, and private data sits on a third party</td></tr>
+</table>
+
+<h2>6. Open questions</h2>
+<p>Questions 1-4 are settled (section 1b). Still open: batch size, 50 a day as said or more for the first backlog pass. The working assumption is 50, with new listings jumping the queue.</p>
+
+</main>
+</body>
+</html>

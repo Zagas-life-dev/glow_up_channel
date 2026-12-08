@@ -1,0 +1,299 @@
+{
+  "version": 1,
+  "note": "Browse categories for every feed. Each category is a set of official taxonomy tag ids (src/taxonomy/taxonomy.json); a listing is in a category when its canonicalTags share any one of them. Mirrored byte for byte at lib/categories/categories.json in the Next app (parity test).",
+  "groups": [
+    { "id": "fields", "label": "Fields" },
+    { "id": "people", "label": "Who it's for" },
+    { "id": "kinds", "label": "Kind of listing" }
+  ],
+  "categories": [
+    {
+      "id": "career-development",
+      "label": "Career development",
+      "icon": "rocket",
+      "group": "fields",
+      "tags": ["skill:career-development", "skill:leadership", "skill:communication", "skill:problem-solving", "skill:teamwork", "skill:time-management", "type:mentorship", "type:training-programme", "type:graduate-trainee"],
+      "keywords": ["career", "growth", "cv", "resume", "interview", "soft skills", "leadership", "mentor", "mentorship", "personal development", "self improvement", "networking", "professional"]
+    },
+    {
+      "id": "tech",
+      "label": "Tech & software",
+      "icon": "code",
+      "group": "fields",
+      "tags": ["industry:technology", "community:tech", "skill:software-development", "skill:web-development", "skill:python", "skill:programming-languages", "skill:it-support", "skill:cybersecurity", "skill:cloud", "skill:erp", "skill:product-design", "industry:telecom", "industry:web3", "type:hackathon"],
+      "keywords": ["technology", "software", "coding", "programming", "developer", "engineer", "web", "app", "it", "cyber", "cloud", "ux", "ui", "product", "blockchain", "crypto", "telecom", "hackathon"]
+    },
+    {
+      "id": "data-ai",
+      "label": "Data & AI",
+      "icon": "chart",
+      "group": "fields",
+      "tags": ["industry:data-ai", "skill:data-analysis", "skill:sql", "skill:data-science", "skill:ai-tools", "skill:data-entry"],
+      "keywords": ["data", "ai", "artificial intelligence", "machine learning", "ml", "analytics", "analyst", "sql", "excel", "power bi", "chatgpt", "data science"]
+    },
+    {
+      "id": "entrepreneurship",
+      "label": "Entrepreneurship",
+      "icon": "lightbulb",
+      "group": "fields",
+      "tags": ["skill:entrepreneurship", "community:founders"],
+      "keywords": ["startup", "start-up", "founder", "business owner", "sme", "small business", "accelerator", "incubator", "pitch", "venture", "self employed", "hustle"]
+    },
+    {
+      "id": "business",
+      "label": "Business & management",
+      "icon": "briefcase",
+      "group": "fields",
+      "tags": ["industry:business", "skill:project-management", "skill:business-analysis", "skill:operations-management"],
+      "keywords": ["business", "management", "manager", "strategy", "operations", "project management", "consulting", "mba", "corporate"]
+    },
+    {
+      "id": "finance",
+      "label": "Finance & accounting",
+      "icon": "coins",
+      "group": "fields",
+      "tags": ["industry:finance", "skill:accounting", "skill:audit", "skill:financial-analysis", "skill:tax"],
+      "keywords": ["finance", "banking", "bank", "accounting", "accountant", "audit", "tax", "investment", "fintech", "money", "insurance", "economics"]
+    },
+    {
+      "id": "marketing",
+      "label": "Marketing & sales",
+      "icon": "megaphone",
+      "group": "fields",
+      "tags": ["industry:sales-marketing", "skill:sales", "skill:digital-marketing", "skill:social-media", "skill:copywriting", "skill:market-research"],
+      "keywords": ["marketing", "sales", "digital marketing", "social media", "brand", "branding", "advertising", "seo", "copywriting", "growth", "pr", "communications"]
+    },
+    {
+      "id": "creative",
+      "label": "Creative & media",
+      "icon": "palette",
+      "group": "fields",
+      "tags": ["industry:media-creative", "community:creatives", "skill:graphic-design", "skill:video", "skill:photography", "skill:content-creation", "skill:journalism"],
+      "keywords": ["creative", "design", "art", "artist", "music", "film", "video", "photography", "content creator", "writing", "writer", "journalism", "media", "animation", "fashion design"]
+    },
+    {
+      "id": "education",
+      "label": "Education & teaching",
+      "icon": "school",
+      "group": "fields",
+      "tags": ["industry:education", "skill:teaching", "skill:curriculum", "community:educators"],
+      "keywords": ["education", "teaching", "teacher", "tutor", "school", "lecturer", "edtech", "learning", "training"]
+    },
+    {
+      "id": "health",
+      "label": "Health & medicine",
+      "icon": "heart",
+      "group": "fields",
+      "tags": ["industry:health"],
+      "keywords": ["health", "medical", "medicine", "doctor", "nurse", "nursing", "pharmacy", "hospital", "public health", "healthcare", "mental health"]
+    },
+    {
+      "id": "engineering",
+      "label": "Engineering & building",
+      "icon": "wrench",
+      "group": "fields",
+      "tags": ["industry:engineering", "industry:manufacturing", "industry:mining", "industry:architecture", "skill:architectural-design", "skill:building-trades", "industry:trades", "skill:repairs"],
+      "keywords": ["engineering", "engineer", "manufacturing", "construction", "architecture", "civil", "mechanical", "electrical", "oil and gas", "mining", "factory", "technician"]
+    },
+    {
+      "id": "climate",
+      "label": "Energy & climate",
+      "icon": "leaf",
+      "group": "fields",
+      "tags": ["industry:energy-environment"],
+      "keywords": ["energy", "climate", "environment", "sustainability", "renewable", "solar", "green", "power", "oil", "gas", "conservation"]
+    },
+    {
+      "id": "agriculture",
+      "label": "Agriculture & food",
+      "icon": "sprout",
+      "group": "fields",
+      "tags": ["industry:agriculture"],
+      "keywords": ["agriculture", "farming", "farm", "agribusiness", "agritech", "food", "livestock", "crops"]
+    },
+    {
+      "id": "research",
+      "label": "Research & science",
+      "icon": "flask",
+      "group": "fields",
+      "tags": ["industry:science", "industry:social-sciences", "community:researchers", "skill:research", "industry:space"],
+      "keywords": ["research", "researcher", "science", "scientist", "phd", "masters", "lab", "academic", "space", "social science", "stem"]
+    },
+    {
+      "id": "social-impact",
+      "label": "Social impact & NGOs",
+      "icon": "hands",
+      "group": "fields",
+      "tags": ["industry:development", "community:changemakers", "type:volunteering", "community:underserved"],
+      "keywords": ["ngo", "nonprofit", "non-profit", "charity", "development", "social impact", "community", "volunteer", "humanitarian", "sdg", "changemaker", "un"]
+    },
+    {
+      "id": "government-law",
+      "label": "Government, policy & law",
+      "icon": "scale",
+      "group": "fields",
+      "tags": ["industry:government", "industry:law", "skill:legal-drafting", "industry:security"],
+      "keywords": ["government", "public sector", "policy", "civil service", "law", "legal", "lawyer", "governance", "security", "diplomacy"]
+    },
+    {
+      "id": "hr-admin",
+      "label": "HR & admin",
+      "icon": "users",
+      "group": "fields",
+      "tags": ["industry:hr-admin", "skill:office-admin", "skill:virtual-assistance", "skill:hr-management", "skill:recruitment"],
+      "keywords": ["hr", "human resources", "admin", "administration", "office", "secretary", "receptionist", "recruitment", "virtual assistant", "people"]
+    },
+    {
+      "id": "customer-service",
+      "label": "Customer service",
+      "icon": "headset",
+      "group": "fields",
+      "tags": ["industry:customer-service", "skill:customer-service"],
+      "keywords": ["customer service", "customer support", "call centre", "call center", "support", "client service", "front desk"]
+    },
+    {
+      "id": "logistics",
+      "label": "Logistics & supply chain",
+      "icon": "truck",
+      "group": "fields",
+      "tags": ["industry:logistics", "skill:procurement", "skill:inventory"],
+      "keywords": ["logistics", "supply chain", "procurement", "inventory", "warehouse", "transport", "shipping", "driver", "delivery"]
+    },
+    {
+      "id": "hospitality",
+      "label": "Hospitality, food & events",
+      "icon": "utensils",
+      "group": "fields",
+      "tags": ["industry:hospitality", "skill:event-planning", "skill:baking-catering"],
+      "keywords": ["hospitality", "hotel", "tourism", "travel", "restaurant", "chef", "catering", "baking", "event planning", "events"]
+    },
+    {
+      "id": "fashion-beauty",
+      "label": "Fashion & beauty",
+      "icon": "sparkles",
+      "group": "fields",
+      "tags": ["industry:beauty-fashion", "skill:tailoring", "skill:hair-beauty"],
+      "keywords": ["fashion", "beauty", "makeup", "hair", "tailoring", "style", "cosmetics", "modelling"]
+    },
+    {
+      "id": "real-estate",
+      "label": "Real estate",
+      "icon": "home",
+      "group": "fields",
+      "tags": ["industry:real-estate"],
+      "keywords": ["real estate", "property", "housing", "estate agent", "realtor"]
+    },
+    {
+      "id": "sports",
+      "label": "Sports",
+      "icon": "trophy",
+      "group": "fields",
+      "tags": ["industry:sports"],
+      "keywords": ["sports", "sport", "football", "fitness", "athlete"]
+    },
+    {
+      "id": "students",
+      "label": "Students & youth",
+      "icon": "graduation",
+      "group": "people",
+      "tags": ["level:student", "community:youth"],
+      "keywords": ["student", "students", "youth", "young", "undergraduate", "university", "campus", "teen", "fresh graduate", "graduate"]
+    },
+    {
+      "id": "entry-level",
+      "label": "Entry level",
+      "icon": "seedling",
+      "group": "people",
+      "tags": ["level:entry"],
+      "keywords": ["entry level", "junior", "beginner", "no experience", "fresher", "first job", "graduate"]
+    },
+    {
+      "id": "experienced",
+      "label": "Experienced",
+      "icon": "star",
+      "group": "people",
+      "tags": ["level:mid", "level:senior"],
+      "keywords": ["senior", "experienced", "mid level", "lead", "manager", "expert"]
+    },
+    {
+      "id": "women",
+      "label": "Women",
+      "icon": "female",
+      "group": "people",
+      "tags": ["community:women"],
+      "keywords": ["women", "woman", "female", "girls", "she"]
+    },
+    {
+      "id": "freelancers",
+      "label": "Freelancers",
+      "icon": "laptop",
+      "group": "people",
+      "tags": ["community:freelancers", "work:contract"],
+      "keywords": ["freelance", "freelancer", "gig", "contract", "side hustle", "independent"]
+    },
+    {
+      "id": "remote",
+      "label": "Remote",
+      "icon": "globe",
+      "group": "people",
+      "tags": ["work:remote", "work:hybrid", "format:webinar"],
+      "keywords": ["remote", "work from home", "wfh", "online", "virtual", "hybrid", "anywhere"]
+    },
+    {
+      "id": "scholarships",
+      "label": "Scholarships & fellowships",
+      "icon": "graduation",
+      "group": "kinds",
+      "tags": ["type:scholarship", "type:fellowship"],
+      "keywords": ["scholarship", "scholarships", "fellowship", "study abroad", "masters", "phd", "fully funded", "bursary", "tuition"]
+    },
+    {
+      "id": "funding",
+      "label": "Grants, awards & competitions",
+      "icon": "trophy",
+      "group": "kinds",
+      "tags": ["type:grant", "type:award", "type:competition"],
+      "keywords": ["grant", "grants", "funding", "fund", "award", "prize", "competition", "contest", "challenge", "money"]
+    },
+    {
+      "id": "internships",
+      "label": "Internships",
+      "icon": "badge",
+      "group": "kinds",
+      "tags": ["type:internship", "type:apprenticeship", "type:graduate-trainee"],
+      "keywords": ["internship", "intern", "siwes", "it placement", "apprenticeship", "trainee", "nysc"]
+    },
+    {
+      "id": "training",
+      "label": "Courses & training",
+      "icon": "book",
+      "group": "kinds",
+      "tags": ["type:course", "type:training-programme", "type:article", "format:workshop"],
+      "keywords": ["course", "courses", "training", "bootcamp", "class", "certificate", "certification", "learn", "workshop", "tutorial", "guide", "free course"]
+    },
+    {
+      "id": "conferences",
+      "label": "Conferences & summits",
+      "icon": "mic",
+      "group": "kinds",
+      "tags": ["format:conference", "format:summit", "format:seminar", "format:talk"],
+      "keywords": ["conference", "summit", "seminar", "talk", "keynote", "panel", "forum"]
+    },
+    {
+      "id": "expos-festivals",
+      "label": "Expos & festivals",
+      "icon": "tent",
+      "group": "kinds",
+      "tags": ["format:exhibition", "format:festival"],
+      "keywords": ["exhibition", "expo", "trade fair", "fair", "festival", "show", "concert"]
+    },
+    {
+      "id": "networking",
+      "label": "Networking & meetups",
+      "icon": "handshake",
+      "group": "kinds",
+      "tags": ["format:networking", "format:webinar"],
+      "keywords": ["networking", "meetup", "mixer", "connect", "community", "webinar"]
+    }
+  ]
+}

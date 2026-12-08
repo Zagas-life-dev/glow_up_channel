@@ -1,5 +1,6 @@
 import {
   BUNDLES,
+  COMMUNITY_ADDON_ID,
   DETAIL_FIELDS,
   DURATIONS,
   MAX_LISTINGS,
@@ -78,14 +79,20 @@ export function parsePayload(raw: unknown): { payload: SubmissionPayload } | { e
     entries.push(parsed.entry)
   }
 
-  // A package. The old à-la-carte pieces are no longer sold, so they are ignored.
+  // A package, plus the Community add-on if asked for. Anything else in
+  // `promotions` is an old à-la-carte piece that is no longer sold, so it is ignored.
   let bundleId: string | null = null
+  const promotions: { id: string; quantity: number }[] = []
   if (kind === "promotion") {
     const picked = text(body.bundleId, 60)
     if (!BUNDLES.some((bundle) => bundle.id === picked)) return { error: "Pick a package" }
     bundleId = picked
+    const asked = Array.isArray(body.promotions) ? body.promotions : []
+    const community = asked.some(
+      (entry) => entry && typeof entry === "object" && (entry as { id?: unknown }).id === COMMUNITY_ADDON_ID,
+    )
+    if (community) promotions.push({ id: COMMUNITY_ADDON_ID, quantity: 1 })
   }
-  const promotions: { id: string; quantity: number }[] = []
 
   // Listings are free and stay up until their deadline; the field is kept for old orders.
   const asked = text(body.duration, 20) as Duration
