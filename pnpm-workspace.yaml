@@ -6,10 +6,19 @@ minimumReleaseAge: 1440
 
 # Only these packages may run install scripts (worms spread through them).
 # esbuild, sharp and unrs-resolver need theirs to set up native binaries;
-# the other two only print or check versions, so they stay off.
+# the rest only print or check versions, so they stay off. A package with an
+# install script that is not listed fails the Vercel install (ERR_PNPM_IGNORED_BUILDS).
 allowBuilds:
   '@google/genai': false
+  core-js: false
   esbuild: true
   protobufjs: false
   sharp: true
   unrs-resolver: true
+
+# Agent skills some packages ship (pnpm 12 asks for each): none wanted.
+permissions:
+  dotenv:
+    skills: false
+  posthog-js:
+    skills: false
