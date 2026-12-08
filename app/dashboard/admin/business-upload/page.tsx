@@ -255,14 +255,26 @@ export default function PostersDetailsPage() {
     window.open(url, '_blank')
   }
 
-  const downloadDocument = (url: string, filename: string) => {
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    link.target = '_blank'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+  // The files live on Cloudinary (another origin), where browsers ignore the
+  // `download` attribute and just open the file, so this button did the same as
+  // View. Fetch it and save the blob instead; fall back to opening it.
+  const downloadDocument = async (url: string, filename: string) => {
+    try {
+      const response = await fetch(url)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const blob = await response.blob()
+      const ext = (blob.type.split('/')[1] || url.split('?')[0].split('.').pop() || 'file').replace('jpeg', 'jpg').replace('svg+xml', 'svg')
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = `${filename}.${ext}`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+    } catch {
+      window.open(url, '_blank', 'noopener')
+    }
   }
 
   const clearFilters = () => {
