@@ -46,6 +46,7 @@ import { queueListingImpression, SEEN_DWELL_MS } from "@/lib/listing-impressions
 import { trackOutbound } from "@/lib/traffic"
 import { ProfileQuestionCard } from "@/components/profile-question-card"
 import { askedToday, nextQuestion } from "@/lib/profile-questions"
+import { nextPromoGap, StoryPromoBreak } from "@/components/stories/story-promo-break"
 
 const SLIDE_MS = 7000
 const HOLD_MS = 220
@@ -200,7 +201,32 @@ export function StoryViewer({
     questionShown.current = true
     setQuestion(true)
   }, [frame, story.items.length, isAuthenticated, profile])
-  const paused = held || tutorial || question
+
+  // Extreme promotions pop up full screen after every 3–5 listing slides, taking
+  // turns through the featured story. Counted per listing, so going back does
+  // not count a slide twice; never inside the featured story itself.
+  const promoPool = useMemo(() => stories.find((s) => s.kind === "featured")?.items ?? [], [stories])
+  const [promo, setPromo] = useState<StoryItem | null>(null)
+  const promoRun = useRef({ counted: new Set<string>(), since: 0, gap: 0, turn: 0 })
+  useEffect(() => {
+    if (!item || story.kind === "featured" || promoPool.length === 0) return
+    const run = promoRun.current
+    if (!run.gap) run.gap = nextPromoGap()
+    const key = `${story.id}:${item.id}`
+    if (run.counted.has(key)) return
+    run.counted.add(key)
+    run.since++
+    // `since` includes this slide: past the gap, the promo pops up over it first.
+    if (run.since <= run.gap) return
+    const pick = promoPool[run.turn % promoPool.length]
+    if (pick.id === item.id) return
+    run.turn++
+    run.since = 1
+    run.gap = nextPromoGap()
+    setPromo(pick)
+  }, [item, story.id, story.kind, promoPool])
+
+  const paused = held || tutorial || question || !!promo
 
   // The next slide's flyer starts loading now, so it pans in without a blank.
   useEffect(() => {
@@ -431,6 +457,12 @@ export function StoryViewer({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // A promo pop-up on top: any of these just carries on with the story.
+      if (promo && (e.key === "Escape" || e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === " ")) {
+        e.preventDefault()
+        setPromo(null)
+        return
+      }
       if (e.key === "Escape") close()
       else if (e.key === "ArrowRight") next("tap")
       else if (e.key === "ArrowLeft") back()
@@ -441,7 +473,7 @@ export function StoryViewer({
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [close, next, back])
+  }, [close, next, back, promo])
 
   /* ---------------------------------------------------------- gestures */
 
@@ -840,7 +872,7 @@ export function StoryViewer({
             </div>
           )}
           {tutorial ? <Tutorial onDone={finishTutorial} /> : null}
-          {question ? (
+          {question && !promo ? (
             <div
               className="absolute inset-0 z-30 flex items-center bg-up-navy/60 backdrop-blur-sm"
               onClick={(e) => e.stopPropagation()}
@@ -922,6 +954,22 @@ export function StoryViewer({
         </div>
       </div>
       </div>
+      {promo ? (
+        <StoryPromoBreak
+          item={promo}
+          session={session.current.id}
+          paused={held}
+          onDone={() => setPromo(null)}
+          onApply={(it) => {
+            onApply(it)
+            setPromo(null)
+          }}
+          onDetails={(it) => {
+            log("open_listing", { listingId: it.id, storyId: "featured", kind: "featured" })
+            leaveTo(`${it.url}?src=story`, true)
+          }}
+        />
+      ) : null}
       </div>
     </div>
   )
