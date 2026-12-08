@@ -1,5 +1,6 @@
 import { JsonLd } from "@/components/seo/json-ld"
 import { buildFaqJsonLd } from "@/lib/seo/faq"
+import { HOME_SESSION_SCRIPT, HOME_SESSION_STYLE } from "@/lib/home-session"
 import HomeGate from "./home-gate"
 
 /**
@@ -15,6 +16,10 @@ export default function Page() {
   return (
     <>
       <JsonLd data={buildFaqJsonLd()} />
+      {/* Runs while the HTML is parsed, before the landing below paints: a browser with a
+          session hides the landing (members get their feed after auth). */}
+      <script dangerouslySetInnerHTML={{ __html: HOME_SESSION_SCRIPT }} />
+      <style>{HOME_SESSION_STYLE}</style>
       <HomeGate />
     </>
   )

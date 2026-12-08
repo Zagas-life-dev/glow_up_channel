@@ -4,6 +4,7 @@ import dynamic from "next/dynamic"
 import { useEffect } from "react"
 import { useAuth } from "@/lib/auth-context"
 import LandingPage from "@/components/landing/landing-page"
+import { HOME_SESSION_ATTR } from "@/lib/home-session"
 
 /**
  * The signed-in feed, loaded only for readers who will see it. It pulls in the
@@ -30,7 +31,18 @@ export default function HomeGate() {
     if (hasStoredSession()) void loadFeed()
   }, [])
 
-  if (isLoading) return <div className="min-h-screen" />
-  if (!isAuthenticated) return <LandingPage />
-  return <HomeFeed />
+  // Signed out after all (expired token, or a sign-out): show the landing.
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) document.documentElement.removeAttribute(HOME_SESSION_ATTR)
+  }, [isLoading, isAuthenticated])
+
+  if (!isLoading && isAuthenticated) return <HomeFeed />
+  // The landing renders on the server and while auth settles, so a signed-out visitor
+  // (most of the loads on "/") sees it in the first HTML rather than after the JS:
+  // p75 LCP was 5.9 s while this returned an empty div until auth resolved.
+  return (
+    <div className="home-landing min-h-screen">
+      <LandingPage />
+    </div>
+  )
 }

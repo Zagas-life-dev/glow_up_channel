@@ -3,6 +3,7 @@
 import { ReactNode, useState, useEffect, Suspense } from 'react'
 import { usePathname } from 'next/navigation'
 import { usePage } from '@/contexts/page-context'
+import { useAuth } from '@/lib/auth-context'
 import AppSidebar from './app-sidebar'
 import AppBottomNav from './app-bottom-nav'
 import AppTopBar from './app-top-bar'
@@ -23,6 +24,7 @@ const SIDEBAR_WIDTH_COLLAPSED = 72
 export default function AppLayout({ children }: AppLayoutProps) {
   const pathname = usePathname()
   const { hideNavbar, hideFooter } = usePage()
+  const { isAuthenticated } = useAuth()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [isDesktop, setIsDesktop] = useState(false)
 
@@ -50,8 +52,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
     ? sidebarWidth + (sidebarCollapsed ? 8 : 0)
     : 0
 
+  // `/` is the landing page until a signed-in reader is confirmed. The landing is
+  // server-rendered, and it hides the nav only from an effect, so without this the
+  // first HTML wrapped it in the app chrome and hydration then re-parented (remounted)
+  // it into the bare layout. Members get the nav once auth settles, with their feed.
+  const isSignedOutHome = pathname === '/' && !isAuthenticated
+
   // Full screen pages (no nav) — top padding + safe area for notch
-  if (!shouldShowNav || isAuthPage) {
+  if (!shouldShowNav || isAuthPage || isSignedOutHome) {
     return (
       <div className="min-h-screen bg-page text-foreground overflow-x-clip w-full max-w-full pt-4 pt-safe">
         {children}

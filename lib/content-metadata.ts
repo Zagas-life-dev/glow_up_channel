@@ -24,9 +24,19 @@ function backendBase(): string | null {
   return b || null
 }
 
+/**
+ * The HTML waits on these fetches (metadata, the playlist layout's JSON-LD and the
+ * page's first paint), so a slow or stuck backend must not hold the page: past this
+ * the fetch is abandoned and the page renders without the data, as it would offline.
+ */
+const FETCH_TIMEOUT_MS = 2500
+
 async function fetchJson<T>(url: string): Promise<T | null> {
   try {
-    const r = await fetch(url, { next: { revalidate: REVALIDATE_SEC } })
+    const r = await fetch(url, {
+      next: { revalidate: REVALIDATE_SEC },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    })
     if (!r.ok) return null
     return (await r.json()) as T
   } catch {
@@ -52,16 +62,29 @@ const ITEM_PATH: Record<string, string> = {
   resource: "resources",
 }
 
-/** One fetch per request: metadata and the JSON-LD share it (React cache). */
-export const getSeoPlaylist = cache(async (id: string): Promise<SeoPlaylist | null> => {
+/**
+ * The playlist as a signed-out visitor sees it: one fetch per request, shared by the
+ * metadata, the JSON-LD and the page's server-rendered first paint (React cache), and
+ * held for REVALIDATE_SEC in the data cache. Null for private, premium or missing lists
+ * (the backend answers those with 403/404 without a viewer) and when the backend is
+ * slow, so callers fall back to fetching on the client.
+ *
+ * Viewer-specific fields (isLiked, isSaved, bell, myRole, private metrics, gift rows)
+ * are never in this copy: the client refetches with the viewer's token for those.
+ */
+export const getPublicPlaylist = cache(async (id: string): Promise<Record<string, unknown> | null> => {
   const base = backendBase()
   if (!base) return null
-  const j = await fetchJson<{ success?: boolean; data?: { playlist?: SeoPlaylist } }>(
+  const j = await fetchJson<{ success?: boolean; data?: { playlist?: Record<string, unknown> } }>(
     `${base}/api/playlists/${encodeURIComponent(id)}`,
   )
   const p = j?.success && j?.data?.playlist ? j.data.playlist : null
   return p?.name && p.isPublic !== false ? p : null
 })
+
+export async function getSeoPlaylist(id: string): Promise<SeoPlaylist | null> {
+  return (await getPublicPlaylist(id)) as SeoPlaylist | null
+}
 
 /**
  * Playlist pages are 6 of the 15 most-viewed pages (9 Nov) and are shared on
