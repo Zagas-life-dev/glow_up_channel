@@ -608,7 +608,8 @@ function sendTap(kind: "tap" | "dead" | "rage", el: Element) {
 
 /** Something a person would expect to respond: a button, a picture, anything with a pointer cursor. Links are left out (they navigate). */
 function expectsEffect(el: Element, hit: Element | null): boolean {
-  if (hit) return !hit.matches('a[href],input,select,textarea,label,summary,[role="link"]')
+  // The tab already open has nothing left to show.
+  if (hit) return !hit.matches('a[href],input,select,textarea,label,summary,[role="link"],[role="tab"][aria-selected="true"]')
   const tag = el.tagName.toLowerCase()
   if (tag === "img" || tag === "svg" || el.closest("svg")) return true
   try {
@@ -621,6 +622,8 @@ function expectsEffect(el: Element, hit: Element | null): boolean {
 /** Calls `onNothing` when the tap changed nothing on the page and went nowhere. */
 function watchForEffect(onNothing: () => void) {
   const href = window.location.href
+  // Moving focus (say, to a text box) is a response even though the DOM stays put.
+  const focused = document.activeElement
   let changed = false
   const mo = new MutationObserver(() => {
     changed = true
@@ -628,7 +631,7 @@ function watchForEffect(onNothing: () => void) {
   mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: EFFECT_ATTRIBUTES })
   setTimeout(() => {
     mo.disconnect()
-    if (!changed && window.location.href === href) onNothing()
+    if (!changed && window.location.href === href && document.activeElement === focused) onNothing()
   }, DEAD_WAIT_MS)
 }
 
