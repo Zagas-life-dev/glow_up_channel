@@ -57,6 +57,12 @@ export function PlaylistHero({
   onCreate,
   compact,
   placeholder,
+  kicker = "Playlists",
+  title,
+  subtitle = "Jobs, scholarships and events grouped by people who know the field. Search by topic — typos are fine.",
+  categoryNoun = "playlists",
+  examples = EXAMPLES,
+  searchLabel = "Search playlists",
 }: {
   value: string
   onChange: (value: string) => void
@@ -70,6 +76,16 @@ export function PlaylistHero({
   onCreate?: () => void
   compact: boolean
   placeholder?: string
+  /** The small orange label above the headline. */
+  kicker?: string
+  /** Headline; defaults to the playlists greeting. */
+  title?: string
+  subtitle?: string
+  /** What a category suggestion counts ("playlists", "resources"). */
+  categoryNoun?: string
+  /** Cycled through the empty box's placeholder. */
+  examples?: string[]
+  searchLabel?: string
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [focused, setFocused] = useState(false)
@@ -79,9 +95,9 @@ export function PlaylistHero({
   useEffect(() => {
     if (value || placeholder) return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const timer = window.setInterval(() => setExample((i) => (i + 1) % EXAMPLES.length), 2600)
+    const timer = window.setInterval(() => setExample((i) => (i + 1) % examples.length), 2600)
     return () => window.clearInterval(timer)
-  }, [value, placeholder])
+  }, [value, placeholder, examples.length])
 
   const trimmed = value.trim()
   const suggestions = useMemo<Suggestion[]>(() => {
@@ -135,13 +151,13 @@ export function PlaylistHero({
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-up-orange">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                Playlists
+                {kicker}
               </p>
               <h1 className="mt-2 font-display text-[30px] font-bold leading-[1.05] text-up-on-navy sm:text-[42px]">
-                {firstName ? `${firstName}'s lists, and the best of UP.` : "Lists people actually use."}
+                {title ?? (firstName ? `${firstName}'s lists, and the best of UP.` : "Lists people actually use.")}
               </h1>
               <p className="mt-2 max-w-md text-[15px] text-up-on-navy-muted">
-                Jobs, scholarships and events grouped by people who know the field. Search by topic — typos are fine.
+                {subtitle}
               </p>
             </div>
             {onCreate ? (
@@ -185,8 +201,8 @@ export function PlaylistHero({
                 take(suggestions[active])
               } else if (event.key === "Escape") inputRef.current?.blur()
             }}
-            placeholder={placeholder ?? `Try “${EXAMPLES[example]}”`}
-            aria-label="Search playlists"
+            placeholder={placeholder ?? `Try “${examples[example % examples.length]}”`}
+            aria-label={searchLabel}
             role="combobox"
             aria-expanded={open}
             aria-controls="playlist-suggestions"
@@ -243,7 +259,7 @@ export function PlaylistHero({
                       </span>
                       <span className="min-w-0 flex-1 truncate">
                         <span className="font-semibold">{s.category.label}</span>
-                        <span className="text-muted-foreground"> · playlists</span>
+                        <span className="text-muted-foreground"> · {categoryNoun}</span>
                       </span>
                       <span className="text-xs tabular-nums text-muted-foreground">{s.count}</span>
                     </>

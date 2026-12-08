@@ -14,6 +14,7 @@ import { openStoryViewer, useRingImpression, useStories } from "@/lib/stories/st
 import type { Story } from "@/lib/stories/api"
 import { StoryIcon, storyDisc } from "@/components/stories/story-look"
 import { cn } from "@/lib/utils"
+import { useHorizontalScroll } from "@/hooks/use-horizontal-scroll"
 
 export function useStoriesKey(): string | null {
   const { user, isAuthenticated, isLoading } = useAuth()
@@ -29,18 +30,22 @@ export function orderStories(stories: Story[]): Story[] {
   return [...featured, ...rest.filter((s) => !s.seen), ...rest.filter((s) => s.seen)]
 }
 
-function Ring({ story, onOpen }: { story: Story; onOpen: () => void }) {
+function Ring({ story, onOpen, compact }: { story: Story; onOpen: () => void; compact: boolean }) {
   return (
-    <li className="w-[72px] shrink-0">
+    <li className={cn("shrink-0", compact ? "w-[54px]" : "w-[72px]")}>
       <button
         type="button"
         onClick={onOpen}
-        className="group flex w-full flex-col items-center gap-1.5 rounded-up-md outline-none focus-visible:ring-2 focus-visible:ring-up-orange"
+        className={cn(
+          "group flex w-full flex-col items-center rounded-up-md outline-none focus-visible:ring-2 focus-visible:ring-up-orange",
+          compact ? "gap-0.5" : "gap-1.5",
+        )}
         aria-label={`${story.title}${story.seen ? ", seen" : ""}${story.urgent && !story.seen ? ", closing within a day" : ""}`}
       >
         <span
           className={cn(
-            "relative grid h-[66px] w-[66px] place-items-center rounded-full p-[3px] transition-transform duration-200 group-active:scale-95",
+            compact ? "h-[40px] w-[40px] p-[2px]" : "h-[66px] w-[66px] p-[3px]",
+            "relative grid place-items-center rounded-full transition-transform duration-200 group-active:scale-95",
             story.seen
               ? "bg-up-sep"
               : "story-ring bg-[conic-gradient(from_210deg,#FF6A00,#FF8A3D,#D6FF3F,#FF6A00)]",
@@ -49,18 +54,24 @@ function Ring({ story, onOpen }: { story: Story; onOpen: () => void }) {
         >
           <span className="grid h-full w-full place-items-center rounded-full bg-background p-[2px]">
             <span className={cn("grid h-full w-full place-items-center rounded-full", storyDisc(story), story.seen && "opacity-70")}>
-              <StoryIcon story={story} className="h-6 w-6" />
+              <StoryIcon story={story} className={compact ? "h-4 w-4" : "h-6 w-6"} />
             </span>
           </span>
           {story.urgent && !story.seen ? (
-            <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border-2 border-background bg-up-orange px-1.5 text-[9px] font-bold uppercase leading-[14px] tracking-wide text-white">
-              Today
-            </span>
+            // Compact rings have no room for a "Today" pill: a dot says the same.
+            compact ? (
+              <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-background bg-up-orange" />
+            ) : (
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full border-2 border-background bg-up-orange px-1.5 text-[9px] font-bold uppercase leading-[14px] tracking-wide text-white">
+                Today
+              </span>
+            )
           ) : null}
         </span>
         <span
           className={cn(
-            "line-clamp-2 w-full text-center text-[11px] leading-tight",
+            compact ? "line-clamp-1 text-[10px] leading-[12px]" : "line-clamp-2 text-[11px] leading-tight",
+            "w-full text-center",
             story.seen ? "text-muted-foreground" : "font-semibold text-foreground",
           )}
         >
@@ -71,7 +82,12 @@ function Ring({ story, onOpen }: { story: Story; onOpen: () => void }) {
   )
 }
 
-export function StoriesRail({ className }: { className?: string }) {
+/**
+ * `compact`: small rings and one-line labels, inside the For You top box, where
+ * the first (often extreme) promotion still has to fit whole on a phone screen.
+ */
+export function StoriesRail({ className, compact = false }: { className?: string; compact?: boolean }) {
+  const { ref } = useHorizontalScroll<HTMLUListElement>()
   const key = useStoriesKey()
   const { data, loading } = useStories(key)
   const stories = useMemo(() => orderStories(data?.stories ?? []), [data?.stories])
@@ -80,11 +96,11 @@ export function StoriesRail({ className }: { className?: string }) {
 
   if (loading && !data) {
     return (
-      <div className={cn("-mx-4 flex gap-3 overflow-hidden px-4 sm:mx-0 sm:px-0", className)} aria-hidden>
-        {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5">
-            <div className="h-[66px] w-[66px] animate-pulse rounded-full bg-up-fill" />
-            <div className="h-2.5 w-12 animate-pulse rounded-full bg-up-hairline" />
+      <div className={cn("flex overflow-hidden", compact ? "gap-2" : "-mx-4 gap-3 px-4 sm:mx-0 sm:px-0", className)} aria-hidden>
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className={cn("flex shrink-0 flex-col items-center", compact ? "w-[54px] gap-1" : "w-[72px] gap-1.5")}>
+            <div className={cn("animate-pulse rounded-full bg-up-fill", compact ? "h-[40px] w-[40px]" : "h-[66px] w-[66px]")} />
+            <div className={cn("animate-pulse rounded-full bg-up-hairline", compact ? "h-2 w-9" : "h-2.5 w-12")} />
           </div>
         ))}
       </div>
@@ -94,9 +110,15 @@ export function StoriesRail({ className }: { className?: string }) {
 
   return (
     <nav aria-label="Stories" className={className}>
-      <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 pt-0.5 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+      <ul
+        ref={ref}
+        className={cn(
+          "flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          compact ? "gap-2" : "-mx-4 gap-3 px-4 pb-1 pt-0.5 sm:mx-0 sm:px-0",
+        )}
+      >
         {stories.map((story) => (
-          <Ring key={story.id} story={story} onOpen={() => openStoryViewer(story.id, "rail")} />
+          <Ring key={story.id} story={story} compact={compact} onOpen={() => openStoryViewer(story.id, "rail")} />
         ))}
       </ul>
     </nav>

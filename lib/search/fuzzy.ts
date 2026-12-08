@@ -377,8 +377,11 @@ function wordHit(term: { word: string; alternatives: string[] }, tokens: string[
       else if (alt.length >= 4 && token.includes(alt)) best = Math.max(best, 0.6)
     }
     if (best < 0.7 && term.word.length >= 5 && Math.abs(token.length - term.word.length) <= 2) {
-      const d = editDistance(token, term.word, 2)
-      if (d <= allowedEdits(term.word.length)) best = Math.max(best, 0.75 - d * 0.1)
+      // Cap the search at the edits allowed: past the cap editDistance returns
+      // cap + 1, which a looser allowance would count as a near match.
+      const allowed = Math.min(2, allowedEdits(term.word.length))
+      const d = editDistance(token, term.word, allowed)
+      if (d <= allowed) best = Math.max(best, 0.75 - d * 0.1)
     }
   }
   return best
@@ -467,8 +470,9 @@ export function searchCategories<T extends { category: Category }>(rows: T[], in
       if (best === 0) {
         for (const token of [...label, ...keywords]) {
           if (token.length < 4) continue
-          const d = editDistance(raw, token, 2)
-          if (d <= allowedEdits(token.length)) best = Math.max(best, 4 - d)
+          const allowed = Math.min(2, allowedEdits(token.length))
+          const d = editDistance(raw, token, allowed)
+          if (d <= allowed) best = Math.max(best, 4 - d)
         }
       }
       if (best === 0) {

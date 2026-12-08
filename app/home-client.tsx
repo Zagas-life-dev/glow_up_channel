@@ -57,6 +57,7 @@ import LandingPage from "@/components/landing/landing-page"
 import { WeeklyGoalCard } from "@/components/progress/weekly-goal-card"
 import { CategoryPicker } from "@/components/categories/category-picker"
 import { CategoryTour } from "@/components/categories/category-tour"
+import { ResourcesBrowser } from "@/components/resources/resources-browser"
 import { getCategory } from "@/lib/categories"
 import { useRouter } from "next/navigation"
 
@@ -235,7 +236,8 @@ export default function Home() {
     limit: 20,
     initialItems: initialFeed?.items,
     initialLastId: initialFeed?.lastId,
-    enabled: !authLoading && isAuthenticated,
+    // Resources are shelved by field (ResourcesBrowser) and load their own lists.
+    enabled: !authLoading && isAuthenticated && activeTab !== 'resources',
   })
 
   // Use infinite scroll hook (same options as community page)
@@ -635,6 +637,9 @@ export default function Home() {
               )
             )}
           </div>
+        ) : activeTab === "resources" ? (
+          // Shelves by field, like playlists; a field opens as a compact list.
+          <ResourcesBrowser category={activeCategory} onCategory={pickCategory} />
         ) : (
           <FeedContainer
             items={getCurrentItems()}
@@ -645,8 +650,8 @@ export default function Home() {
             emptyMessage={
               activeCategory
                 ? `No ${activeTab} in ${getCategory(activeCategory)?.label ?? 'this category'} right now. Try another category.`
-                : // Resources have no location, so the country never empties that tab.
-              countryName && isAuthenticated && activeTab !== "resources"
+                :
+              countryName && isAuthenticated
                 ? `No listings available for ${countryName} for now. Change the country in Settings → Feed & stories.`
                 : activeTab === "all"
                   ? (isAuthenticated ? "No content available yet. Check back soon!" : "Sign in to get personalized recommendations.")
@@ -667,7 +672,7 @@ export default function Home() {
         />
 
         {/* Loading more: show skeleton cards */}
-        {isLoading && allContent.length > 0 && (
+        {activeTab !== "resources" && isLoading && allContent.length > 0 && (
           <div className="space-y-3 pt-3">
             <FeedCardSkeleton />
             <FeedCardSkeleton />
@@ -675,7 +680,7 @@ export default function Home() {
         )}
 
         {/* End of feed message */}
-        {!hasMore && allContent.length > 0 && (
+        {activeTab !== "resources" && !hasMore && allContent.length > 0 && (
           <div className="py-10 text-center text-sm text-muted-foreground">
             You&apos;ve reached the end
           </div>
