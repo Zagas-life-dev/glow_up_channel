@@ -1925,6 +1925,18 @@ export class ApiClient {
    * thirty days of campaign rather than thirty more from today. Trimming below
    * what has already elapsed ends it — the response says so with `ended`.
    */
+  /** Replace a running promotion's hero photo (an uploadPromotionHeroImage URL), or remove it with null. */
+  static async updatePromotionHeroImage(promotionId: string, heroImageUrl: string | null): Promise<string | null> {
+    const response = await this.makeAuthenticatedRequest(
+      `${API_BASE_URL}/api/promotions/${promotionId}/hero-image`,
+      { method: 'PATCH', body: JSON.stringify({ heroImageUrl }) },
+    );
+    const json = await this.handleResponse(response) as ApiResponse<{ heroImageUrl: string | null }>;
+    const data = (json as any)?.data;
+    if (!data) throw new Error((json as any)?.message || 'Failed to update the photo');
+    return data.heroImageUrl ?? null;
+  }
+
   static async updatePromotionDuration(
     promotionId: string,
     durationDays: number,

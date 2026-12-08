@@ -398,7 +398,7 @@ export default function PromotionsPage() {
         <Panel
           icon={CheckCircle2}
           title="Running promotions"
-          subtitle="Extend, shorten or stop any of them"
+          subtitle="Extend, shorten, change the photo or stop any of them"
           bodyClassName={livePromotions.length ? undefined : "p-0"}
         >
           {livePromotions.length > 0 ? (

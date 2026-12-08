@@ -20,7 +20,7 @@
  * do rather than silently completing the campaign.
  */
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 import {
   BookOpen,
@@ -28,6 +28,7 @@ import {
   Calendar,
   Check,
   Clock,
+  ImagePlus,
   Loader2,
   Megaphone,
   Settings2,
@@ -39,6 +40,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import ApiClient from "@/lib/api-client"
+import { IMAGE_TARGETS, formatBytes, prepareErrorMessage, prepareImageUpload } from "@/lib/images/compress-image"
 import { announcementCount } from "@/lib/promotions/announcement"
 import { cn } from "@/lib/utils"
 import { statusToneClass } from "@/components/provider/provider-ui"
@@ -68,7 +70,9 @@ export interface PromotionRowData {
    * `duration` for those, which is what they were already using.
    */
   announcementSpanDays?: number | null
-  content?: { title?: string } | null
+  /** The photo this promotion put on the listing, if any. Editable while it runs. */
+  heroImageUrl?: string | null
+  content?: { title?: string; image?: string | null } | null
 }
 
 const CONTENT_ICONS: Record<string, typeof Target> = {
@@ -129,6 +133,48 @@ export function PromotionRow({
   const [saving, setSaving] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [confirmStop, setConfirmStop] = useState(false)
+  const [photo, setPhoto] = useState<string | null>(promotion.heroImageUrl ?? null)
+  const [photoBusy, setPhotoBusy] = useState<false | "compressing" | "uploading" | "removing">(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const changePhoto = async (file: File) => {
+    setPhotoBusy("compressing")
+    try {
+      const result = await prepareImageUpload(file, IMAGE_TARGETS.promotionHero)
+      if (!result.ok) {
+        toast.error(prepareErrorMessage(result, file, IMAGE_TARGETS.promotionHero))
+        return
+      }
+      setPhotoBusy("uploading")
+      const url = await ApiClient.uploadPromotionHeroImage({
+        file: result.file,
+        contentId: promotion.contentId,
+        contentType: promotion.contentType as "opportunity" | "event" | "job" | "resource",
+      })
+      setPhoto(await ApiClient.updatePromotionHeroImage(promotion._id, url))
+      toast.success(
+        result.compressedFrom ? `Photo updated (compressed from ${formatBytes(result.compressedFrom)})` : "Photo updated",
+      )
+      onChanged()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not change the photo")
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  const removePhoto = async () => {
+    setPhotoBusy("removing")
+    try {
+      setPhoto(await ApiClient.updatePromotionHeroImage(promotion._id, null))
+      toast.success("Photo removed")
+      onChanged()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not remove the photo")
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
 
   const start = promotion.startDate ? new Date(promotion.startDate) : null
   const end = promotion.endDate ? new Date(promotion.endDate) : null
@@ -280,6 +326,68 @@ export function PromotionRow({
       {/* Management panel. */}
       {managing && !finished && (
         <div className="mt-3 space-y-3 rounded-lg border border-border bg-up-fill p-3">
+          {/* Photo: change or remove the hero this promotion shows, mid-run. */}
+          <div className="space-y-2 border-b border-border pb-3">
+            <p className="text-xs font-medium text-foreground">Photo</p>
+            <div className="flex items-center gap-3">
+              <div className="grid h-16 w-28 shrink-0 place-items-center overflow-hidden rounded-md bg-card ring-1 ring-border">
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photo} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <ImagePlus className="h-5 w-5 text-muted-foreground" aria-hidden />
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8"
+                  disabled={!!photoBusy || saving || stopping}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  {photoBusy === "compressing" || photoBusy === "uploading" ? (
+                    <>
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                      {photoBusy === "compressing" ? "Compressing…" : "Uploading…"}
+                    </>
+                  ) : (
+                    <>
+                      <ImagePlus className="mr-1.5 h-3.5 w-3.5" />
+                      {photo ? "Change photo" : "Add photo"}
+                    </>
+                  )}
+                </Button>
+                {photo && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-8 text-muted-foreground"
+                    disabled={!!photoBusy || saving || stopping}
+                    onClick={removePhoto}
+                  >
+                    {photoBusy === "removing" ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <X className="mr-1.5 h-3.5 w-3.5" />}
+                    Remove
+                  </Button>
+                )}
+              </div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = ""
+                  if (file) void changePhoto(file)
+                }}
+              />
+            </div>
+            <p className="text-[11px] text-muted-foreground">Comes off the listing when the promotion ends.</p>
+          </div>
+
           <div className="space-y-2">
             <p className="text-xs font-medium text-foreground">
               Total length, counted from the day it started
