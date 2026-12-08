@@ -59,7 +59,9 @@ describe("targets match the server", () => {
   }
 
   it.each([
-    ["heroImageStorage", IMAGE_TARGETS.promotionHero],
+    // The hero crop, and the uncropped photo Stories show (prepareFullPhoto).
+    ["HERO_CROP_PARAMS", IMAGE_TARGETS.promotionHero],
+    ["HERO_FULL_PARAMS", IMAGE_TARGETS.listingFlyer],
     ["profilePictureStorage", IMAGE_TARGETS.profilePicture],
     ["organizationLogoStorage", IMAGE_TARGETS.organizationLogo],
     ["verificationDocumentStorage", IMAGE_TARGETS.verificationDocument],
