@@ -63,6 +63,7 @@ import { isFounderBatch } from '@/lib/roles'
 import { normalizeProfileLink, profileLinkHost } from '@/lib/profile-links'
 import { SubscribeCreatorButton } from '@/components/up/subscribe-creator-button'
 import { ShareImpactCard } from '@/components/profile/share-impact-card'
+import { WeeklyGoalCard } from '@/components/progress/weekly-goal-card'
 
 interface OnboardingData {
   country: string
@@ -748,6 +749,8 @@ export default function ProfilePage() {
           </div>
         </div>
 
+        {/* Weekly apply goal + level, owner only (also in the tracker and mid-feed). */}
+        {isOwner && <WeeklyGoalCard className="mt-4" />}
         {/* Your shares: private impact notes, owner only (hidden until they share). */}
         {isOwner && <ShareImpactCard />}
 

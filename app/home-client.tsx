@@ -562,18 +562,19 @@ export default function Home() {
 
         {activeTab === "all" && allContent.length > 0 ? (
           <div className="w-full max-w-full space-y-3">
-            {isAuthenticated && (
-              <>
-                <WeeklyGoalCard />
-                <ProfileStrengthStrip />
-              </>
-            )}
+            {isAuthenticated && <ProfileStrengthStrip />}
             {buildFeedWithSponsored(rankedContent, promotedRail, { postsBetween: 4 }).map((item, i) =>
               item.type === "post" ? (
                 i === 3 ? (
                   <Fragment key={item.post._id}>
                     {/* One profile question a day, after the first few listings. */}
                     <ProfileQuestionCard />
+                    <FeedCard item={item.post} />
+                  </Fragment>
+                ) : i === 9 && isAuthenticated ? (
+                  <Fragment key={item.post._id}>
+                    {/* The weekly goal sits mid-scroll: the top of the feed is for promotions. */}
+                    <WeeklyGoalCard />
                     <FeedCard item={item.post} />
                   </Fragment>
                 ) : (
