@@ -28,6 +28,16 @@ describe("samplesByCategory", () => {
     // None carries a picture, so the shelf gets its field's stock photo.
     expect(samples.get("tech")?.cover).toMatch(/^https:\/\//)
   })
+
+  it("never gives two shelves the same photo", () => {
+    const fields = ["tech", "data-ai", "engineering", "business", "marketing", "finance"].map((id) => getCategory(id)!)
+    const same = { url: "https://images.unsplash.com/photo-same", credit: "A / Unsplash" }
+    const items = fields.map((f, i) => ({ _id: String(i), title: f.id, canonicalTags: [f.tags[0]], stockImage: same }))
+    const covers = [...samplesByCategory(items, fields).values()].map((s) => s.cover)
+    expect(covers.every(Boolean)).toBe(true)
+    expect(new Set(covers).size).toBe(covers.length)
+    expect(covers.filter((c) => c === same.url)).toHaveLength(1)
+  })
 })
 
 describe("labels", () => {

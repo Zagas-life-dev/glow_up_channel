@@ -1,720 +1,852 @@
 {
- "networking": [
-  {
-   "url": "https://images.unsplash.com/photo-1775163560631-6ff15eb2fa1f?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Olena Kholina / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1560439514-4e9645039924?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Product School / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1515169067868-5387ec356754?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Antenna / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1744973055006-a1c7dd30da62?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Lisa Marie Theck / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1716482554453-96d8b4213d77?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Blessing Olarewaju / Unsplash"
-  }
- ],
- "festival": [
-  {
-   "url": "https://images.unsplash.com/photo-1775163560631-6ff15eb2fa1f?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Olena Kholina / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1550305080-4e029753abcf?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Jaime Lopes / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1531123414780-f74242c2b052?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Prince Akachi / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1768212565426-58b089b6386d?w=1080&q=80&auto=format&fit=crop",
-   "credit": "WyteShot / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1781263378197-9ea12f94b827?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Aliburhan S / Unsplash"
-  }
- ],
- "award": [
-  {
-   "url": "https://images.unsplash.com/photo-1768396855390-0728fa9c21e1?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Andy Wang / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1764874298962-ac0c84307fc0?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Wesley Tingey / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1677640724372-adb865d29aa8?w=1080&q=80&auto=format&fit=crop",
-   "credit": "flick Flank / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1594750852491-e09aa1d75c78?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Nqobile Vundla / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1692883758975-cf33d6055bbe?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Raymond Owusu-Afriyie / Unsplash"
-  }
- ],
- "summit": [
-  {
-   "url": "https://images.unsplash.com/photo-1768396855390-0728fa9c21e1?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Andy Wang / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1772690445981-78b22eacda4b?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Riccardi Media / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Headway / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1531058020387-3be344556be6?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Jakob Dalbjörn / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1744973149714-46786187c6aa?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Lisa Marie Theck / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1689844759889-f8d92bd8a03a?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Sydney Sibanda / Unsplash"
-  }
- ],
- "competition": [
-  {
-   "url": "https://images.unsplash.com/photo-1764874298962-ac0c84307fc0?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Wesley Tingey / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1677640724372-adb865d29aa8?w=1080&q=80&auto=format&fit=crop",
-   "credit": "flick Flank / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1730130054404-c2bd8e7038c2?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Olumuyiwa Sobowale / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1731160807880-daf859b64420?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christine Erispe / Unsplash"
-  }
- ],
- "tech": [
-  {
-   "url": "https://images.unsplash.com/photo-1549086802-bb458f399f05?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Bakari Mustafa / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1730130054404-c2bd8e7038c2?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Olumuyiwa Sobowale / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Alex Kotliarskyi / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1563461660947-507ef49e9c47?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Product School / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1731160807880-daf859b64420?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christine Erispe / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1655720357872-ce227e4164ba?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Iwaria Inc. / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1653566031486-dc4ead13a35d?w=1080&q=80&auto=format&fit=crop",
-   "credit": "UK Black Tech / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573167101669-476636b96cea?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1604933762021-54a5858c9832?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Daniel Thomas / Unsplash"
-  }
- ],
- "internship": [
-  {
-   "url": "https://images.unsplash.com/photo-1549086802-bb458f399f05?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Bakari Mustafa / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1655720357872-ce227e4164ba?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Iwaria Inc. / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573167101669-476636b96cea?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573497019418-b400bb3ab074?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573164574511-73c773193279?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  }
- ],
- "job": [
-  {
-   "url": "https://images.unsplash.com/photo-1730130054404-c2bd8e7038c2?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Olumuyiwa Sobowale / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Alex Kotliarskyi / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1678695972687-033fa0bdbac9?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ato Aikins / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1614023342667-6f060e9d1e04?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Olawale Munna / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573497160825-0d94a2724d40?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573496358007-6fe62e3d9010?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573497019418-b400bb3ab074?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573496527892-904f897eb744?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1739298061766-e2751d92e9db?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ninthgrid / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1584012961487-006d0c5c3c99?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Dr Josiah Sarpong / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573164574511-73c773193279?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1784652951070-9cb1a374132f?w=1080&q=80&auto=format&fit=crop",
-   "credit": "McFollis / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1739303987861-1b0c1104b747?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ninthgrid / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1758519291425-699343d696ee?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Vitaly Gariev / Unsplash"
-  }
- ],
- "hackathon": [
-  {
-   "url": "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Alex Kotliarskyi / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1563461660947-507ef49e9c47?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Product School / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1731160807880-daf859b64420?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christine Erispe / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1653566031486-dc4ead13a35d?w=1080&q=80&auto=format&fit=crop",
-   "credit": "UK Black Tech / Unsplash"
-  }
- ],
- "volunteering": [
-  {
-   "url": "https://images.unsplash.com/photo-1781263378223-1e09658a7567?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Aliburhan S / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1632215861513-130b66fe97f4?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Emmanuel Ikwuegbu / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1588349482083-036b31c6eca3?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Taylor Flowe / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1781263378197-9ea12f94b827?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Aliburhan S / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1755705152670-0cfe7829fd0e?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ufoma Ojo / Unsplash"
-  }
- ],
- "conference": [
-  {
-   "url": "https://images.unsplash.com/photo-1560439514-4e9645039924?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Product School / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1744973149087-179e3ed54eae?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Lisa Marie Theck / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1772690445981-78b22eacda4b?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Riccardi Media / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1561489396-888724a1543d?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Evangeline Shaw / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1550305080-4e029753abcf?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Jaime Lopes / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Headway / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1531058020387-3be344556be6?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Jakob Dalbjörn / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1744973149714-46786187c6aa?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Lisa Marie Theck / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1689844759889-f8d92bd8a03a?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Sydney Sibanda / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1759521528494-fd6ceb6049e3?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Nathaniel Tetteh / Unsplash"
-  }
- ],
- "workshop": [
-  {
-   "url": "https://images.unsplash.com/photo-1744973149087-179e3ed54eae?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Lisa Marie Theck / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1627423893729-3a79f48ff473?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Emmanuel Ikwuegbu / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1744973055006-a1c7dd30da62?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Lisa Marie Theck / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1561489396-888724a1543d?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Evangeline Shaw / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1689844759889-f8d92bd8a03a?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Sydney Sibanda / Unsplash"
-  }
- ],
- "education": [
-  {
-   "url": "https://images.unsplash.com/photo-1627423893729-3a79f48ff473?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Emmanuel Ikwuegbu / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1632215861513-130b66fe97f4?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Emmanuel Ikwuegbu / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1627679673481-470c02807cc0?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Oyemike Princewill / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1628198661856-102874fb9d82?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Oyemike Princewill / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1594750852517-f37738fa2384?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Nqobile Vundla / Unsplash"
-  }
- ],
- "exhibition": [
-  {
-   "url": "https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Dannie Jing / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1606819717115-9159c900370b?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Zalfa Imani / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1569783721854-33a99b4c0bae?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Jessica Pamp / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1768212565426-58b089b6386d?w=1080&q=80&auto=format&fit=crop",
-   "credit": "WyteShot / Unsplash"
-  }
- ],
- "general": [
-  {
-   "url": "https://images.unsplash.com/photo-1765475467677-579353b25ce0?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Malik Buraimoh / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1618828665347-d870c38c95c7?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Nupo Deyon Daniel / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1719314073622-9399d167725b?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Tunde Buremo / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1755705152670-0cfe7829fd0e?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ufoma Ojo / Unsplash"
-  }
- ],
- "business": [
-  {
-   "url": "https://images.unsplash.com/photo-1618828665347-d870c38c95c7?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Nupo Deyon Daniel / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1614023342667-6f060e9d1e04?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Olawale Munna / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573497160825-0d94a2724d40?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1563132337-f159f484226c?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Etty Fidele / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573164574397-dd250bc8a598?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1763757321139-e7e4de128cd9?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Dion Martins / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1739303987861-1b0c1104b747?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ninthgrid / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1678693362793-e2fffac536d0?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Sunday Abegunde / Unsplash"
-  }
- ],
- "science": [
-  {
-   "url": "https://images.unsplash.com/photo-1579165466949-3180a3d056d5?w=1080&q=80&auto=format&fit=crop",
-   "credit": "CDC / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1769072610024-5b8a50f05c73?w=1080&q=80&auto=format&fit=crop",
-   "credit": "David Akinwale / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1758573467057-99f26217b2ae?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Navy Medicine / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1758573467240-f944226c2026?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Navy Medicine / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1680355065203-43ad84bb6e69?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Harisankar / Unsplash"
-  }
- ],
- "health": [
-  {
-   "url": "https://images.unsplash.com/photo-1579165466949-3180a3d056d5?w=1080&q=80&auto=format&fit=crop",
-   "credit": "CDC / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1769072610024-5b8a50f05c73?w=1080&q=80&auto=format&fit=crop",
-   "credit": "David Akinwale / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1666887359800-60e37f543dbd?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Nappy / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1678695972687-033fa0bdbac9?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ato Aikins / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1758573467240-f944226c2026?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Navy Medicine / Unsplash"
-  }
- ],
- "scholarship": [
-  {
-   "url": "https://images.unsplash.com/photo-1627679673481-470c02807cc0?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Oyemike Princewill / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1594750852491-e09aa1d75c78?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Nqobile Vundla / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1628198661856-102874fb9d82?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Oyemike Princewill / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1692883758975-cf33d6055bbe?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Raymond Owusu-Afriyie / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1631131426255-90290157af71?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Askas Jeremy / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1594750852517-f37738fa2384?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Nqobile Vundla / Unsplash"
-  }
- ],
- "creative": [
-  {
-   "url": "https://images.unsplash.com/photo-1606819717115-9159c900370b?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Zalfa Imani / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1569783721854-33a99b4c0bae?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Jessica Pamp / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1531123414780-f74242c2b052?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Prince Akachi / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1768212565426-58b089b6386d?w=1080&q=80&auto=format&fit=crop",
-   "credit": "WyteShot / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1761853142468-c6ff2267a517?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Dwayne joe / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1565490364283-585e5ca48773?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Muhammad-Taha Ibrahim / Unsplash"
-  }
- ],
- "fellowship": [
-  {
-   "url": "https://images.unsplash.com/photo-1716482554453-96d8b4213d77?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Blessing Olarewaju / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1655720357872-ce227e4164ba?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Iwaria Inc. / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573164574397-dd250bc8a598?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1631131426255-90290157af71?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Askas Jeremy / Unsplash"
-  }
- ],
- "program": [
-  {
-   "url": "https://images.unsplash.com/photo-1716482554453-96d8b4213d77?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Blessing Olarewaju / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1755705152670-0cfe7829fd0e?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ufoma Ojo / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1653566031486-dc4ead13a35d?w=1080&q=80&auto=format&fit=crop",
-   "credit": "UK Black Tech / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573164574397-dd250bc8a598?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  }
- ],
- "agriculture": [
-  {
-   "url": "https://images.unsplash.com/photo-1710149484964-d966b771c204?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ali Mkumbwa / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1741874299706-2b8e16839aaa?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Richard Nyoni / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1753881110611-00755160afd2?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Nathan Wong / Unsplash"
-  }
- ],
- "grant": [
-  {
-   "url": "https://images.unsplash.com/photo-1710149484964-d966b771c204?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ali Mkumbwa / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1741874299706-2b8e16839aaa?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Richard Nyoni / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1666867540898-aaa1993ffabc?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Raymond Owusu-Afriyie / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1614023342667-6f060e9d1e04?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Olawale Munna / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573497160825-0d94a2724d40?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1563132337-f159f484226c?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Etty Fidele / Unsplash"
-  }
- ],
- "graduate-trainee": [
-  {
-   "url": "https://images.unsplash.com/photo-1666867540898-aaa1993ffabc?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Raymond Owusu-Afriyie / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573496527892-904f897eb744?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1739298061766-e2751d92e9db?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ninthgrid / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1584012961487-006d0c5c3c99?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Dr Josiah Sarpong / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1724291025974-885053d70e51?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Arturo Esparza / Unsplash"
-  }
- ],
- "remote-work": [
-  {
-   "url": "https://images.unsplash.com/photo-1573167101669-476636b96cea?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1664575196044-195f135295df?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Windows / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573496358007-6fe62e3d9010?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1604933762021-54a5858c9832?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Daniel Thomas / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1573496800440-5c9c48a8d0f0?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Christina @ wocintechchat.com M / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1603208701974-f95cf7e80b7e?w=1080&q=80&auto=format&fit=crop",
-   "credit": "karima williams / Unsplash"
-  }
- ],
- "webinar": [
-  {
-   "url": "https://images.unsplash.com/photo-1664575196044-195f135295df?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Windows / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1588196749597-9ff075ee6b5b?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Chris Montgomery / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1616531770192-6eaea74c2456?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Compagnons / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1603208701974-f95cf7e80b7e?w=1080&q=80&auto=format&fit=crop",
-   "credit": "karima williams / Unsplash"
-  }
- ],
- "media": [
-  {
-   "url": "https://images.unsplash.com/photo-1761853142468-c6ff2267a517?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Dwayne joe / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1565490364283-585e5ca48773?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Muhammad-Taha Ibrahim / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1759521528494-fd6ceb6049e3?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Nathaniel Tetteh / Unsplash"
-  }
- ],
- "law": [
-  {
-   "url": "https://images.unsplash.com/photo-1724291025974-885053d70e51?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Arturo Esparza / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1784652951070-9cb1a374132f?w=1080&q=80&auto=format&fit=crop",
-   "credit": "McFollis / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1763757321139-e7e4de128cd9?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Dion Martins / Unsplash"
-  }
- ],
- "energy": [
-  {
-   "url": "https://images.unsplash.com/photo-1680355065203-43ad84bb6e69?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Harisankar / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1671917057421-677f9cd99721?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Jolame Chirwa / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1753881110611-00755160afd2?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Nathan Wong / Unsplash"
-  }
- ],
- "finance": [
-  {
-   "url": "https://images.unsplash.com/photo-1739303987861-1b0c1104b747?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Ninthgrid / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1758519291425-699343d696ee?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Vitaly Gariev / Unsplash"
-  },
-  {
-   "url": "https://images.unsplash.com/photo-1678693362793-e2fffac536d0?w=1080&q=80&auto=format&fit=crop",
-   "credit": "Sunday Abegunde / Unsplash"
-  }
- ]
+  "webinar": [
+    {
+      "url": "https://images.unsplash.com/photo-1616531770192-6eaea74c2456?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Compagnons / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1588196749597-9ff075ee6b5b?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Chris Montgomery / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1664575196044-195f135295df?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Windows / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1603208701974-f95cf7e80b7e?w=1080&q=80&auto=format&fit=crop",
+      "credit": "karima williams / Unsplash"
+    }
+  ],
+  "health": [
+    {
+      "url": "https://images.unsplash.com/photo-1666887359800-60e37f543dbd?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Nappy / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1769072610024-5b8a50f05c73?w=1080&q=80&auto=format&fit=crop",
+      "credit": "David Akinwale / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1579165466949-3180a3d056d5?w=1080&q=80&auto=format&fit=crop",
+      "credit": "CDC / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1758573467240-f944226c2026?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Navy Medicine / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1678695972687-033fa0bdbac9?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ato Aikins / Unsplash"
+    }
+  ],
+  "volunteering": [
+    {
+      "url": "https://images.unsplash.com/photo-1588349482083-036b31c6eca3?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Taylor Flowe / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1781263378223-1e09658a7567?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Aliburhan S / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1632215861513-130b66fe97f4?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Emmanuel Ikwuegbu / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1781263378197-9ea12f94b827?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Aliburhan S / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1755705152670-0cfe7829fd0e?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ufoma Ojo / Unsplash"
+    }
+  ],
+  "science": [
+    {
+      "url": "https://images.unsplash.com/photo-1769072610024-5b8a50f05c73?w=1080&q=80&auto=format&fit=crop",
+      "credit": "David Akinwale / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1579165466949-3180a3d056d5?w=1080&q=80&auto=format&fit=crop",
+      "credit": "CDC / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1758573467240-f944226c2026?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Navy Medicine / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1758573467057-99f26217b2ae?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Navy Medicine / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1680355065203-43ad84bb6e69?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Harisankar / Unsplash"
+    }
+  ],
+  "award": [
+    {
+      "url": "https://images.unsplash.com/photo-1768396855390-0728fa9c21e1?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Andy Wang / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1764874298962-ac0c84307fc0?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Wesley Tingey / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1677640724372-adb865d29aa8?w=1080&q=80&auto=format&fit=crop",
+      "credit": "flick Flank / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1594750852491-e09aa1d75c78?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Nqobile Vundla / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1692883758975-cf33d6055bbe?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Raymond Owusu-Afriyie / Unsplash"
+    }
+  ],
+  "summit": [
+    {
+      "url": "https://images.unsplash.com/photo-1768396855390-0728fa9c21e1?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Andy Wang / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1744973149714-46786187c6aa?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Lisa Marie Theck / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1772690445981-78b22eacda4b?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Riccardi Media / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1531058020387-3be344556be6?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Jakob Dalbjörn / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Headway / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1689844759889-f8d92bd8a03a?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Sydney Sibanda / Unsplash"
+    }
+  ],
+  "education": [
+    {
+      "url": "https://images.unsplash.com/photo-1632215861513-130b66fe97f4?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Emmanuel Ikwuegbu / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1627423893729-3a79f48ff473?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Emmanuel Ikwuegbu / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1655720348590-c739c860beed?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Iwaria Inc. / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1758270705518-b61b40527e76?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Vitaly Gariev / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1758270704840-0ac001215b55?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Vitaly Gariev / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1628198661856-102874fb9d82?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Oyemike Princewill / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1627679673481-470c02807cc0?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Oyemike Princewill / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1594750852517-f37738fa2384?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Nqobile Vundla / Unsplash"
+    }
+  ],
+  "hackathon": [
+    {
+      "url": "https://images.unsplash.com/photo-1563461660947-507ef49e9c47?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Product School / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1731160807880-daf859b64420?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christine Erispe / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1653566031486-dc4ead13a35d?w=1080&q=80&auto=format&fit=crop",
+      "credit": "UK Black Tech / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Alex Kotliarskyi / Unsplash"
+    }
+  ],
+  "tech": [
+    {
+      "url": "https://images.unsplash.com/photo-1563461660947-507ef49e9c47?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Product School / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1655720348590-c739c860beed?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Iwaria Inc. / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573164713712-03790a178651?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573164574001-518958d9baa2?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573164713988-8665fc963095?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573164713619-24c711fe7878?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1761839257144-297ce252742e?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Land O'Lakes, Inc. / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573164574572-cb89e39749b4?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1731160807880-daf859b64420?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christine Erispe / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1604933762021-54a5858c9832?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Daniel Thomas / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1655720357872-ce227e4164ba?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Iwaria Inc. / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573167101669-476636b96cea?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1549086802-bb458f399f05?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Bakari Mustafa / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1730130054404-c2bd8e7038c2?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Olumuyiwa Sobowale / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1653566031486-dc4ead13a35d?w=1080&q=80&auto=format&fit=crop",
+      "credit": "UK Black Tech / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Alex Kotliarskyi / Unsplash"
+    }
+  ],
+  "networking": [
+    {
+      "url": "https://images.unsplash.com/photo-1515169067868-5387ec356754?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Antenna / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1744973055006-a1c7dd30da62?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Lisa Marie Theck / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1560439514-4e9645039924?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Product School / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1775163560631-6ff15eb2fa1f?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Olena Kholina / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1716482554453-96d8b4213d77?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Blessing Olarewaju / Unsplash"
+    }
+  ],
+  "workshop": [
+    {
+      "url": "https://images.unsplash.com/photo-1627423893729-3a79f48ff473?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Emmanuel Ikwuegbu / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1744973055006-a1c7dd30da62?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Lisa Marie Theck / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1744973149087-179e3ed54eae?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Lisa Marie Theck / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1561489396-888724a1543d?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Evangeline Shaw / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1689844759889-f8d92bd8a03a?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Sydney Sibanda / Unsplash"
+    }
+  ],
+  "media": [
+    {
+      "url": "https://images.unsplash.com/photo-1565490364283-585e5ca48773?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Muhammad-Taha Ibrahim / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1759521528494-fd6ceb6049e3?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Nathaniel Tetteh / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1761853142468-c6ff2267a517?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Dwayne joe / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1632454005805-7bee57f76ee8?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Oladimeji Ajegbile / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1632800237110-f9c87acc2222?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Oladimeji Ajegbile / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1638389746457-ac5ff8228bec?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Emmanuel Ikwuegbu / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1694881227478-7beab94d1764?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Tim Mossholder / Unsplash"
+    }
+  ],
+  "creative": [
+    {
+      "url": "https://images.unsplash.com/photo-1565490364283-585e5ca48773?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Muhammad-Taha Ibrahim / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1761853142468-c6ff2267a517?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Dwayne joe / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1784854492490-d0f95e017fda?w=1080&q=80&auto=format&fit=crop",
+      "credit": "McFollis / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1790623389455-530025f77395?w=1080&q=80&auto=format&fit=crop",
+      "credit": "McFollis / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1632454005805-7bee57f76ee8?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Oladimeji Ajegbile / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1632800237110-f9c87acc2222?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Oladimeji Ajegbile / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1531123414780-f74242c2b052?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Prince Akachi / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1768212565426-58b089b6386d?w=1080&q=80&auto=format&fit=crop",
+      "credit": "WyteShot / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1569783721854-33a99b4c0bae?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Jessica Pamp / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1606819717115-9159c900370b?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Zalfa Imani / Unsplash"
+    }
+  ],
+  "conference": [
+    {
+      "url": "https://images.unsplash.com/photo-1759521528494-fd6ceb6049e3?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Nathaniel Tetteh / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1744973149714-46786187c6aa?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Lisa Marie Theck / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1560439514-4e9645039924?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Product School / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1744973149087-179e3ed54eae?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Lisa Marie Theck / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1772690445981-78b22eacda4b?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Riccardi Media / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1561489396-888724a1543d?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Evangeline Shaw / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1531058020387-3be344556be6?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Jakob Dalbjörn / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Headway / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1689844759889-f8d92bd8a03a?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Sydney Sibanda / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1550305080-4e029753abcf?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Jaime Lopes / Unsplash"
+    }
+  ],
+  "finance": [
+    {
+      "url": "https://images.unsplash.com/photo-1678693362793-e2fffac536d0?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Sunday Abegunde / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1664575602276-acd073f104c1?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Microsoft 365 / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573496799515-eebbb63814f2?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1793288927278-d85cbc6a88c5?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Kingsley Mkpandiok / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1758519291425-699343d696ee?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Vitaly Gariev / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1739303987861-1b0c1104b747?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ninthgrid / Unsplash"
+    }
+  ],
+  "business": [
+    {
+      "url": "https://images.unsplash.com/photo-1678693362793-e2fffac536d0?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Sunday Abegunde / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1763757321139-e7e4de128cd9?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Dion Martins / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1521791136064-7986c2920216?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Cytonn Photography / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573164713619-24c711fe7878?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573164574572-cb89e39749b4?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1664575602276-acd073f104c1?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Microsoft 365 / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573496799515-eebbb63814f2?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1618828665347-d870c38c95c7?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Nupo Deyon Daniel / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1563132337-f159f484226c?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Etty Fidele / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1614023342667-6f060e9d1e04?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Olawale Munna / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573497160825-0d94a2724d40?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573164574397-dd250bc8a598?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1739303987861-1b0c1104b747?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ninthgrid / Unsplash"
+    }
+  ],
+  "energy": [
+    {
+      "url": "https://images.unsplash.com/photo-1753881110611-00755160afd2?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Nathan Wong / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1671917057421-677f9cd99721?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Jolame Chirwa / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1680355065203-43ad84bb6e69?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Harisankar / Unsplash"
+    }
+  ],
+  "agriculture": [
+    {
+      "url": "https://images.unsplash.com/photo-1753881110611-00755160afd2?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Nathan Wong / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1761839257144-297ce252742e?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Land O'Lakes, Inc. / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1509099381441-ea3c0cf98b94?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Annie Spratt / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1710149468014-3d0eb40caaeb?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ali Mkumbwa / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1741874299706-2b8e16839aaa?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Richard Nyoni / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1710149484964-d966b771c204?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ali Mkumbwa / Unsplash"
+    }
+  ],
+  "law": [
+    {
+      "url": "https://images.unsplash.com/photo-1763757321139-e7e4de128cd9?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Dion Martins / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Tingey Injury Law Firm / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1589994965851-a8f479c573a9?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Tingey Injury Law Firm / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1734640672449-0d65faceb323?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Gaétan Marceau Caron / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1768839719921-6a554fb3e847?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Sasun Bughdaryan / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1784652951070-9cb1a374132f?w=1080&q=80&auto=format&fit=crop",
+      "credit": "McFollis / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1724291025974-885053d70e51?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Arturo Esparza / Unsplash"
+    }
+  ],
+  "festival": [
+    {
+      "url": "https://images.unsplash.com/photo-1775163560631-6ff15eb2fa1f?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Olena Kholina / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1781263378197-9ea12f94b827?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Aliburhan S / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1550305080-4e029753abcf?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Jaime Lopes / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1531123414780-f74242c2b052?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Prince Akachi / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1768212565426-58b089b6386d?w=1080&q=80&auto=format&fit=crop",
+      "credit": "WyteShot / Unsplash"
+    }
+  ],
+  "competition": [
+    {
+      "url": "https://images.unsplash.com/photo-1764874298962-ac0c84307fc0?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Wesley Tingey / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1677640724372-adb865d29aa8?w=1080&q=80&auto=format&fit=crop",
+      "credit": "flick Flank / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1731160807880-daf859b64420?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christine Erispe / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1730130054404-c2bd8e7038c2?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Olumuyiwa Sobowale / Unsplash"
+    }
+  ],
+  "grant": [
+    {
+      "url": "https://images.unsplash.com/photo-1741874299706-2b8e16839aaa?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Richard Nyoni / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1710149484964-d966b771c204?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ali Mkumbwa / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1666867540898-aaa1993ffabc?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Raymond Owusu-Afriyie / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1563132337-f159f484226c?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Etty Fidele / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1614023342667-6f060e9d1e04?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Olawale Munna / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573497160825-0d94a2724d40?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    }
+  ],
+  "general": [
+    {
+      "url": "https://images.unsplash.com/photo-1618828665347-d870c38c95c7?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Nupo Deyon Daniel / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1765475467677-579353b25ce0?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Malik Buraimoh / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1755705152670-0cfe7829fd0e?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ufoma Ojo / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1719314073622-9399d167725b?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Tunde Buremo / Unsplash"
+    }
+  ],
+  "graduate-trainee": [
+    {
+      "url": "https://images.unsplash.com/photo-1666867540898-aaa1993ffabc?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Raymond Owusu-Afriyie / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573496527892-904f897eb744?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1739298061766-e2751d92e9db?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ninthgrid / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1584012961487-006d0c5c3c99?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Dr Josiah Sarpong / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1724291025974-885053d70e51?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Arturo Esparza / Unsplash"
+    }
+  ],
+  "program": [
+    {
+      "url": "https://images.unsplash.com/photo-1755705152670-0cfe7829fd0e?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ufoma Ojo / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1716482554453-96d8b4213d77?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Blessing Olarewaju / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573164574397-dd250bc8a598?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1653566031486-dc4ead13a35d?w=1080&q=80&auto=format&fit=crop",
+      "credit": "UK Black Tech / Unsplash"
+    }
+  ],
+  "exhibition": [
+    {
+      "url": "https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Dannie Jing / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1768212565426-58b089b6386d?w=1080&q=80&auto=format&fit=crop",
+      "credit": "WyteShot / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1569783721854-33a99b4c0bae?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Jessica Pamp / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1606819717115-9159c900370b?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Zalfa Imani / Unsplash"
+    }
+  ],
+  "remote-work": [
+    {
+      "url": "https://images.unsplash.com/photo-1664575196044-195f135295df?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Windows / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573496800440-5c9c48a8d0f0?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1603208701974-f95cf7e80b7e?w=1080&q=80&auto=format&fit=crop",
+      "credit": "karima williams / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573496358007-6fe62e3d9010?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1604933762021-54a5858c9832?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Daniel Thomas / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573167101669-476636b96cea?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    }
+  ],
+  "job": [
+    {
+      "url": "https://images.unsplash.com/photo-1784652951070-9cb1a374132f?w=1080&q=80&auto=format&fit=crop",
+      "credit": "McFollis / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573496358007-6fe62e3d9010?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573496527892-904f897eb744?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1739298061766-e2751d92e9db?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ninthgrid / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1584012961487-006d0c5c3c99?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Dr Josiah Sarpong / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1758519291425-699343d696ee?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Vitaly Gariev / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1614023342667-6f060e9d1e04?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Olawale Munna / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573497160825-0d94a2724d40?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1739303987861-1b0c1104b747?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ninthgrid / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1678695972687-033fa0bdbac9?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Ato Aikins / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573164574511-73c773193279?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573497019418-b400bb3ab074?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1730130054404-c2bd8e7038c2?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Olumuyiwa Sobowale / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Alex Kotliarskyi / Unsplash"
+    }
+  ],
+  "fellowship": [
+    {
+      "url": "https://images.unsplash.com/photo-1716482554453-96d8b4213d77?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Blessing Olarewaju / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573164574397-dd250bc8a598?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1631131426255-90290157af71?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Askas Jeremy / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1655720357872-ce227e4164ba?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Iwaria Inc. / Unsplash"
+    }
+  ],
+  "scholarship": [
+    {
+      "url": "https://images.unsplash.com/photo-1594750852491-e09aa1d75c78?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Nqobile Vundla / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1692883758975-cf33d6055bbe?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Raymond Owusu-Afriyie / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1628198661856-102874fb9d82?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Oyemike Princewill / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1627679673481-470c02807cc0?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Oyemike Princewill / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1631131426255-90290157af71?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Askas Jeremy / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1594750852517-f37738fa2384?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Nqobile Vundla / Unsplash"
+    }
+  ],
+  "internship": [
+    {
+      "url": "https://images.unsplash.com/photo-1573164574511-73c773193279?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573497019418-b400bb3ab074?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1655720357872-ce227e4164ba?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Iwaria Inc. / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1573167101669-476636b96cea?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Christina @ wocintechchat.com M / Unsplash"
+    },
+    {
+      "url": "https://images.unsplash.com/photo-1549086802-bb458f399f05?w=1080&q=80&auto=format&fit=crop",
+      "credit": "Bakari Mustafa / Unsplash"
+    }
+  ]
 }

@@ -137,7 +137,10 @@ export function useDiscoverPlaylists(viewerKey: string, enabled = true, query = 
     if (!enabled || loadedForRef.current === loadKey) return
     loadedForRef.current = loadKey
     // The ref effect above has already run this commit, so loadPage sees `term`.
-    const cached = term || category ? null : getCachedDiscover(viewerKey)
+    // A cached page without category counts (warmed by the prefetcher, or by a
+    // backend that predates them) would open with no category chips or picks
+    // for the whole visit, so it is fetched fresh instead.
+    const cached = term || category || !readCounts() ? null : getCachedDiscover(viewerKey)
     if (cached) {
       generationRef.current += 1
       seedRef.current = getFeedSessionSeed()

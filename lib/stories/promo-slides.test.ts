@@ -1,6 +1,6 @@
 /** Extreme promotions slot into regular stories: one slide after every 4–5 listing slides. */
 import { expect, it } from "vitest"
-import { promoGap, withPromoSlides } from "@/lib/stories/promo-slides"
+import { gapBefore, promoGap, REPEAT_GAP, withPromoSlides } from "@/lib/stories/promo-slides"
 import type { Story, StoryItem } from "@/lib/stories/api"
 
 const item = (id: string): StoryItem => ({
@@ -46,4 +46,26 @@ it("short stories share the count; nothing without a live promo; same row and da
 it("skips a story that already holds the promoted listing", () => {
   const row = [story("featured", "featured", ["p1"]), story("a", "category", ["a", "p1", "c", "d", "e"])]
   expect(withPromoSlides(row, "Mon")[1].items.filter((i) => i.promoted)).toEqual([])
+})
+
+it("once every promo has shown, a repeat waits 10 listing slides", () => {
+  const letters = (p: string, n: number) => Array.from({ length: n }, (_, i) => `${p}${i}`)
+  const row = [
+    story("featured", "featured", ["p1"]),
+    story("a", "category", letters("a", 5)),
+    story("b", "category", letters("b", 5)),
+    story("c", "category", letters("c", 5)),
+    story("d", "category", letters("d", 5)),
+  ]
+  const out = withPromoSlides(row, "Mon")
+  // Flatten listing slides across the row; record how many came before each promo.
+  const gaps: number[] = []
+  let since = 0
+  for (const s of out.slice(1)) for (const i of s.items) {
+    if (i.promoted) { gaps.push(since); since = 0 } else since++
+  }
+  expect([4, 5]).toContain(gaps[0]) // first showing: normal pace
+  expect(gaps.slice(1).every((g) => g === REPEAT_GAP)).toBe(true) // repeats of p1
+  expect(gaps.length).toBeGreaterThanOrEqual(2)
+  expect(gapBefore(1, 2, "Mon")).toBeLessThan(REPEAT_GAP) // second distinct promo keeps the 4–5 pace
 })

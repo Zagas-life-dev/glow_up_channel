@@ -39,19 +39,38 @@ export function samplesByCategory(
   per = 2,
 ): Map<string, { titles: string[]; cover: string | null }> {
   const out = new Map<string, { titles: string[]; cover: string | null }>()
+  // Shelves sit side by side on one page: no two may share a photo.
+  const used = new Set<string>()
   for (const category of categories) {
     const titles: string[] = []
     let cover: string | null = null
     for (const item of items) {
       if (!inCategory(item.canonicalTags, category.id)) continue
       if (titles.length < per && typeof item.title === "string" && item.title.trim()) titles.push(item.title.trim())
-      cover ??= coverOf(item)
-      if (titles.length >= per && cover) break
+      const own = coverOf(item)
+      if (!cover && own && !used.has(own)) cover = own
     }
-    // No resource here carries a picture: the field's own stock photo.
-    out.set(category.id, { titles, cover: cover ?? stockCover(category.id, category.id)?.url ?? null })
+    // No unused picture among its resources: an unused stock photo of its field, else any.
+    cover ??= unusedStock(category.id, used)
+    if (cover) used.add(cover)
+    out.set(category.id, { titles, cover })
   }
   return out
+}
+
+/** A stock photo for the field not in `used`, starting at its seeded spot; then any topic. */
+function unusedStock(fieldId: string, used: Set<string>): string | null {
+  const topic = FIELD_TO_STOCK[fieldId] || "general"
+  const pools = [STOCK[topic] ?? [], STOCK.general ?? [], ...Object.values(STOCK)]
+  for (const pool of pools) {
+    if (pool.length === 0) continue
+    const start = seedOf(fieldId) % pool.length
+    for (let k = 0; k < pool.length; k++) {
+      const photo = pool[(start + k) % pool.length]
+      if (!used.has(photo.url)) return photo.url
+    }
+  }
+  return null
 }
 
 export type Cover = { url: string; credit: string | null }

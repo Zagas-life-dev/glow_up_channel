@@ -844,17 +844,6 @@ export function StoryViewer({
             </div>
           )}
           {tutorial ? <Tutorial onDone={finishTutorial} /> : null}
-          {question ? (
-            <div
-              className="absolute inset-0 z-30 flex items-center bg-up-navy/60 backdrop-blur-sm"
-              onClick={(e) => e.stopPropagation()}
-              onPointerDown={(e) => e.stopPropagation()}
-            >
-              <div className="w-full">
-                <ProfileQuestionCard variant="story" onDone={() => setQuestion(false)} />
-              </div>
-            </div>
-          ) : null}
         </div>
 
         {/* Actions */}
@@ -924,6 +913,23 @@ export function StoryViewer({
             </div>
           )}
         </div>
+
+        {/* Mid-story profile question: over the whole pane — flyer, header and
+            buttons included — with the slide washed navy and blurred behind it.
+            It used to sit inside the slide (z-10), under the flyer text (z-15)
+            and the buttons (z-20), which then drew on top of it. The wash is a
+            literal rgba: `bg-up-navy/60` on the hex token compiles to nothing. */}
+        {question ? (
+          <div
+            className="absolute inset-0 z-40 flex items-center bg-[rgba(11,18,51,0.72)] px-4 backdrop-blur-md motion-safe:animate-[story-in_220ms_ease-out] sm:rounded-[28px]"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <div className="w-full">
+              <ProfileQuestionCard variant="story" onDone={() => setQuestion(false)} />
+            </div>
+          </div>
+        ) : null}
       </div>
       </div>
       </div>
