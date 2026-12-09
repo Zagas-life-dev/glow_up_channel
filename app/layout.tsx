@@ -227,7 +227,7 @@ export default function RootLayout({
                                 branch AppLayout took. */}
                             <GiftPopup />
                             <ProgramInvitePopup />
-                            {/* Advent calendar, 13 Dec - 31 Jan: the gift box
+                            {/* Advent calendar, 14 Dec - 31 Jan: the gift box
                                 peeking over the right edge. Inside AuthProvider
                                 because doors open per member. */}
                             <Suspense fallback={null}>

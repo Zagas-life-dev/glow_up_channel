@@ -96,7 +96,7 @@ const Mitten = wrap(
   </>,
 )
 
-/** 12 - Santa hat (Christmas Eve) */
+/** 12 - Santa hat (Christmas Day) */
 const SantaHat = wrap(
   <>
     <path d="M8 44 C14 22 30 6 46 10 C54 12 58 22 56 30 C50 22 44 24 42 30 L44 44 Z" opacity="0.9" />

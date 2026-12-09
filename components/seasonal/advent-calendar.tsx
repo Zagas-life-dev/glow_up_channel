@@ -20,7 +20,7 @@ import type { AdventCalendar, AdventDoor } from "@/lib/gifts/types"
 import { cn } from "@/lib/utils"
 
 /**
- * The advent calendar (13-24 December), built on the gift system.
+ * The advent calendar (14-25 December), built on the gift system.
  *
  * A gift box peeks over the right edge of the screen. Tapping it opens the
  * calendar: twelve doors, one per day. A door opens on its date (00:00 Lagos,
@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils"
  * reader's Gifts for good. Guests see the box and the doors, and opening one
  * asks them to sign up. Admins can open every door to check the days.
  *
- * While doors are opening (13-24 Dec) the calendar is the day's first pop-up:
+ * While doors are opening (14-25 Dec) the calendar is the day's first pop-up:
  * it opens by itself on the reader's first visit each day, ahead of the other
  * automatic pop-ups. Tapping an open door hands that day's gift to the gift
  * popup (confetti, the dressed mascot, Santa's sleigh); guests get a sign-up
@@ -120,7 +120,7 @@ export default function AdventGiftBox() {
   }, [adventParam, calendar])
 
   // The day's first pop-up: open by itself once per day while doors are
-  // opening (a door opened today, 13-24 Dec). The mock opens every load.
+  // opening (a door opened today, 14-25 Dec). The mock opens every load.
   const autoOpened = useRef(false)
   useEffect(() => {
     if (!calendar || autoOpened.current || HIDDEN_ON.some((p) => pathname?.startsWith(p))) return
@@ -342,7 +342,7 @@ function CalendarHeader({ calendar, openedCount }: { calendar: AdventCalendar; o
         Advent calendar
       </DialogTitle>
       <DialogDescription className="mt-1 text-[13px] text-white/85">
-        {calendar.signedIn ? "A new gift on UP every day, 13 to 24 December" : "A new gift every day, 13 to 24 December. Sign up to open them."}
+        {calendar.signedIn ? "A new gift on UP every day, 14 to 25 December" : "A new gift every day, 14 to 25 December. Sign up to open them."}
       </DialogDescription>
       {calendar.signedIn && (
         <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#FFC93C] px-3 py-1 text-[12px] font-extrabold text-[#7A0A10]">
@@ -586,7 +586,7 @@ function DoorReveal({
             <>
               <h3 className="font-display text-[20px] font-extrabold leading-snug">Door {door.day} is open</h3>
               <p className="mt-1.5 text-[14px] leading-relaxed text-[#3A0A0D]/75">
-                Sign up free to open today&apos;s gift and every door until Christmas Eve.
+                Sign up free to open today&apos;s gift and every door until Christmas Day.
               </p>
               <Link
                 href={authHref("/signup", { returnTo: `/?advent=${door.day}`, source: "advent" })}

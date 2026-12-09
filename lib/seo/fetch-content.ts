@@ -1,4 +1,5 @@
 import { cache } from "react"
+import { listingCacheTag } from "@/lib/listing-cache"
 import type {
   SeoEvent,
   SeoJob,
@@ -39,10 +40,10 @@ function backendBase(): string | null {
  * once makes that far less likely, and the warning below makes it visible when
  * it still happens.
  */
-async function fetchJson<T>(url: string, revalidate: number): Promise<T | null> {
+async function fetchJson<T>(url: string, revalidate: number, tags?: string[]): Promise<T | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await fetch(url, { next: { revalidate } })
+      const res = await fetch(url, { next: { revalidate, ...(tags && { tags }) } })
       if (res.ok) return (await res.json()) as T
       // 4xx will not fix itself on a retry; 5xx and network errors might.
       if (res.status < 500) return null
@@ -69,6 +70,8 @@ function makeItemGetter<K extends string, T>(path: string, key: K) {
     const json = await fetchJson<ItemEnvelope<K, T>>(
       `${base}/api/${path}/${encodeURIComponent(id)}`,
       ITEM_REVALIDATE_SEC,
+      // Lets a save expire this entry at once (see lib/listing-cache.ts).
+      [listingCacheTag(path, id)],
     )
     if (!json?.success) return null
     return (json.data?.[key] as T | undefined) ?? null

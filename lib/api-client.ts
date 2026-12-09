@@ -904,7 +904,9 @@ export class ApiClient {
       body: JSON.stringify(data),
     });
 
-    return this.handleResponse(response);
+    const result = await this.handleResponse(response);
+    void this.refreshListingPage('opportunity', id);
+    return result;
   }
 
   static async updateJob(id: string, data: any): Promise<any> {
@@ -913,7 +915,9 @@ export class ApiClient {
       body: JSON.stringify(data),
     });
 
-    return this.handleResponse(response);
+    const result = await this.handleResponse(response);
+    void this.refreshListingPage('job', id);
+    return result;
   }
 
   static async updateEvent(id: string, data: any): Promise<any> {
@@ -922,7 +926,9 @@ export class ApiClient {
       body: JSON.stringify(data),
     });
 
-    return this.handleResponse(response);
+    const result = await this.handleResponse(response);
+    void this.refreshListingPage('event', id);
+    return result;
   }
 
   static async updateResource(id: string, data: any): Promise<any> {
@@ -931,7 +937,9 @@ export class ApiClient {
       body: JSON.stringify(data),
     });
 
-    return this.handleResponse(response);
+    const result = await this.handleResponse(response);
+    void this.refreshListingPage('resource', id);
+    return result;
   }
 
   static async getEventById(id: string): Promise<any> {
@@ -1722,7 +1730,27 @@ export class ApiClient {
       `${API_BASE_URL}/api/${apiPath}/${contentId}`,
       { method: 'PATCH', body: JSON.stringify(payload) }
     );
-    return this.handleResponse(response);
+    const result = await this.handleResponse(response);
+    void this.refreshListingPage(contentType, contentId);
+    return result;
+  }
+
+  /**
+   * Expire the cached public page of a listing after a save, so the edit shows
+   * on the next visit rather than after the 5-minute ISR window (see
+   * lib/listing-cache.ts). Best effort: the save already succeeded.
+   */
+  static async refreshListingPage(kind: string, id: string): Promise<void> {
+    if (typeof window === 'undefined') return;
+    try {
+      await fetch('/api/revalidate-listing', {
+        method: 'POST',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({ kind, id }),
+      });
+    } catch {
+      // Page refreshes on its own within the ISR window.
+    }
   }
 
   /** Provider wallet: get balance (NGN). */

@@ -2,9 +2,9 @@
  * Local development only: a sample advent calendar for `?adventMock=1`.
  *
  * There are no real door gifts before an admin sets them, and the doors only
- * open from 13 December, so the whole flow (auto-open, tapping a door, the
+ * open from 14 December, so the whole flow (auto-open, tapping a door, the
  * gift popup) cannot otherwise be tried locally. This pretends it is
- * 16 December 10:00 Lagos: doors 1-4 are open, 1-2 already opened, door 4 is
+ * 17 December 10:00 Lagos: doors 1-4 are open, 1-2 already opened, door 4 is
  * today. Gift ids start with "preview-", which the gift popup treats as
  * samples (its View button just closes). Never used in a production build.
  */
@@ -56,15 +56,15 @@ function sampleGift(day: number, opened: boolean): Gift {
 }
 
 export function mockAdventCalendar(): AdventCalendar {
-  const now = Date.parse("2026-12-16T09:00:00Z")
+  const now = Date.parse("2026-12-17T09:00:00Z")
   const days = Array.from({ length: 12 }, (_, i) => {
     const day = i + 1
-    const unlockAt = new Date(Date.UTC(2026, 11, 12 + day, -1)).toISOString()
+    const unlockAt = new Date(Date.UTC(2026, 11, 13 + day, -1)).toISOString()
     const unlocked = Date.parse(unlockAt) <= now
     const opened = day <= 2
     return {
       day,
-      date: 12 + day,
+      date: 13 + day,
       unlockAt,
       unlocked,
       hasGift: true,
@@ -77,7 +77,7 @@ export function mockAdventCalendar(): AdventCalendar {
   })
   return {
     year: 2026,
-    startsAt: new Date(Date.UTC(2026, 11, 13, -1)).toISOString(),
+    startsAt: new Date(Date.UTC(2026, 11, 14, -1)).toISOString(),
     closesAt: new Date(Date.UTC(2027, 1, 1, -1)).toISOString(),
     now: new Date(now).toISOString(),
     isAdmin: false,

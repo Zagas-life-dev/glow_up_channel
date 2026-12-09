@@ -31,7 +31,7 @@ const KEY = "up-interruption-slot"
 /** Who may take the slot from whom, while the holder has not been seen through. */
 const TAKES_OVER: Partial<Record<Interruption, Interruption[]>> = {
   gift: ["extreme"],
-  // During the advent calendar (13-24 Dec) the calendar is the day's first
+  // During the advent calendar (14-25 Dec) the calendar is the day's first
   // pop-up: it opens on the first visit each day and outranks the rest.
   advent: ["gift", "extreme", "location-confirm", "location-consent", "install", "push", "digest"],
   // The notification prompt follows the install prompt on the same visit. It

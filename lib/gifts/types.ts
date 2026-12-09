@@ -152,7 +152,7 @@ export interface GiftDraft {
 /** One door of the advent calendar, as GET /api/gifts/advent returns it. */
 export interface AdventDoor {
   day: number
-  /** The December date it opens (13-24). */
+  /** The December date it opens (14-25). */
   date: number
   unlockAt: string
   /** Its date has arrived (00:00 Lagos). */

@@ -40,7 +40,7 @@ const INFO: Record<Season, SeasonInfo> = {
       "Multicolour lights, holly + bauble corner on mobile",
       "Candy-cane stripe + holly on every card",
       "Playlist covers tied like presents, festive story rings",
-      "Advent calendar (13–24 Dec) with the Santa-hat mascot; the mascot rides Santa's sleigh across popups",
+      "Advent calendar (14–25 Dec) with the Santa-hat mascot; the mascot rides Santa's sleigh across popups",
     ],
   },
   newyear: {
