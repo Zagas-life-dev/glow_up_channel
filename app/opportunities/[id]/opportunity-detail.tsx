@@ -20,6 +20,7 @@ import GuestApplyButton from '@/components/guest-apply-button'
 import ContentDetailSkeleton from '@/components/skeletons/content-detail-skeleton'
 import ErrorState from '@/components/error-state'
 import AddToPlaylistModal from '@/components/add-to-playlist-modal'
+import { ListingPlaylists } from '@/components/content-detail/listing-playlists'
 import { DetailHero } from '@/components/content-detail/detail-hero'
 import { ContentDetailShell } from '@/components/content-detail/detail-shell'
 import {
@@ -267,6 +268,7 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
       }
       action={applyButton}
       secondaryAction={addToPlaylistButton}
+      playlists={<ListingPlaylists type="opportunity" id={String(opportunity._id)} addButton={addToPlaylistButton} />}
       actionNote={deadline ? <DeadlineNote label={`Closes ${formatDate(deadline)}`} item={{ title: `Deadline: ${opportunity.title}`, url: `${getSiteUrl()}/opportunities/${opportunity._id}`, start: deadline, allDay: true }} /> : null}
       rail={
         similarRows.length > 0 ? (

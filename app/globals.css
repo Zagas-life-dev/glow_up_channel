@@ -269,6 +269,32 @@
   }
 }
 
+/* A playlist row opened from a listing page (?item=): a soft orange ring that fades.
+   Literal rgba on purpose: var-with-opacity on the hex tokens compiles to nothing. */
+@keyframes up-row-highlight {
+  0%, 35% {
+    background-color: rgba(255, 106, 0, 0.12);
+    box-shadow: inset 0 0 0 2px rgba(255, 106, 0, 0.9);
+  }
+
+  100% {
+    background-color: rgba(255, 106, 0, 0);
+    box-shadow: inset 0 0 0 2px rgba(255, 106, 0, 0);
+  }
+}
+
+.up-row-highlight {
+  animation: up-row-highlight 2.4s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .up-row-highlight {
+    animation: none;
+    background-color: rgba(255, 106, 0, 0.12);
+    box-shadow: inset 0 0 0 2px rgba(255, 106, 0, 0.9);
+  }
+}
+
 @keyframes slide-in-left {
   from {
     opacity: 0;

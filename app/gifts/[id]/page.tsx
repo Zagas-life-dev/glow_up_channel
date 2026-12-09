@@ -47,6 +47,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import PageSkeleton from "@/components/skeletons/page-skeleton"
 import AddToPlaylistModal from "@/components/add-to-playlist-modal"
+import { ListingPlaylists } from "@/components/content-detail/listing-playlists"
 import { DetailHero } from "@/components/content-detail/detail-hero"
 import { ContentDetailShell } from "@/components/content-detail/detail-shell"
 import {
@@ -386,6 +387,7 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
       }
       action={primaryAction}
       secondaryAction={addToPlaylistButton}
+      playlists={<ListingPlaylists type="gift" id={String(gift._id)} addButton={addToPlaylistButton} />}
       actionNote={`${t("gifts.added")} ${formatDate(gift.createdAt)}`}
       rail={
         <div className="space-y-3 rounded-[1.5rem] border border-border/70 bg-card/60 p-5">

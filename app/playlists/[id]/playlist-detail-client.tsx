@@ -70,6 +70,7 @@ import {
 } from "@/components/ui/sheet"
 import { toast } from "sonner"
 import { typeConfigFor, playlistItemHref } from "@/lib/playlist-item-display"
+import { findHighlightItem, HIGHLIGHT_MS, HIGHLIGHT_PARAM, playlistRowDomId } from "@/lib/playlists/listing-playlists"
 import { KindChip, toUpKind } from "@/components/up/kind"
 import { trackPlaylistOpen, trackPlaylistShare } from '@/lib/tracking'
 import { playlistViewSource, rememberSignupPlaylist } from "@/lib/playlist-attribution"
@@ -282,6 +283,43 @@ export default function PlaylistDetailClient({ initialPlaylist = null }: { initi
   const visibleItems = showTypeFilter && typeFilter !== "all"
     ? items.filter((item) => (item.contentType || "opportunity") === typeFilter)
     : items
+
+  /**
+   * Opened from a listing page (`?item=<listingId>`): scroll to that row and pulse it
+   * once. The param is read from the URL directly (no Suspense boundary needed) and
+   * dropped after use, so a refresh or a shared link does not pulse again.
+   */
+  const [highlightId, setHighlightId] = useState<string | null>(null)
+  const highlightDoneRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (typeof window === "undefined" || items.length === 0) return
+    const url = new URL(window.location.href)
+    const wanted = url.searchParams.get(HIGHLIGHT_PARAM)
+    if (!wanted || highlightDoneRef.current === `${playlistId}:${wanted}`) return
+    const target = findHighlightItem(items, wanted)
+    if (!target) return
+    highlightDoneRef.current = `${playlistId}:${wanted}`
+    // A type filter that hides the row would make the jump land nowhere.
+    setTypeFilter("all")
+    setHighlightId(target._id)
+    url.searchParams.delete(HIGHLIGHT_PARAM)
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    // After the filter reset has rendered, so the row exists.
+    window.requestAnimationFrame(() => {
+      document.getElementById(playlistRowDomId(target._id))?.scrollIntoView({
+        behavior: reduce ? "auto" : "smooth",
+        block: "center",
+      })
+    })
+  }, [items, playlistId])
+
+  // Its own effect, so the client refetch replacing `items` does not cut the pulse short.
+  useEffect(() => {
+    if (!highlightId) return
+    const timer = window.setTimeout(() => setHighlightId(null), HIGHLIGHT_MS)
+    return () => window.clearTimeout(timer)
+  }, [highlightId])
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
@@ -879,8 +917,9 @@ export default function PlaylistDetailClient({ initialPlaylist = null }: { initi
                   return (
                     <li
                       key={item._id}
+                      id={playlistRowDomId(item._id)}
                       className={cn(
-                        "group relative animate-fade-in-up",
+                        "group relative scroll-mt-24 animate-fade-in-up",
                         removingItemId === item._id && "pointer-events-none opacity-40",
                       )}
                       style={{
@@ -888,7 +927,13 @@ export default function PlaylistDetailClient({ initialPlaylist = null }: { initi
                         animationFillMode: "both",
                       }}
                     >
-                      <div className="flex items-center gap-3.5 px-4 py-3.5 transition-colors group-hover:bg-up-fill sm:gap-4 sm:px-[18px]">
+                      <div
+                        data-highlighted={highlightId === item._id ? "true" : undefined}
+                        className={cn(
+                          "flex items-center gap-3.5 px-4 py-3.5 transition-colors group-hover:bg-up-fill sm:gap-4 sm:px-[18px]",
+                          highlightId === item._id && "up-row-highlight",
+                        )}
+                      >
                         {/* The listing's picture when it has one (flyer or stock photo), else the type chip. */}
                         {(item as { image?: string | null }).image ? (
                           // eslint-disable-next-line @next/next/no-img-element

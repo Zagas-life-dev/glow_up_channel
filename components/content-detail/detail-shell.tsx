@@ -33,6 +33,11 @@ export interface ContentDetailShellProps {
   showInlineAction?: boolean
   /** Square button beside the action, e.g. add to playlist. */
   secondaryAction?: ReactNode
+  /**
+   * The playlists this listing is in, with the add button, e.g. `<ListingPlaylists />`.
+   * Replaces the rail's "save it to a playlist" caption, and shows after the read on phones.
+   */
+  playlists?: ReactNode
   /** Caption under the rail action, e.g. "Closes 12 Sep". */
   actionNote?: ReactNode
   /** Extra cards below the action in the desktop rail. */
@@ -48,6 +53,7 @@ export function ContentDetailShell({
   children,
   action,
   secondaryAction,
+  playlists,
   actionNote,
   rail,
   overlays,
@@ -83,6 +89,13 @@ export function ContentDetailShell({
               children
             )}
 
+            {/* Phones: the playlists it is in, after the read. Collapses when there is nothing to show. */}
+            {playlists && (
+              <div className="rounded-up-xl border border-border bg-card p-4 empty:hidden lg:hidden">
+                {playlists}
+              </div>
+            )}
+
             {/* Desktop gets it after the read instead. The rail already holds the action level
                 with the top of the article, so repeating it there is noise — the useful place
                 is the end of the page, where someone who has finished reading lands. */}
@@ -101,7 +114,9 @@ export function ContentDetailShell({
                 {hasActionBar && (
                   <div className="space-y-3 rounded-up-xl border border-border bg-card p-5">
                     {action}
-                    {secondaryAction && (
+                    {playlists ? (
+                      playlists
+                    ) : secondaryAction && (
                       <div className="flex items-center gap-3">
                         {secondaryAction}
                         <p className="text-[13px] leading-snug text-muted-foreground">

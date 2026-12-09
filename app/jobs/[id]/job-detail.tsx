@@ -17,6 +17,7 @@ import GuestApplyButton from '@/components/guest-apply-button'
 import ContentDetailSkeleton from '@/components/skeletons/content-detail-skeleton'
 import ErrorState from '@/components/error-state'
 import AddToPlaylistModal from '@/components/add-to-playlist-modal'
+import { ListingPlaylists } from '@/components/content-detail/listing-playlists'
 import { DetailHero } from '@/components/content-detail/detail-hero'
 import { ContentDetailShell } from '@/components/content-detail/detail-shell'
 import {
@@ -251,6 +252,7 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
       }
       action={applyButton}
       secondaryAction={addToPlaylistButton}
+      playlists={<ListingPlaylists type="job" id={String(job._id)} addButton={addToPlaylistButton} />}
       guestGate={id ? { kind: 'job', id } : undefined}
       actionNote={deadline ? <DeadlineNote label={`Closes ${formatDate(deadline)}`} item={{ title: `Deadline: ${job.title}`, url: `${getSiteUrl()}/jobs/${job._id}`, start: deadline, allDay: true }} /> : null}
       rail={

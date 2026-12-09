@@ -28,6 +28,7 @@ import EngagementActions from '@/components/engagement-actions'
 import ContentDetailSkeleton from '@/components/skeletons/content-detail-skeleton'
 import ErrorState from '@/components/error-state'
 import AddToPlaylistModal from '@/components/add-to-playlist-modal'
+import { ListingPlaylists } from '@/components/content-detail/listing-playlists'
 import { DetailHero } from '@/components/content-detail/detail-hero'
 import { ContentDetailShell } from '@/components/content-detail/detail-shell'
 import {
@@ -295,6 +296,7 @@ function ResourcePageContent({ id, initialResource }: ResourcePageProps) {
       }
       action={action}
       secondaryAction={addToPlaylistButton}
+      playlists={<ListingPlaylists type="resource" id={String(resource._id)} addButton={addToPlaylistButton} />}
       rail={
         <>
           {downloadButton && (

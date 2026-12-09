@@ -18,6 +18,7 @@ import GuestApplyButton from '@/components/guest-apply-button'
 import ContentDetailSkeleton from '@/components/skeletons/content-detail-skeleton'
 import ErrorState from '@/components/error-state'
 import AddToPlaylistModal from '@/components/add-to-playlist-modal'
+import { ListingPlaylists } from '@/components/content-detail/listing-playlists'
 import { DetailHero } from '@/components/content-detail/detail-hero'
 import { ContentDetailShell } from '@/components/content-detail/detail-shell'
 import {
@@ -269,6 +270,7 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
       }
       action={registerButton}
       secondaryAction={addToPlaylistButton}
+      playlists={<ListingPlaylists type="event" id={String(event._id)} addButton={addToPlaylistButton} />}
       actionNote={
         event.dates?.registrationDeadline && registrationOpen ? (
           <DeadlineNote
