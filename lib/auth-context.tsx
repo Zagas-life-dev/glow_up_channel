@@ -27,6 +27,37 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/**
+ * The signed-in person, remembered on this device so a page load does not wait on a
+ * trip to the backend before showing their feed (members on "/" had a p75 LCP of
+ * 6.3 s in Dec 2026, the "who am I" call being one of the waits). The snapshot is
+ * shown at once and checked against the backend straight after; an expired or bad
+ * session clears it and signs out as before. Only kept alongside a stored token.
+ */
+const SNAPSHOT_KEY = 'up-auth-snapshot';
+const SNAPSHOT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function readAuthSnapshot(now = Date.now()): { user: User; profile: UserProfile | null } | null {
+  try {
+    const raw = window.localStorage.getItem(SNAPSHOT_KEY);
+    if (!raw) return null;
+    const snap = JSON.parse(raw);
+    if (!snap?.user?._id || typeof snap.savedAt !== 'number' || now - snap.savedAt > SNAPSHOT_MAX_AGE_MS) return null;
+    return { user: snap.user, profile: snap.profile ?? null };
+  } catch {
+    return null;
+  }
+}
+
+function writeAuthSnapshot(user: User | null, profile: UserProfile | null) {
+  try {
+    if (user) window.localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({ user, profile, savedAt: Date.now() }));
+    else window.localStorage.removeItem(SNAPSHOT_KEY);
+  } catch {
+    // Storage full or blocked: the app just waits for the backend as before.
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -56,6 +87,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     initializeAuth();
   }, []);
+
+  // Keep the device snapshot in step with who is signed in (cleared on sign-out).
+  useEffect(() => {
+    if (isLoading) return;
+    writeAuthSnapshot(user, profile);
+  }, [user, profile, isLoading]);
 
   // Set up periodic token refresh
   useEffect(() => {
@@ -102,6 +139,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const initializeAuth = async () => {
     try {
       if (ApiClient.isAuthenticated()) {
+        // Show the remembered person now; the call below confirms or corrects it.
+        const snap = readAuthSnapshot();
+        if (snap) {
+          setUser(snap.user);
+          setProfile(snap.profile);
+          setNormalizedUser(normalizeUser(snap.user, snap.profile));
+          setIsLoading(false);
+        }
         // Renew the 1-hour access token before it runs out, from page load on.
         ApiClient.scheduleRefresh();
         const userData = await ApiClient.getCurrentUser();

@@ -741,19 +741,19 @@ export default function LandingPage() {
             </p>
 
             <div className="flex flex-col items-start gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-5">
-              {/* Listings first: a visitor who opens one is far likelier to stay
-                  and sign up later than one asked to sign up before seeing any. */}
-              <Link
-                href="#live"
-                className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[var(--accent)] px-[26px] py-[15px] text-[16px] font-bold text-[var(--ink)] transition-opacity hover:opacity-90 lg:w-auto lg:px-7 lg:py-4"
-              >
-                See what&rsquo;s open now <span aria-hidden="true">→</span>
-              </Link>
+              {/* Sign-up first. "See what's open now" as the main button (4-9 Dec)
+                  sent fewer visitors to sign-up; the live listings stay one tap away. */}
               <Link
                 href="/signup"
+                className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[var(--accent)] px-[26px] py-[15px] text-[16px] font-bold text-[var(--ink)] transition-opacity hover:opacity-90 lg:w-auto lg:px-7 lg:py-4"
+              >
+                Get Access <span aria-hidden="true">→</span>
+              </Link>
+              <Link
+                href="#live"
                 className="border-b border-[var(--paper-30)] py-1 text-[15px] font-semibold text-[var(--paper)] transition-opacity hover:opacity-85 lg:px-1 lg:py-4 lg:text-[16px]"
               >
-                Get Access
+                See what&rsquo;s open now
               </Link>
             </div>
 

@@ -32,6 +32,8 @@ import {
   countChange,
   fetchHealth,
   rateChange,
+  reopenAlert,
+  resolveAlert,
   stepRate,
   type HealthReport,
 } from "@/lib/analytics/health"
@@ -47,7 +49,38 @@ type Range = (typeof RANGES)[number]["id"]
 
 const ORANGE = "#d95f00"
 
-function Alerts({ alerts }: { alerts: HealthReport["alerts"] }) {
+function Alerts({ alerts: given, onChanged }: { alerts: HealthReport["alerts"]; onChanged: () => void }) {
+  const [hidden, setHidden] = useState<string[]>([])
+  const [busy, setBusy] = useState<string | null>(null)
+  const alerts = given.filter((a) => !a.key || !hidden.includes(a.key))
+
+  const markFixed = async (a: HealthReport["alerts"][number]) => {
+    if (!a.key) return
+    const key = a.key
+    setBusy(key)
+    try {
+      await resolveAlert(key, a.title)
+      setHidden((h) => [...h, key])
+      toast.success("Marked fixed. It comes back by itself if it happens again.", {
+        action: {
+          label: "Undo",
+          onClick: () => {
+            void reopenAlert(key)
+              .then(() => {
+                setHidden((h) => h.filter((k) => k !== key))
+                onChanged()
+              })
+              .catch(() => toast.error("Could not undo that."))
+          },
+        },
+      })
+    } catch {
+      toast.error("Could not mark it fixed. Try again.")
+    } finally {
+      setBusy(null)
+    }
+  }
+
   if (!alerts.length) {
     return (
       <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-4" data-alerts="clear">
@@ -59,11 +92,11 @@ function Alerts({ alerts }: { alerts: HealthReport["alerts"] }) {
   return (
     <ul className="space-y-2" data-alerts={alerts.length}>
       {alerts.map((a, i) => (
-        <li key={`${a.kind}-${i}`}>
+        <li key={a.key ?? `${a.kind}-${i}`} className="flex items-stretch gap-2">
           <Link
             href={a.href}
             data-alert={a.kind}
-            className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/40"
+            className="flex min-w-0 flex-1 items-start gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/40"
           >
             {a.level === "serious" ? (
               <RiErrorWarningLine className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-400" aria-label="Serious" />
@@ -76,6 +109,18 @@ function Alerts({ alerts }: { alerts: HealthReport["alerts"] }) {
             </div>
             <RiArrowRightLine className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           </Link>
+          {a.key && (
+            <button
+              type="button"
+              onClick={() => void markFixed(a)}
+              disabled={busy === a.key}
+              data-alert-fix={a.key}
+              title="Fixed it? Hide this until it happens again."
+              className="shrink-0 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:bg-muted/40 disabled:opacity-50"
+            >
+              {busy === a.key ? "…" : "Mark fixed"}
+            </button>
+          )}
         </li>
       ))}
     </ul>
@@ -178,15 +223,23 @@ export default function AdminAnalyticsOverview() {
 
       <div className="space-y-6">
         <AdminSection title="Needs a look" description="Problems found in this period, worst first. Each one links to the detail.">
-          {loading && !data ? <AdminSkeletonStats count={2} /> : <Alerts alerts={data?.alerts ?? []} />}
+          {loading && !data ? <AdminSkeletonStats count={2} /> : <Alerts alerts={data?.alerts ?? []} onChanged={load} />}
         </AdminSection>
 
         <section aria-label="Headline numbers">
           {loading && !data ? (
-            <AdminSkeletonStats count={5} />
+            <AdminSkeletonStats count={6} />
           ) : c && p ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               <Kpi label="Visitors" value={num(c.visitors)} change={countChange(c.visitors, p.visitors)} period={period} explain="Different people who opened UP." href="/dashboard/admin/analytics/traffic" />
+              <Kpi
+                label="Account visitors"
+                value={num(c.accountVisitors ?? 0)}
+                change={countChange(c.accountVisitors ?? 0, p.accountVisitors ?? 0)}
+                period={period}
+                explain={`People with an account who opened UP${c.accountVisitorsSignedOut ? `; ${num(c.accountVisitorsSignedOut)} without signing in` : ""}.`}
+                href="/dashboard/admin/analytics/traffic"
+              />
               <Kpi label="Sign-ups" value={num(c.signups)} change={countChange(c.signups, p.signups)} period={period} explain="New accounts made." href="/dashboard/admin/analytics/signup" />
               <Kpi label="Apply clicks" value={num(c.applies)} change={countChange(c.applies, p.applies)} period={period} explain={`By ${num(c.appliers)} ${c.appliers === 1 ? "person" : "people"}.`} href="/dashboard/admin/analytics/journey" />
               <Kpi

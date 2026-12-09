@@ -4,7 +4,9 @@
  * Onboarding: 30 seconds, three screens, every one skippable.
  *
  *   1. What are you going for (goal tiles), which describes you (stage chips),
- *      and the country, pre-filled from the browser and confirmed with one tap.
+ *      the country, pre-filled from the browser and confirmed with one tap, and
+ *      where they heard about UP (one tap; back since 9 Dec: without it 55 of 73
+ *      new members had no source, and that is how we know what brings people in).
  *   2. "Teach your feed": yes / no on real listings. A yes saves the listing
  *      (so the tracker starts with something in it) and its tags join the
  *      profile as liked tags; a no records disliked tags. Both reach the ranker.
@@ -12,7 +14,7 @@
  *
  * Why (Dec 2026): the old flow was nine required screens. Testers called it a bank
  * withdrawal slip. Everything it asked that is not here (phone, education, skills,
- * goals, where you heard about UP) is now asked one question at a time later, in
+ * goals) is now asked one question at a time later, in
  * the feed and inside Stories (components/profile-questions), each answer saying
  * what it unlocks. Uppie talks the new member through it.
  */
@@ -34,6 +36,7 @@ import { UppieSays } from '@/components/uppie-says'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { GOALS, STAGES, interestsFor } from '@/lib/onboarding/quick-start'
+import { HEARD_FROM_OPTIONS } from '@/lib/heard-from'
 import { toast } from 'sonner'
 
 const SWIPES_ENOUGH = 5
@@ -53,6 +56,7 @@ export default function OnboardingPage() {
   const [stage, setStage] = useState<string | null>(null)
   const [countryCode, setCountryCode] = useState<string | null>(null)
   const [changingCountry, setChangingCountry] = useState(false)
+  const [heardFrom, setHeardFrom] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const [deck, setDeck] = useState<PreviewSample[] | null>(null)
@@ -98,7 +102,12 @@ export default function OnboardingPage() {
     setSaving(true)
     try {
       await ApiClient.createUserProfile(
-        transformOnboardingData({ country: country?.name || 'Nigeria', interests: answers.interests, careerStage: answers.careerStage }),
+        transformOnboardingData({
+          country: country?.name || 'Nigeria',
+          interests: answers.interests,
+          careerStage: answers.careerStage,
+          ...(heardFrom ? { heardFrom: { source: heardFrom } } : {}),
+        }),
       )
     } catch (error) {
       console.error('Onboarding: could not save basics', error)
@@ -271,6 +280,24 @@ export default function OnboardingPage() {
                   {country?.name ?? 'Your country'} · <span className="underline">change</span>
                 </button>
               )}
+            </div>
+
+            <p className="mb-2 mt-6 text-[13px] font-bold text-foreground">Where did you hear about UP?</p>
+            <div className="mb-6 flex flex-wrap gap-2">
+              {HEARD_FROM_OPTIONS.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  aria-pressed={heardFrom === o.value}
+                  onClick={() => setHeardFrom(heardFrom === o.value ? null : o.value)}
+                  className={cn(
+                    'rounded-full border-2 px-3.5 py-1.5 text-[12.5px] font-bold transition-colors',
+                    heardFrom === o.value ? 'border-up-navy bg-up-navy text-up-on-navy' : 'border-border bg-card text-foreground',
+                  )}
+                >
+                  {o.label}
+                </button>
+              ))}
             </div>
 
             <Button className="mt-auto h-12 w-full rounded-full text-[15px] font-extrabold" onClick={() => void saveBasics()} disabled={saving}>

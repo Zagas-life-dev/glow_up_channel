@@ -253,7 +253,6 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
       action={applyButton}
       secondaryAction={addToPlaylistButton}
       playlists={<ListingPlaylists type="job" id={String(job._id)} addButton={addToPlaylistButton} />}
-      guestGate={id ? { kind: 'job', id } : undefined}
       actionNote={deadline ? <DeadlineNote label={`Closes ${formatDate(deadline)}`} item={{ title: `Deadline: ${job.title}`, url: `${getSiteUrl()}/jobs/${job._id}`, start: deadline, allDay: true }} /> : null}
       rail={
         similarRows.length > 0 ? (

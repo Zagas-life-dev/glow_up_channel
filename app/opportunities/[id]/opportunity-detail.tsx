@@ -254,7 +254,6 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
 
   return (
     <ContentDetailShell
-      guestGate={id ? { kind: 'opportunity', id } : undefined}
       hero={
         <DetailHero
           eyebrow={eyebrow}

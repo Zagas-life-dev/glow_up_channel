@@ -16,6 +16,9 @@ export interface TrendDay {
   visitors: number
   visitorsSignedIn: number
   visitorsGuest: number
+  /** People with an account who opened UP that day, signed in or not. */
+  accountVisitors?: number
+  accountVisitorsSignedOut?: number
   activeUsers: number
   activeNew: number
   activeReturning: number
@@ -32,6 +35,9 @@ export interface OverviewTrends {
     visitors: number
     visitorsSignedIn: number
     visitorsGuest: number
+    accountVisitors?: number
+    accountVisitorsSignedOut?: number
+    peakAccountVisitors?: number
     activeUserDays: number
     uniqueActiveMembers: number
     signups: number

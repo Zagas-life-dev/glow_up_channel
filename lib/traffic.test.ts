@@ -251,6 +251,19 @@ describe("taps, dead clicks and rage clicks (#32-34)", () => {
     vi.unstubAllEnvs()
   })
 
+  it("a button that opens a native picker (the page loses focus) is not a dead click", async () => {
+    vi.useFakeTimers()
+    const { t, sent } = await setup()
+    document.body.innerHTML = `<button id="photo" aria-label="Change photo">+</button>`
+    fire(t, document.getElementById("photo")!, Date.now(), 10, 10)
+    window.dispatchEvent(new Event("blur")) // the file picker opened
+    await vi.advanceTimersByTimeAsync(1600)
+    expect(sent().filter((e: { kind: string }) => e.kind === "dead")).toEqual([])
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
   it("the open tab and a button that moves focus are not dead clicks", async () => {
     vi.useFakeTimers()
     const { t, sent } = await setup()

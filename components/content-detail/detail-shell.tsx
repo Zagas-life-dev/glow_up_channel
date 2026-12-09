@@ -12,7 +12,6 @@
 
 import type { ReactNode } from "react"
 
-import { GuestReadGate, type GateKind } from "@/components/content-detail/guest-read-gate"
 
 export interface ContentDetailShellProps {
   /** A `<DetailHero />`. */
@@ -44,8 +43,6 @@ export interface ContentDetailShellProps {
   rail?: ReactNode
   /** Modals and overlays, rendered outside the layout flow. */
   overlays?: ReactNode
-  /** Members-only listing: signed-out visitors get the first lines and a sign-up wall. */
-  guestGate?: { kind: GateKind; id: string }
 }
 
 export function ContentDetailShell({
@@ -58,7 +55,6 @@ export function ContentDetailShell({
   rail,
   overlays,
   showInlineAction = true,
-  guestGate,
 }: ContentDetailShellProps) {
   const hasActionBar = Boolean(action || secondaryAction)
   const hasInlineAction = Boolean(action) && showInlineAction
@@ -81,13 +77,8 @@ export function ContentDetailShell({
               </div>
             )}
 
-            {guestGate ? (
-              <GuestReadGate kind={guestGate.kind} id={guestGate.id}>
-                {children}
-              </GuestReadGate>
-            ) : (
-              children
-            )}
+            {/* Guests read the whole listing; only Apply asks them to sign up. */}
+            {children}
 
             {/* Phones: the playlists it is in, after the read. Collapses when there is nothing to show. */}
             {playlists && (

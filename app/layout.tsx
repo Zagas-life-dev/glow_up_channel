@@ -65,6 +65,15 @@ const brandBody = Plus_Jakarta_Sans({
   display: "swap",
 })
 
+/** The API's origin, for the preconnect hint (empty when unset or not a URL). */
+const BACKEND_ORIGIN = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_BACKEND_URL ? new URL(process.env.NEXT_PUBLIC_BACKEND_URL).origin : ""
+  } catch {
+    return ""
+  }
+})()
+
 export const metadata: Metadata = {
   metadataBase: getMetadataBase(),
   title: {
@@ -172,6 +181,12 @@ export default function RootLayout({
     <html lang={DEFAULT_LOCALE} suppressHydrationWarning>
       <head>
         <meta name="google" content="notranslate" />
+        {/* Open the connection to the API while the page is still loading: every first
+            call (who am I, the feed, live listings) otherwise pays DNS + TLS first, and on
+            Nigerian mobile networks that handshake alone is several hundred ms. */}
+        {BACKEND_ORIGIN && <link rel="preconnect" href={BACKEND_ORIGIN} crossOrigin="anonymous" />}
+        {/* Calls that send the session cookie use a separate connection, so open that one too. */}
+        {BACKEND_ORIGIN && <link rel="preconnect" href={BACKEND_ORIGIN} />}
         {/* Publisher identity every listing's JSON-LD points back to. */}
         <JsonLd data={buildSiteJsonLd()} />
       </head>

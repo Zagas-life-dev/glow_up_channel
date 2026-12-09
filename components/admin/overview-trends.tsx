@@ -76,8 +76,9 @@ export function OverviewTrendsSection({ days }: { days: number }) {
         description={`${data.range.start} to ${data.range.end} · averaging ${n(Math.round(t.visitors / span))} visitors, ${n(Math.round(t.activeUserDays / span))} active members and ${n(Math.round(t.signups / span))} sign-ups a day`}
       />
 
-      <AdminStatGrid>
+      <AdminStatGrid className="lg:grid-cols-5">
         <AdminStat label="Peak visitors" value={n(t.peakVisitors)} hint={`${share(t.visitorsSignedIn, t.visitors)} of visits signed in`} />
+        <AdminStat label="Peak account visitors" value={n(t.peakAccountVisitors ?? 0)} hint={`${n(t.accountVisitors ?? 0)} different account holders, ${n(t.accountVisitorsSignedOut ?? 0)} only signed out`} />
         <AdminStat label="Peak active members" value={n(t.peakActiveUsers)} hint={`${n(t.uniqueActiveMembers)} different members active`} />
         <AdminStat label="Peak sign-ups" value={n(t.peakSignups)} hint={`${n(t.signups)} new accounts in ${data.range.days} days`} emphasis="positive" />
         <AdminStat label="Sign-ups that are publishers" value={share(t.signupsByRole.publishers, t.signups)} hint={`${n(t.signupsByRole.publishers)} of ${n(t.signups)}`} />
@@ -95,7 +96,7 @@ export function OverviewTrendsSection({ days }: { days: number }) {
         </AdminSection>
       </div>
 
-      <AdminSection title="Day by day, by type" description="Visitors are sessions; active members pass the activity rule; sign-ups are new accounts. Latest first.">
+      <AdminSection title="Day by day, by type" description="Visitors are sessions; account visitors are people with an account who opened UP, signed in or not; active members pass the activity rule; sign-ups are new accounts. Latest first.">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[920px] text-sm">
             <thead>
@@ -104,6 +105,7 @@ export function OverviewTrendsSection({ days }: { days: number }) {
                 <th className="py-2 pr-3 text-right font-medium">Visitors</th>
                 <th className="py-2 pr-3 text-right font-medium">Signed in</th>
                 <th className="py-2 pr-3 text-right font-medium">Guests</th>
+                <th className="py-2 pr-3 text-right font-medium" title="People with an account who opened UP, signed in or not">Account visitors</th>
                 <th className="border-l border-border py-2 pl-3 pr-3 text-right font-medium">Active</th>
                 <th className="py-2 pr-3 text-right font-medium">New</th>
                 <th className="py-2 pr-3 text-right font-medium">Returning</th>
@@ -122,6 +124,7 @@ export function OverviewTrendsSection({ days }: { days: number }) {
                   <td className="py-2 pr-3 text-right font-semibold tabular-nums">{n(d.visitors)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">{n(d.visitorsSignedIn)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">{n(d.visitorsGuest)}</td>
+                  <td className="py-2 pr-3 text-right font-semibold tabular-nums">{n(d.accountVisitors ?? 0)}</td>
                   <td className="border-l border-border py-2 pl-3 pr-3 text-right font-semibold tabular-nums">{n(d.activeUsers)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">{n(d.activeNew)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums text-muted-foreground">{n(d.activeReturning)}</td>
@@ -140,6 +143,7 @@ export function OverviewTrendsSection({ days }: { days: number }) {
                 <td className="py-2 pr-3 text-right tabular-nums">{n(t.visitors)}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">{n(t.visitorsSignedIn)}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">{n(t.visitorsGuest)}</td>
+                <td className="py-2 pr-3 text-right tabular-nums">{n(t.accountVisitors ?? 0)} people</td>
                 <td className="border-l border-border py-2 pl-3 pr-3 text-right tabular-nums">{n(t.uniqueActiveMembers)} people</td>
                 <td colSpan={4} />
                 <td className="border-l border-border py-2 pl-3 pr-3 text-right tabular-nums">{n(t.signups)}</td>

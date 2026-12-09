@@ -15,6 +15,10 @@ export interface HealthKpis {
   appliers: number
   outcomes: number
   searches: number
+  /** People with an account who opened UP, signed in or not. */
+  accountVisitors?: number
+  /** Of those, seen only signed out (matched by their browser). */
+  accountVisitorsSignedOut?: number
   d7: number | null
   d7Cohort: number
   atRisk?: number
@@ -22,6 +26,8 @@ export interface HealthKpis {
 }
 
 export interface HealthAlert {
+  /** Stable id for "mark fixed" (dead_click:<page>|<label>, slow_page:<page>, or the kind). */
+  key?: string
   level: "serious" | "warning"
   kind: string
   title: string
@@ -43,6 +49,31 @@ export async function fetchHealth(days = 7): Promise<HealthReport> {
   const json = await response.json()
   if (!response.ok || !json?.success) throw new Error(json?.message || "Request failed")
   return json.data as HealthReport
+}
+
+/**
+ * Mark a Needs-a-look alert fixed: from now on it only counts what happens after
+ * this moment, so it goes away and comes back by itself if the problem returns.
+ */
+export async function resolveAlert(key: string, title?: string): Promise<void> {
+  const response = await ApiClient.makeAuthenticatedRequest(`${API_BASE_URL}/api/analytics/alerts/resolve`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key, title }),
+  })
+  const json = await response.json().catch(() => null)
+  if (!response.ok || !json?.success) throw new Error(json?.message || "Request failed")
+}
+
+/** Undo a "mark fixed". */
+export async function reopenAlert(key: string): Promise<void> {
+  const response = await ApiClient.makeAuthenticatedRequest(`${API_BASE_URL}/api/analytics/alerts/reopen`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key }),
+  })
+  const json = await response.json().catch(() => null)
+  if (!response.ok || !json?.success) throw new Error(json?.message || "Request failed")
 }
 
 export type Change = { text: string; tone: "good" | "bad" | "flat" | "none" }

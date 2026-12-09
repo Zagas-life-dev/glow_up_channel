@@ -26,7 +26,7 @@ import {
 export function TrafficBeacon() {
   const pathname = usePathname()
 
-  useReportWebVitals((metric) => recordWebVital(metric.name, metric.value))
+  useReportWebVitals((metric) => recordWebVital(metric.name, metric.value, metric.entries))
 
   useEffect(() => {
     if (pathname) trackPageView(pathname)

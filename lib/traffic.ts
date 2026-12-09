@@ -266,13 +266,24 @@ export function trackPageView(path: string): void {
 const perfMetrics: Record<string, number> = {}
 let perfPath: string | null = null
 let perfSent = false
+let lcpElement: string | null = null
+
+/** "tag|area|label" for the element that was the largest paint, e.g. "h1|main|Get access. Get UP.". */
+export function describeLcp(el: Element | null | undefined): string | null {
+  if (!el || !el.tagName) return null
+  return `${el.tagName.toLowerCase()}|${tapArea(el)}|${tapLabel(el)}`.slice(0, 80)
+}
 
 /** Collect one web-vital (Next's useReportWebVitals) for this page load. */
-export function recordWebVital(name: string, value: number): void {
+export function recordWebVital(name: string, value: number, entries?: PerformanceEntry[]): void {
   if (typeof window === "undefined") return
   if (!perfPath) perfPath = window.location.pathname
   const key = ({ LCP: "lcp", FCP: "fcp", TTFB: "ttfb", INP: "inp", CLS: "cls" } as Record<string, string>)[name]
   if (key && Number.isFinite(value)) perfMetrics[key] = value
+  if (name === "LCP" && entries?.length) {
+    const last = entries[entries.length - 1] as PerformanceEntry & { element?: Element | null }
+    lcpElement = describeLcp(last.element) ?? lcpElement
+  }
 }
 
 /** Send this page load's speed report once (on leaving, or after a while). */
@@ -280,7 +291,7 @@ export function sendPerf(): void {
   if (perfSent || !perfPath || !Object.keys(perfMetrics).length) return
   perfSent = true
   const net = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection?.effectiveType
-  enqueue({ type: "perf", id: lastViewId || randomId(), path: perfPath, net, metrics: { ...perfMetrics } })
+  enqueue({ type: "perf", id: lastViewId || randomId(), path: perfPath, net, metrics: { ...perfMetrics }, ...(lcpElement ? { lcpEl: lcpElement } : {}) })
 }
 
 /* ---------- discovery (tracking list #23–27) ---------- */
@@ -629,8 +640,17 @@ function watchForEffect(onNothing: () => void) {
     changed = true
   })
   mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: EFFECT_ATTRIBUTES })
+  // A native window (file picker, share sheet, camera) takes focus or hides the page
+  // without touching the DOM: that is a response too ("Change photo" was flagged for this).
+  const left = () => {
+    changed = true
+  }
+  window.addEventListener("blur", left)
+  document.addEventListener("visibilitychange", left)
   setTimeout(() => {
     mo.disconnect()
+    window.removeEventListener("blur", left)
+    document.removeEventListener("visibilitychange", left)
     if (!changed && window.location.href === href && document.activeElement === focused) onNothing()
   }, DEAD_WAIT_MS)
 }
