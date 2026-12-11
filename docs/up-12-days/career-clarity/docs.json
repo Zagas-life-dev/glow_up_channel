@@ -1,0 +1,14 @@
+{
+  "workbook": { "title": "UP Career Clarity Workbook 2027", "footer": "UP · Career Clarity Workbook 2027", "intro": "Before you begin",
+    "cover": { "chip": "Career Kit 2027 · Tool 01", "h1": "Career <em>Clarity</em> Workbook", "sub": "Know what you are good at. Prove it. Choose your next move.",
+      "mascot": "hero", "mocks": ["Readiness · 16 / 20", "Strength confirmed"], "tags": ["15 exercises", "5 case studies", "Readiness score", "30 + 90-day plan", "Your Clarity Profile"],
+      "line": "Type straight into this PDF, or print it" },
+    "openers": {
+      "03": ["1", "Know the field", "Read the 2027 market picture, then check the gates that matter to you.", "navy", "three-quarter-left"],
+      "04": ["2", "Know yourself", "Interests and energy, what others see in you, and what matters to you at work.", "orange", "top-right"],
+      "07": ["3", "Prove it", "Skills, evidence stories, transferable skills and confirmed strengths.", "navy", "jump"],
+      "13": ["4", "Position it", "Write your value proposition and a pitch you can say out loud.", "orange", "three-quarter-right"],
+      "14": ["5", "Explore and test", "Career paths, five case studies, three hypotheses and ten real job ads.", "navy", "top-left"],
+      "24": ["6", "Close the gaps", "Turn your SWOT into action, plan your gaps and score your readiness.", "orange", "front"],
+      "27": ["7", "Plan", "Your support system, a career map, 30 and 90-day plans and your Clarity Profile.", "navy", "hero"] } }
+}

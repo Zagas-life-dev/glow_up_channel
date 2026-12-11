@@ -277,3 +277,95 @@ tr:nth-child(odd) td { background: var(--cream); }
 .cards.four { grid-template-columns: repeat(4, 1fr); gap: 2.5mm; }
 .cards.four .card { padding: 3.5mm 4mm; }
 .cards.four p { font-size: 8.4pt; }
+
+/* ================= workbook components (Career Kit) ================= */
+/* Fill-in areas. Their exact fill colours (#FEFDFA text, #FEFDF9 checkbox) are how
+   career-clarity/fillable.py finds them and lays typeable PDF fields on top.
+   Never use these two colours for anything else. */
+.wr { background: #FEFDFA; border: 1.2px solid #E3DED2; border-radius: 3mm; height: 19mm; }
+.wr.tall { height: 30mm; }
+.cb { display: inline-block; flex-shrink: 0; width: 4.4mm; height: 4.4mm; border: 1.5px solid var(--orange); border-radius: 1.2mm; background: #FEFDF9; vertical-align: -1mm; }
+table.ws td.w { background: #FEFDFA !important; height: 11mm; }
+table.ws.tall td.w { height: 52mm; }
+table.ws td.lab { font-weight: 700; color: var(--navy); font-size: 8.6pt; width: 34%; }
+table.ws td.c { text-align: center; vertical-align: middle; }
+table td .cb { margin-right: 2mm; }
+
+.prompts { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm 4mm; margin: 3mm 0 5mm; }
+.prompts.cols1, .prompts.one { grid-template-columns: 1fr; }
+.prompts.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+.prompts .pr { break-inside: avoid; display: flex; flex-direction: column; }
+.prompts .pr label { display: block; font-weight: 800; font-size: 8.7pt; line-height: 1.35; color: var(--navy); margin-bottom: 1.4mm; flex: 1; }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 3mm; margin: 2mm 0 5mm; }
+.checks > div { background: #fff; border: 1px solid var(--line); border-radius: 3mm; padding: 2.4mm 3.2mm; font-size: 9.1pt; display: flex; gap: 2.6mm; align-items: flex-start; break-inside: avoid; }
+
+.exn { display: inline-block; font-family: 'Unbounded'; font-weight: 800; font-size: 9pt; color: #fff; background: var(--orange); border-radius: 99px; padding: 1.3mm 3.8mm; margin: 0 0 2mm; }
+section.sec { break-before: page; }
+section.sec > .eyebrow { display: table; break-after: avoid; }
+.dots { list-style: none; padding-left: 0; margin: 1mm 0 4mm; }
+.dots li { position: relative; padding-left: 6mm; margin-bottom: 1.8mm; }
+.dots li::before { content: ''; position: absolute; left: .6mm; top: 1.9mm; width: 2.2mm; height: 2.2mm; border-radius: 50%; background: var(--orange); }
+.ref { font-size: 8pt; line-height: 1.45; color: var(--muted); margin: 0 0 1.6mm; padding-left: 7mm; text-indent: -7mm; }
+
+/* callouts */
+.co { border-radius: 5mm; padding: 4.5mm 5.5mm; margin: 3mm 0 5mm; break-inside: avoid; font-size: 9.4pt; }
+.co p { margin: 0 0 1.8mm; } .co p:last-child { margin: 0; }
+.co-t { font-weight: 800; font-size: 7.6pt; letter-spacing: 1.2px; text-transform: uppercase; color: var(--orange); margin-bottom: 2mm; display: flex; align-items: center; gap: 2mm; }
+.co-i { width: 6.5mm; height: 6.5mm; border-radius: 2mm; background: var(--tint); color: var(--orange); display: inline-flex; align-items: center; justify-content: center; }
+.co-i svg { width: 3.8mm; height: 3.8mm; }
+.co-dark { background: var(--navy); color: rgba(255,255,255,.84); position: relative; overflow: hidden; }
+.co-dark::after { content: ''; position: absolute; right: -14mm; top: -14mm; width: 34mm; height: 34mm; border-radius: 50%; background: var(--orange); opacity: .9; }
+.co-dark p { position: relative; z-index: 1; max-width: 140mm; }
+.co-dark strong { color: #fff; }
+.co-research { background: var(--cream); border: 1px solid var(--line); }
+.co-warn { background: var(--tint); border-left: 1.6mm solid var(--orange); }
+.co-cream { background: var(--cream); }
+.co-copy { background: var(--cream); border: 1px solid var(--line); }
+.co-copy .msg { background: #fff; border: 1px solid var(--line); border-radius: 4mm 4mm 4mm 1mm; padding: 3.5mm 4.5mm; margin: 0 0 3mm; font-size: 9.6pt; color: var(--navy); box-shadow: 0 1.5mm 4mm rgba(11,18,51,.05); }
+.co-example { background: #fff; border: 1.4px dashed #d8d2c4; }
+.co-formula { background: var(--navy); color: #fff; font-family: 'Unbounded'; font-weight: 600; font-size: 11pt; line-height: 1.55; }
+
+/* UP feedback: Uppie + bubble */
+.fb { display: flex; align-items: flex-start; gap: 3mm; margin: 4mm 0 5mm; break-inside: avoid; }
+.fb img { width: 22mm; flex-shrink: 0; margin-top: 2mm; }
+.fb-body { background: var(--tint); border-radius: 5mm; padding: 4mm 5mm; position: relative; font-size: 9.2pt; flex: 1; }
+.fb-body::before { content: ''; position: absolute; left: -2.6mm; top: 9mm; border: 2.6mm solid transparent; border-right-color: var(--tint); border-left: 0; }
+.fb-body b { font-family: 'Unbounded'; font-size: 8.4pt; color: var(--orange); letter-spacing: .6px; text-transform: uppercase; }
+.fb-note { font-size: 7.4pt; color: var(--muted); margin-left: 2mm; }
+.fb-body ul { list-style: none; padding: 0; margin: 2mm 0 0; }
+.fb-body li { position: relative; padding-left: 5mm; margin-bottom: 1.6mm; }
+.fb-body li:last-child { margin-bottom: 0; }
+.fb-body li::before { content: '→'; position: absolute; left: 0; color: var(--orange); font-weight: 800; }
+
+/* the 4-step loop */
+.loop { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 2mm 0 5mm; }
+.loop > div { background: var(--cream); border-radius: 4.5mm; padding: 4mm; break-inside: avoid; }
+.loop > div:nth-child(2n) { background: var(--navy); color: rgba(255,255,255,.8); }
+.loop > div:nth-child(2n) h4 { color: #fff; }
+.loop b { display: block; font-family: 'Unbounded'; font-weight: 900; font-size: 22pt; color: var(--orange); line-height: 1; margin-bottom: 2mm; }
+.loop p { font-size: 8.6pt; margin: 0; }
+.loop > div:not(:nth-child(2n)) p { color: var(--muted); }
+/* workbook tightening */
+.co-formula strong { color: var(--orange); }
+.workbook-tables table:not(.ws) td { padding: 1.8mm 3mm; font-size: 8.6pt; line-height: 1.42; }
+.workbook-tables table:not(.ws) tr { break-inside: auto; }
+.workbook-tables table.ws td.w { height: 9.6mm; }
+.workbook-tables .co { margin: 2.5mm 0 4mm; padding: 4mm 5mm; font-size: 9.1pt; }
+.workbook-tables .fb { margin: 3mm 0 4mm; }
+.workbook-tables .fb img { width: 18mm; }
+.workbook-tables .fb-body { font-size: 8.9pt; padding: 3.5mm 4.5mm; }
+.workbook-tables .lead { margin-bottom: 4mm; }
+.workbook-tables h3 { margin: 5mm 0 2mm; }
+.workbook-tables .prompts { margin: 2mm 0 4mm; }
+.workbook-tables .wr { height: 17mm; }
+.workbook-tables table.ws.tall td.w { height: 52mm; }
+
+/* letter / email templates to copy */
+.tpl { margin: 3mm 0 5mm; break-inside: avoid; }
+.tpl-t { font-weight: 800; font-size: 7.6pt; letter-spacing: 1.2px; text-transform: uppercase; color: var(--orange); margin-bottom: 2mm; display: flex; align-items: center; gap: 2mm; }
+.tpl .paper { background: #fff; border: 1px solid var(--line); border-top: 1.4mm solid var(--navy); border-radius: 3mm; padding: 5mm 6mm; font-size: 9.3pt; line-height: 1.55; box-shadow: 0 2mm 6mm rgba(11,18,51,.06); }
+.tpl .paper p { margin: 0 0 2.2mm; }
+.tpl .paper p:last-child { margin: 0; }
+.tpl .subj { font-weight: 800; color: var(--navy); background: var(--cream); border-radius: 2mm; padding: 1.6mm 3mm; display: inline-block; }
+/* label / value tables (no header row) */
+table.kv td:first-child { font-weight: 700; color: var(--navy); width: 26%; }

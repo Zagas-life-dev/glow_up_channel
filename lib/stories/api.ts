@@ -103,7 +103,14 @@ export interface StoryEvent {
 
 async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
   try {
-    const response = await ApiClient.makeAuthenticatedRequest(`${API_BASE_URL}/api/stories${path}`, init)
+    // Signed in: never take the browser's copy. Guests' rings are cached for 5 minutes,
+    // and a request sent with an expired token is answered as a guest, so a member could
+    // be served that guest copy (text-only rings, untracked) after signing back in.
+    const signedIn = typeof window !== "undefined" && !!window.localStorage.getItem("accessToken")
+    const response = await ApiClient.makeAuthenticatedRequest(`${API_BASE_URL}/api/stories${path}`, {
+      ...(signedIn ? { cache: "no-store" as RequestCache } : {}),
+      ...init,
+    })
     if (!response.ok) return null
     const json = await response.json()
     return json?.success ? (json.data as T) : null

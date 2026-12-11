@@ -1,0 +1,8 @@
+{
+  "title": "Career Clarity Workbook",
+  "zipName": "UP Career Clarity Workbook 2027",
+  "single": true,
+  "items": [
+    { "type": "docx2pdf", "docx": "UP Career Clarity Workbook 2027 v1.0.docx", "key": "workbook", "out": "UP Career Clarity Workbook 2027 v1.0.pdf", "post": "../build/fillable.py" }
+  ]
+}

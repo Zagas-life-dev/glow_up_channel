@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest"
-import { readAuthSnapshot } from "./auth-context"
+import { accessTokenFresh, readAuthSnapshot } from "./auth-context"
 
 describe("readAuthSnapshot", () => {
   beforeEach(() => window.localStorage.clear())
@@ -21,5 +21,17 @@ describe("readAuthSnapshot", () => {
     expect(readAuthSnapshot(now)).toBeNull()
     window.localStorage.removeItem("up-auth-snapshot")
     expect(readAuthSnapshot(now)).toBeNull()
+  })
+})
+
+describe("accessTokenFresh", () => {
+  const jwt = (exp: number) => `x.${btoa(JSON.stringify({ exp })).replace(/=+$/, "")}.y`
+  it("only a token with more than a minute left counts", () => {
+    const now = Date.now()
+    expect(accessTokenFresh(jwt(Math.floor(now / 1000) + 3600), now)).toBe(true)
+    expect(accessTokenFresh(jwt(Math.floor(now / 1000) + 30), now)).toBe(false)
+    expect(accessTokenFresh(jwt(Math.floor(now / 1000) - 10), now)).toBe(false)
+    expect(accessTokenFresh("garbage", now)).toBe(false)
+    expect(accessTokenFresh(null, now)).toBe(false)
   })
 })

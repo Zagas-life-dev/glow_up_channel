@@ -1,0 +1,18 @@
+{
+  "title": "Prepare: CV and Documents Kit",
+  "zipName": "UP Prepare CV and Documents Kit 2027",
+  "single": true,
+  "items": [
+    { "type": "docx2pdf", "docx": "00_Start_Here_UP_Prepare_Kit.docx", "key": "00", "out": "00_Start_Here_UP_Prepare_Kit.pdf", "post": "../build/fillable.py" },
+    { "type": "docx2pdf", "docx": "01_UP_Master_CV_and_Evidence_Bank.docx", "key": "01", "out": "01_UP_Master_CV_and_Evidence_Bank.pdf", "post": "../build/fillable.py" },
+    { "type": "docx2pdf", "docx": "02_UP_Four_CV_Templates_Guide.docx", "key": "02", "out": "02_UP_Four_CV_Templates_Guide.pdf", "post": "../build/fillable.py" },
+    { "type": "docx-recolor", "docx": "02a_CV_Template_Graduate_NYSC.docx", "out": "02a_CV_Template_Graduate_NYSC.docx" },
+    { "type": "docx-recolor", "docx": "02b_CV_Template_Experienced_Professional.docx", "out": "02b_CV_Template_Experienced_Professional.docx" },
+    { "type": "docx-recolor", "docx": "02c_CV_Template_Career_Changer.docx", "out": "02c_CV_Template_Career_Changer.docx" },
+    { "type": "docx-recolor", "docx": "02d_CV_Template_International_Remote.docx", "out": "02d_CV_Template_International_Remote.docx" },
+    { "type": "docx2pdf", "docx": "03_UP_Three_Cover_Letters.docx", "key": "03", "out": "03_UP_Three_Cover_Letters.pdf", "post": "../build/fillable.py" },
+    { "type": "docx2pdf", "docx": "04_UP_Email_References_Thank_Yous.docx", "key": "04", "out": "04_UP_Email_References_Thank_Yous.pdf", "post": "../build/fillable.py" },
+    { "type": "docx2pdf", "docx": "05_UP_Ten_CV_Writing_Guides.docx", "key": "05", "out": "05_UP_Ten_CV_Writing_Guides.pdf", "post": "../build/fillable.py" },
+    { "type": "docx2pdf", "docx": "06_UP_Evidence_and_Case_Files.docx", "key": "06", "out": "06_UP_Evidence_and_Case_Files.pdf", "post": "../build/fillable.py" }
+  ]
+}

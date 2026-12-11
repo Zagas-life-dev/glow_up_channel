@@ -49,6 +49,22 @@ export function readAuthSnapshot(now = Date.now()): { user: User; profile: UserP
   }
 }
 
+/**
+ * True while the stored access token has at least `marginMs` left. The snapshot is
+ * only used then: the feed and other first calls read the token straight from
+ * storage, and with an expired one they failed and the home feed came up empty
+ * until a reload (10 Dec 2026). An expired token waits for the renewal as before.
+ */
+export function accessTokenFresh(token: string | null, now = Date.now(), marginMs = 60_000): boolean {
+  if (!token) return false;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload.exp === 'number' && payload.exp * 1000 - now > marginMs;
+  } catch {
+    return false;
+  }
+}
+
 function writeAuthSnapshot(user: User | null, profile: UserProfile | null) {
   try {
     if (user) window.localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({ user, profile, savedAt: Date.now() }));
@@ -140,7 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       if (ApiClient.isAuthenticated()) {
         // Show the remembered person now; the call below confirms or corrects it.
-        const snap = readAuthSnapshot();
+        const snap = accessTokenFresh(window.localStorage.getItem('accessToken')) ? readAuthSnapshot() : null;
         if (snap) {
           setUser(snap.user);
           setProfile(snap.profile);

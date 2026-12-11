@@ -79,16 +79,33 @@ function zipDir(dir, zipPath) {
   });
 }
 
-for (const tier of ['free', 'paid']) {
-  const outDir = path.join(root, 'dist', `${manifest.zipName}-${tier}`);
+// "single": true = one full version only (no free/paid split), named without a tier suffix.
+const tiers = manifest.single ? ['paid'] : ['free', 'paid'];
+const nameFor = (tier) => (manifest.single ? manifest.zipName : `${manifest.zipName}-${tier}`);
+
+for (const tier of tiers) {
+  const outDir = path.join(root, 'dist', nameFor(tier));
   if (!only) fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
 
   for (const item of manifest.items) {
     if (item.tiers && !item.tiers.includes(tier)) continue;
-    if (only && !(item.src || item.script).includes(only)) continue;
+    if (only && !(item.src || item.script || item.docx).includes(only)) continue;
     const out = path.join(outDir, item.out);
-    if (item.type === 'pdf') printPdf(item.src, tier, out);
+    if (item.type === 'pdf') {
+      printPdf(item.src, tier, out);
+      // Optional post-step, e.g. fillable.py turns write-in boxes into PDF form fields.
+      if (item.post) execFileSync(PY, ['-I', path.join(dayDir, item.post), out], { stdio: 'inherit' });
+    }
+    else if (item.type === 'docx2pdf') {
+      // A supplied Word doc: source/<docx> -> src/<key>.html (v2 design) -> PDF.
+      fs.mkdirSync(path.join(dayDir, 'src'), { recursive: true });
+      execFileSync(PY, ['-I', path.join(here, 'docx2html.py'), path.join(dayDir, 'source', item.docx),
+        path.join(dayDir, 'src', `${item.key}.html`), path.join(dayDir, item.config || 'docs.json'), item.key], { stdio: 'inherit' });
+      printPdf(`${item.key}.html`, tier, out);
+      if (item.post) execFileSync(PY, ['-I', path.join(dayDir, item.post), out], { stdio: 'inherit' });
+    }
+    else if (item.type === 'docx-recolor') execFileSync(PY, ['-I', path.join(here, 'recolor_docx.py'), path.join(dayDir, 'source', item.docx), out], { stdio: 'inherit' });
     else if (item.type === 'docx') execFileSync(PY, ['-I', path.join(dayDir, item.script), tier, out], { stdio: 'inherit' });
     else if (item.type === 'xlsx') execFileSync('node', [path.join(dayDir, item.script), tier, out], { stdio: 'inherit' });
     else throw new Error(`unknown item type ${item.type}`);
@@ -96,7 +113,7 @@ for (const tier of ['free', 'paid']) {
   }
 
   if (only) continue;
-  const zipPath = path.join(root, 'dist', `${manifest.zipName}-${tier}.zip`);
+  const zipPath = path.join(root, 'dist', `${nameFor(tier)}.zip`);
   fs.rmSync(zipPath, { force: true });
   await zipDir(outDir, zipPath);
   console.log(`${tier}: ${path.relative(repo, zipPath)} (${(fs.statSync(zipPath).size / 1024).toFixed(0)} KB)`);
