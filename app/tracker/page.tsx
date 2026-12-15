@@ -423,8 +423,11 @@ function ClosingSoon({
 function TrackerContent() {
   const { answeredAt } = useTracker()
   const { user } = useAuth()
-  const [buckets, setBuckets] = useState<TrackerBuckets>(EMPTY_BUCKETS)
-  const [loading, setLoading] = useState(true)
+  const userId = user?._id
+  // Lazy initial state: the cached copy is there on the very first render.
+  const [cached] = useState(() => readTrackerCache(userId))
+  const [buckets, setBuckets] = useState<TrackerBuckets>(cached ?? EMPTY_BUCKETS)
+  const [loading, setLoading] = useState(cached === null)
   const [error, setError] = useState(false)
   const [searchInput, setSearchInput] = useState("")
   const [search, setSearch] = useState("")
@@ -442,12 +445,15 @@ function TrackerContent() {
       const data = await getTracker(true)
       setBuckets(data)
       setError(false)
+      writeTrackerCache(userId, data)
     } catch {
-      setError(true)
+      // With a cached copy on screen, a failed refresh keeps it rather than
+      // replacing a working page with an error.
+      if (!cached) setError(true)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [userId, cached])
 
   useEffect(() => {
     void load()
@@ -634,6 +640,37 @@ function TrackerContent() {
       </div>
     </>
   )
+}
+
+/**
+ * The last tracker this account loaded on this device. /tracker was the slowest page
+ * (p75 4.9 s to show): the header waited for sign-in, then the fetch. With a copy
+ * here the page paints at once and refreshes underneath. Keyed by account, so a
+ * shared device never shows one person another's list; dropped after a week.
+ */
+const TRACKER_CACHE_PREFIX = "up:tracker:"
+const TRACKER_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+
+function readTrackerCache(userId: string | undefined): TrackerBuckets | null {
+  if (!userId || typeof window === "undefined") return null
+  try {
+    const raw = window.localStorage.getItem(TRACKER_CACHE_PREFIX + userId)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { savedAt: number; buckets: TrackerBuckets }
+    if (!parsed?.buckets || Date.now() - parsed.savedAt > TRACKER_CACHE_MAX_AGE_MS) return null
+    return { ...EMPTY_BUCKETS, ...parsed.buckets }
+  } catch {
+    return null
+  }
+}
+
+function writeTrackerCache(userId: string | undefined, buckets: TrackerBuckets) {
+  if (!userId || typeof window === "undefined") return
+  try {
+    window.localStorage.setItem(TRACKER_CACHE_PREFIX + userId, JSON.stringify({ savedAt: Date.now(), buckets }))
+  } catch {
+    // Full or blocked storage: the page still works, just without the head start.
+  }
 }
 
 export default function TrackerPage() {

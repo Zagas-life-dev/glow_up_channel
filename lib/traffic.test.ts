@@ -264,6 +264,34 @@ describe("taps, dead clicks and rage clicks (#32-34)", () => {
     vi.unstubAllEnvs()
   })
 
+  it("a button that clicks a hidden file input is not a dead click, even with no blur (iOS)", async () => {
+    vi.useFakeTimers()
+    const { t, sent } = await setup()
+    document.body.innerHTML = `<button id="photo" aria-label="Change photo">+</button><input id="file" type="file" hidden />`
+    const photo = document.getElementById("photo")!
+    photo.addEventListener("click", () => document.getElementById("file")!.click())
+    fire(t, photo, Date.now(), 10, 10)
+    photo.click()
+    await vi.advanceTimersByTimeAsync(1600)
+    expect(sent().filter((e: { kind: string }) => e.kind === "dead")).toEqual([])
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it("the current settings section and a plain photo are not dead clicks", async () => {
+    vi.useFakeTimers()
+    const { t, sent } = await setup()
+    document.body.innerHTML = `<nav><button id="cur" aria-current="page">Profile</button></nav><img id="pic" alt="" src="x.png" />`
+    fire(t, document.getElementById("cur")!, Date.now(), 10, 10)
+    fire(t, document.getElementById("pic")!, Date.now() + 5000, 200, 200)
+    await vi.advanceTimersByTimeAsync(1600)
+    expect(sent().filter((e: { kind: string }) => e.kind === "dead")).toEqual([])
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
   it("the open tab and a button that moves focus are not dead clicks", async () => {
     vi.useFakeTimers()
     const { t, sent } = await setup()

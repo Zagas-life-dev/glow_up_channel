@@ -117,6 +117,9 @@ export function DetailHero({
                 alt={`Flyer for ${title}`}
                 referrerPolicy="no-referrer"
                 decoding="async"
+                // The flyer is this page's largest paint (events p75 4.4 s): fetch it first.
+                fetchPriority="high"
+                loading="eager"
                 onError={() => setFlyerFailed(true)}
                 className="h-full w-auto max-w-full object-contain shadow-[0_10px_30px_rgba(0,0,0,.5)]"
               />

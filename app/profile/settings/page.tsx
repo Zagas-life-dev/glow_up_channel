@@ -960,7 +960,14 @@ export default function SettingsPage() {
                 <SettingsSection title="Photo" description="Shown on your profile and next to your posts.">
                   <div className="flex items-center gap-4">
                     <div className="relative shrink-0">
-                      <div className="h-20 w-20 overflow-hidden rounded-full border border-border bg-muted">
+                      {/* The photo itself opens the picker too: people tapped it expecting that. */}
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploadingImage}
+                        data-track="Profile photo"
+                        className="block h-20 w-20 overflow-hidden rounded-full border border-border bg-muted"
+                      >
                         {profileImage ? (
                           <Image src={profileImage} alt="Profile" width={80} height={80} className="h-full w-full object-cover" />
                         ) : (
@@ -970,7 +977,7 @@ export default function SettingsPage() {
                             </span>
                           </div>
                         )}
-                      </div>
+                      </button>
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}

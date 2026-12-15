@@ -619,10 +619,14 @@ function sendTap(kind: "tap" | "dead" | "rage", el: Element) {
 
 /** Something a person would expect to respond: a button, a picture, anything with a pointer cursor. Links are left out (they navigate). */
 function expectsEffect(el: Element, hit: Element | null): boolean {
-  // The tab already open has nothing left to show.
-  if (hit) return !hit.matches('a[href],input,select,textarea,label,summary,[role="link"],[role="tab"][aria-selected="true"]')
-  const tag = el.tagName.toLowerCase()
-  if (tag === "img" || tag === "svg" || el.closest("svg")) return true
+  // The tab or section already open has nothing left to show (settings marks it aria-current).
+  if (hit) {
+    return !hit.matches(
+      'a[href],input,select,textarea,label,summary,[role="link"],[role="tab"][aria-selected="true"],[aria-current]:not([aria-current="false"])',
+    )
+  }
+  // A picture only promises something when it looks tappable: a decorative photo
+  // tapped by a curious thumb is not a broken control ("(image)" flooded the alerts).
   try {
     return getComputedStyle(el).cursor === "pointer"
   } catch {
@@ -642,15 +646,22 @@ function watchForEffect(onNothing: () => void) {
   mo.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: EFFECT_ATTRIBUTES })
   // A native window (file picker, share sheet, camera) takes focus or hides the page
   // without touching the DOM: that is a response too ("Change photo" was flagged for this).
+  // iOS shows the file sheet inside the page without a blur, so a click reaching a
+  // file input (the hidden one a "Change photo" button clicks) counts on its own.
   const left = () => {
     changed = true
   }
+  const fileClick = (ev: Event) => {
+    if ((ev.target as Element | null)?.matches?.('input[type="file"]')) changed = true
+  }
   window.addEventListener("blur", left)
   document.addEventListener("visibilitychange", left)
+  document.addEventListener("click", fileClick, true)
   setTimeout(() => {
     mo.disconnect()
     window.removeEventListener("blur", left)
     document.removeEventListener("visibilitychange", left)
+    document.removeEventListener("click", fileClick, true)
     if (!changed && window.location.href === href && document.activeElement === focused) onNothing()
   }, DEAD_WAIT_MS)
 }
