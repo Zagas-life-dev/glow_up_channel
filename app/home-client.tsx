@@ -10,6 +10,7 @@ import { getContentCache } from "@/lib/content-cache-session"
 import { fetchHomeListPage, type HomeListType } from "@/lib/fetch-home-list-page"
 import { getFeedSessionSeed } from "@/lib/feed-session-seed"
 import { fetchForYouPage } from "@/lib/for-you-feed"
+import WorkWithUsFab from "@/components/landing/work-with-us-fab"
 import { deriveSeed, orderByDeadlineLottery } from "@/lib/public-hub-order"
 import { isExtremePromotion, isPromoted } from "@/lib/promotion-boost"
 import {
@@ -686,6 +687,9 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      {/* Floating "Work with us" pill, the same one the landing page carries. */}
+      <WorkWithUsFab placement="app" />
     </PageShell>
   )
 }

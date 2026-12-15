@@ -13,15 +13,26 @@
  *  - while another bottom-corner prompt is up (cookie notice, quick-question
  *    survey, install banner, any open dialog), so the two never stack.
  *
- * It reads `--ink` / `--accent` from the landing page's brand variables, so it
- * must render inside that page's root.
+ * Used on the landing page and on the signed-in home feed (every tab). It sets
+ * its own brand colours, so it reads the same in light and dark mode. On the
+ * feed (`placement="app"`) it sits above the mobile bottom tab bar; the feed has
+ * no `data-wwu-fab-hide` sections, so there it is always shown.
  */
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Handshake } from "lucide-react"
 
+import type { CSSProperties } from "react"
+
 import { cn } from "@/lib/utils"
+
+// The landing palette's ink and accent (components/landing/landing-page.tsx).
+const BRAND: CSSProperties = {
+  ["--wwu-ink" as string]: "#0B1233",
+  ["--wwu-accent" as string]: "#FF6A00",
+  ["--wwu-ink-75" as string]: "rgba(11,18,51,.75)",
+}
 
 const HIDE_OVER = "[data-wwu-fab-hide]"
 const COMPETING_PROMPTS = [
@@ -31,13 +42,14 @@ const COMPETING_PROMPTS = [
   '[role="alertdialog"]',
 ].join(", ")
 
-export default function WorkWithUsFab() {
+export default function WorkWithUsFab({ placement = "landing" }: { placement?: "landing" | "app" }) {
   const [overHidden, setOverHidden] = useState(true)
   const [promptOpen, setPromptOpen] = useState(false)
 
   // Hidden while any marked section is on screen.
   useEffect(() => {
-    const targets = Array.from(document.querySelectorAll(HIDE_OVER))
+    // In the app there is nothing to make way for, whatever else is in the DOM.
+    const targets = placement === "app" ? [] : Array.from(document.querySelectorAll(HIDE_OVER))
     if (!targets.length || typeof IntersectionObserver === "undefined") {
       setOverHidden(false)
       return
@@ -57,7 +69,7 @@ export default function WorkWithUsFab() {
     )
     targets.forEach((t) => io.observe(t))
     return () => io.disconnect()
-  }, [])
+  }, [placement])
 
   // Hidden while another bottom-corner prompt is up.
   useEffect(() => {
@@ -75,15 +87,20 @@ export default function WorkWithUsFab() {
       href="/work-with-us"
       aria-hidden={hidden}
       tabIndex={hidden ? -1 : undefined}
+      style={BRAND}
       aria-label="Work with us: list your opportunity, event, job or resource"
       className={cn(
-        "group fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-[45] flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-full bg-[var(--accent)] py-2 pl-2 pr-3.5 text-[var(--ink)] shadow-[0_10px_30px_-8px_rgba(11,18,51,0.45)] ring-2 ring-[var(--ink)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-8px_rgba(11,18,51,0.55)] focus-visible:outline-none focus-visible:ring-4 motion-reduce:transition-none lg:bottom-6 lg:right-6 lg:gap-3.5 lg:py-3 lg:pl-3 lg:pr-5",
+        "group fixed right-4 z-[45] flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-full bg-[var(--wwu-accent)] py-2 pl-2 pr-3.5 text-[var(--wwu-ink)] shadow-[0_10px_30px_-8px_rgba(11,18,51,0.45)] ring-2 ring-[var(--wwu-ink)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-8px_rgba(11,18,51,0.55)] focus-visible:outline-none focus-visible:ring-4 motion-reduce:transition-none lg:bottom-6 lg:right-6 lg:gap-3.5 lg:py-3 lg:pl-3 lg:pr-5",
+        // Above the bottom tab bar on mobile in the app; it is hidden from lg up.
+        placement === "app"
+          ? "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]"
+          : "bottom-[calc(1rem+env(safe-area-inset-bottom))]",
         hidden ? "pointer-events-none translate-y-4 opacity-0" : "translate-y-0 opacity-100",
       )}
     >
       <span
         aria-hidden
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] text-[var(--accent)] lg:h-11 lg:w-11"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--wwu-ink)] text-[var(--wwu-accent)] lg:h-11 lg:w-11"
       >
         <Handshake className="h-4 w-4 lg:h-5 lg:w-5" strokeWidth={2.25} />
       </span>
@@ -96,7 +113,7 @@ export default function WorkWithUsFab() {
             strokeWidth={2.5}
           />
         </span>
-        <span className="text-[11px] font-semibold text-[var(--ink-75)] lg:text-[13px]">
+        <span className="text-[11px] font-semibold text-[var(--wwu-ink-75)] lg:text-[13px]">
           List your opportunity, event, job or resource
         </span>
       </span>
