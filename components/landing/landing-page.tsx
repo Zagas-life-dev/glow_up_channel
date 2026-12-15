@@ -44,6 +44,7 @@ import { cn } from '@/lib/utils'
 import { FAQS } from '@/lib/seo/faq'
 import { UpLogo } from '@/components/up/up-logo'
 import LiveListings from '@/components/landing/live-listings'
+import WorkWithUsFab from '@/components/landing/work-with-us-fab'
 import { SeasonalLights, SeasonalLogoTopper } from '@/components/seasonal/seasonal-decor'
 import { useIsKnownVisitor } from "@/lib/visitor-state"
 
@@ -719,7 +720,7 @@ export default function LandingPage() {
       )}
 
       {/* ── Hero ── */}
-      <section className="relative w-full bg-[var(--ink)] text-[var(--paper)]">
+      <section data-wwu-fab-hide="" className="relative w-full bg-[var(--ink)] text-[var(--paper)]">
         <div className="relative z-[1] mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-6 px-6 pb-16 pt-10 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pb-[120px] lg:pt-[88px]">
           <div className="flex flex-col gap-[22px] lg:gap-7">
             <div className="flex w-fit items-center gap-2 rounded-full border border-white/[0.16] bg-white/[0.08] px-[14px] py-[7px] lg:px-4 lg:py-2">
@@ -1103,7 +1104,7 @@ export default function LandingPage() {
       */}
 
       {/* ── §1.4 The Bridge, and the three sponsor tracks ── */}
-      <section className="w-full bg-[var(--ink)] text-[var(--paper)]">
+      <section data-wwu-fab-hide="" className="w-full bg-[var(--ink)] text-[var(--paper)]">
         <div className="mx-auto max-w-[1200px] px-6 py-14 lg:px-10 lg:py-24">
           <div className="lg:max-w-[760px]">
             <Eyebrow className="text-[var(--accent)]">Work with us</Eyebrow>
@@ -1184,7 +1185,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Closing CTA ── */}
-      <section className="w-full bg-[var(--accent)] text-[var(--ink)]">
+      <section data-wwu-fab-hide="" className="w-full bg-[var(--accent)] text-[var(--ink)]">
         <div className="mx-auto flex max-w-[900px] flex-col items-center gap-5 px-6 py-16 text-center lg:gap-6 lg:px-10 lg:py-24">
           <h2 className="font-up-display m-0 text-[32px] font-extrabold leading-[1.1] text-[var(--ink)] lg:text-[48px]">
             Get Access. Get UP.
@@ -1212,7 +1213,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── §1.7 Footer ── */}
-      <footer className="w-full bg-[var(--ink)] text-[var(--paper)]">
+      <footer data-wwu-fab-hide="" className="w-full bg-[var(--ink)] text-[var(--paper)]">
         <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-8 px-6 pb-8 pt-12 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pb-10 lg:pt-[72px]">
           <div>
             <UpLogo tone="orange" height={30} className="h-[26px] w-auto lg:h-[30px]" />
@@ -1281,6 +1282,9 @@ export default function LandingPage() {
           reserved.
         </div>
       </footer>
+
+      {/* Floating "Work with us" pill; hides over the sections marked data-wwu-fab-hide. */}
+      <WorkWithUsFab />
     </div>
   )
 }
