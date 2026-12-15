@@ -10,6 +10,10 @@
  *
  * Deterministic for a given row and day (the gap comes from a hash, not a coin),
  * so reopening a story at slide N after visiting a listing lands on the same slide.
+ *
+ * The slots take turns between a promotion and UP's own "Work with us" slide
+ * (promo, Work with us, promo, ...). With no live promotion every slot is Work
+ * with us: the first after 4–5 slides, then every REPEAT_GAP.
  */
 
 import type { Story, StoryItem } from "@/lib/stories/api"
@@ -36,9 +40,29 @@ export function gapBefore(turn: number, size: number, day: string): number {
   return turn >= size ? REPEAT_GAP : promoGap(`${day}:${turn}`)
 }
 
+/** The "Work with us" slide: a call to action for organizations, not a listing. */
+export const WORK_WITH_US_SLIDE: StoryItem = {
+  id: "cta:work-with-us",
+  cta: "work-with-us",
+  type: "opportunity",
+  title: "Got an opportunity, event, job or resource?",
+  org: "UP",
+  place: null,
+  image: null,
+  blurb: "List it on UP and put it in front of 10,000+ ambitious young Africans.",
+  closes: null,
+  closesLabel: null,
+  url: "/work-with-us",
+  applyUrl: null,
+  carry: 0,
+}
+
 export function withPromoSlides(stories: Story[], day: string = new Date().toDateString()): Story[] {
-  const pool = stories.find((s) => s.kind === "featured")?.items ?? []
-  if (pool.length === 0) return stories
+  const promos = stories.find((s) => s.kind === "featured")?.items ?? []
+  // Promotions alternate with Work with us; with none, it is Work with us alone.
+  const pool: StoryItem[] = promos.length
+    ? promos.flatMap((p) => [p, WORK_WITH_US_SLIDE])
+    : [WORK_WITH_US_SLIDE]
   let turn = 0
   let since = 0
   let gap = gapBefore(0, pool.length, day)
@@ -48,12 +72,12 @@ export function withPromoSlides(stories: Story[], day: string = new Date().toDat
     let inserted = false
     for (const item of story.items) {
       items.push(item)
-      if (item.promoted) continue
+      if (item.promoted || item.cta) continue
       since++
       if (since < gap || inserted) continue
       const promo = pool[turn % pool.length]
       if (story.items.some((i) => i.id === promo.id)) continue
-      items.push({ ...promo, promoted: true })
+      items.push(promo.cta ? promo : { ...promo, promoted: true })
       inserted = true
       turn++
       since = 0

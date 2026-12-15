@@ -20,7 +20,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArrowRight, Bookmark, BookmarkCheck, ChevronRight, ExternalLink, ListPlus, Pause, X, Check } from "lucide-react"
+import { ArrowRight, Handshake, Bookmark, BookmarkCheck, ChevronRight, ExternalLink, ListPlus, Pause, X, Check } from "lucide-react"
 import ApiClient from "@/lib/api-client"
 import { useAuth } from "@/lib/auth-context"
 import { useOptionalTracker } from "@/contexts/tracker-context"
@@ -264,7 +264,8 @@ export function StoryViewer({
   // Frames are counted as a set, and a slide left within 100ms is not reported:
   // both keep React's dev double-mount and a doubled tap from inflating counts.
   useEffect(() => {
-    if (!item) return
+    // UP's own Work with us slide is not a listing: nothing to mark seen or report.
+    if (!item || item.cta) return
     frameStart.current = Date.now()
     markSeen(story.id, item.id)
     const s = session.current
@@ -762,7 +763,9 @@ export function StoryViewer({
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold leading-tight">{story.title}</p>
-            {item?.promoted && story.kind !== "featured" ? (
+            {item?.cta ? (
+              <p className="truncate text-xs font-bold leading-tight text-up-orange">From UP · Work with us</p>
+            ) : item?.promoted && story.kind !== "featured" ? (
               <p className="truncate text-xs font-bold leading-tight text-up-orange">Sponsored · Featured on UP</p>
             ) : (
               <p className="truncate text-xs leading-tight text-white/70">{story.reason || story.subtitle}</p>
@@ -790,7 +793,25 @@ export function StoryViewer({
         >
           {/* Seasonal string in the top padding, above the slide content. */}
           <StorySeasonString />
-          {item ? (
+          {item?.cta ? (
+            <div key={item.id} className="flex min-h-0 flex-1 flex-col overflow-hidden motion-safe:animate-[story-in_260ms_ease-out]">
+              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-up-orange text-up-navy">
+                <Handshake className="h-8 w-8" strokeWidth={2.25} />
+              </span>
+              <p className="mt-6 shrink-0 text-xs font-bold uppercase tracking-[0.14em] text-up-orange">Work with us</p>
+              <h2 className="mt-2 shrink-0 font-display text-[clamp(1.6rem,7.5vw,2.25rem)] font-extrabold leading-[1.08] tracking-[-0.01em]">
+                {item.title}
+              </h2>
+              <p className="mt-4 shrink-0 text-[15px] leading-snug text-white/75">{item.blurb}</p>
+              <div className="mt-auto flex shrink-0 flex-wrap gap-2 pt-5">
+                {["Opportunities", "Events", "Jobs", "Resources"].map((label) => (
+                  <span key={label} className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white/85">
+                    {label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : item ? (
             // Only the image may shrink: text that shrinks spills onto the next line
             // of the slide. Short phones get fewer title and blurb lines instead.
             flyerLook ? (
@@ -827,7 +848,7 @@ export function StoryViewer({
               <h2 className="mt-3 font-display text-[clamp(1.9rem,8vw,2.5rem)] font-extrabold leading-[1.04]">{story.title}</h2>
               <dl className="mt-8 grid grid-cols-3 gap-2">
                 {[
-                  { n: story.items.length, label: "seen" },
+                  { n: story.items.filter((i) => !i.cta).length, label: "seen" },
                   { n: sessionSaved, label: "saved" },
                   { n: sessionApplied, label: "applied" },
                 ].map((stat) => (
@@ -848,7 +869,19 @@ export function StoryViewer({
 
         {/* Actions */}
         <div className="relative z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1">
-          {item ? (
+          {item?.cta ? (
+            <Link
+              href={item.url}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+                e.preventDefault()
+                leaveTo(item.url, true)
+              }}
+              className="mb-[42px] flex h-12 items-center justify-center gap-2 rounded-full bg-up-orange text-[15px] font-bold text-up-navy active:scale-[0.98]"
+            >
+              Work with us <ArrowRight className="h-4 w-4" />
+            </Link>
+          ) : item ? (
             <>
               <div className="flex items-center gap-2">
                 <button

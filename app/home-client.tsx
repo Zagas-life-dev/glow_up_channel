@@ -11,6 +11,7 @@ import { fetchHomeListPage, type HomeListType } from "@/lib/fetch-home-list-page
 import { getFeedSessionSeed } from "@/lib/feed-session-seed"
 import { fetchForYouPage } from "@/lib/for-you-feed"
 import WorkWithUsFab from "@/components/landing/work-with-us-fab"
+import WorkWithUsFeedCard from "@/components/work-with-us-feed-card"
 import { deriveSeed, orderByDeadlineLottery } from "@/lib/public-hub-order"
 import { isExtremePromotion, isPromoted } from "@/lib/promotion-boost"
 import {
@@ -87,6 +88,16 @@ type PromotedFeedItem = {
 }
 
 const HOME_PATH = '/'
+
+/**
+ * Which empty sponsored slots (keys `ad-0`, `ad-1`, ... from lib/feed-ads) show the
+ * Work with us card: the first, then every third (a slot comes every 4 posts, so
+ * about one card per 12 posts, after the first few listings).
+ */
+function workWithUsSlot(key: string): boolean {
+  const n = Number(key.replace("ad-", ""))
+  return Number.isInteger(n) && n % 3 === 0
+}
 
 export default function Home() {
   const scrollRestoredRef = useRef(false)
@@ -629,6 +640,9 @@ export default function Home() {
                 ) : (
                   <FeedCard key={item.post._id} item={item.post} />
                 )
+              ) : item.kind === "ad" && workWithUsSlot(item.key) ? (
+                // Empty sponsored slots take turns showing UP's own Work with us card.
+                <WorkWithUsFeedCard key={item.key} />
               ) : (
                 <FeedSponsoredSlot
                   key={item.key}
