@@ -2114,6 +2114,12 @@ export default function AdminContent() {
                         View on site
                       </a>
                     </Button>
+                    <Button variant="outline" size="sm" className="rounded-xl" asChild>
+                      <Link href={`/dashboard/admin/analytics/listings/${selectedContent.type}/${selectedContent._id}`}>
+                        <RiBarChartBoxLine className="w-4 h-4 mr-2" />
+                        Analytics
+                      </Link>
+                    </Button>
                     {selectedContent.url && (
                       <Button variant="outline" size="sm" className="rounded-xl" asChild>
                         <a href={String(selectedContent.url)} target="_blank" rel="noopener noreferrer">

@@ -33,7 +33,6 @@ const SOURCE_NAMES: Record<string, string> = {
   direct_link: "Direct link",
   unknown: "Unknown",
 }
-const DETAIL_PATH: Record<string, string> = { job: "jobs", opportunity: "opportunities", event: "events", resource: "resources" }
 
 const num = (n: number) => n.toLocaleString()
 const pct = (r: number) => `${(r * 100).toFixed(r > 0 && r < 0.1 ? 1 : 0)}%`
@@ -242,7 +241,7 @@ export function ListingOverviewPanel() {
                   <tr key={`${row.contentType}-${row.contentId}`}>
                     <td className="max-w-[320px] py-2.5 pr-3">
                       {row.live ? (
-                        <Link href={`/${DETAIL_PATH[row.contentType]}/${row.contentId}`} target="_blank" className="block truncate font-medium text-foreground hover:text-primary hover:underline">
+                        <Link href={`/dashboard/admin/analytics/listings/${row.contentType}/${row.contentId}`} title="Full analytics for this listing" className="block truncate font-medium text-foreground hover:text-primary hover:underline">
                           {row.title}
                         </Link>
                       ) : (

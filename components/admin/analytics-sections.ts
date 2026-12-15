@@ -82,8 +82,8 @@ export const ANALYTICS_SECTIONS: AnalyticsSection[] = [
   },
 ]
 
-/** Pages that are tools, not reports: reachable from the System group. */
-export const ANALYTICS_TOOLS: AnalyticsPage[] = [{ href: `${A}/digest-test`, label: "Digest test" }]
+// The ended digest A/B test (cancelled 3 Nov 2026) keeps its read-only page at
+// /dashboard/admin/analytics/digest-test, reachable by URL only: it left the sidebar.
 
 /** The section and page a path belongs to (longest match wins). */
 export function analyticsLocation(pathname: string): { section: AnalyticsSection; page: AnalyticsPage | null } | null {

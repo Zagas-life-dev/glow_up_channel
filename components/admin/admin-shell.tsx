@@ -16,7 +16,7 @@ import { usePage } from "@/contexts/page-context"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { AuthRequiredCard } from "@/components/auth-required-card"
-import { adminNavFor, activeAdminHref, adminTitleFor, type AdminNavGroup } from "@/components/admin/nav"
+import { adminNavFor, activeAdminHref, adminPageGroupFor, adminTitleFor, type AdminNavGroup } from "@/components/admin/nav"
 import { AdminPageHeader } from "@/components/admin/ui"
 import { cn } from "@/lib/utils"
 
@@ -168,6 +168,29 @@ export function AdminShell({
 
   const groups = adminNavFor(isSuperAdmin)
   const activeHref = activeAdminHref(pathname)
+  const pageGroup = adminPageGroupFor(pathname, isSuperAdmin)
+  // Merged screens (Moderation, Providers, Tagging, Campaigns) share one sidebar
+  // entry; this row of tabs moves between their pages.
+  const groupTabs = pageGroup ? (
+    <nav className="scrollbar-hide -mx-1 mb-5 flex gap-1 overflow-x-auto border-b border-border px-1" aria-label="Pages in this section">
+      {pageGroup.pages.map((p) => {
+        const active = p.href === pathname
+        return (
+          <Link
+            key={p.href}
+            href={p.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "-mb-px inline-flex min-h-10 shrink-0 items-center border-b-2 px-3 text-sm font-medium transition-colors",
+              active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {p.label}
+          </Link>
+        )
+      })}
+    </nav>
+  ) : null
 
   const brand = (
     <div className="flex items-center gap-2.5">
@@ -260,6 +283,7 @@ export function AdminShell({
         </header>
 
         <main className={cn("mx-auto px-4 py-5 sm:px-6 lg:py-8", WIDTH_CLASS[width])}>
+          {groupTabs}
           {bare ? (
             children
           ) : (

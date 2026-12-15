@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import Link from "next/link"
 import { useAuth } from "@/lib/auth-context"
 import ApiClient from "@/lib/api-client"
 import { AdminShell } from "@/components/admin/admin-shell"
@@ -9,7 +8,6 @@ import {
   AdminStat,
   AdminStatGrid,
   AdminSkeletonStats,
-  AdminCard,
 } from "@/components/admin/ui"
 import {
   RiUserLine,
@@ -20,18 +18,8 @@ import {
   RiCalendarLine,
   RiBriefcaseLine,
   RiBookOpenLine,
-  RiArrowRightLine,
-  RiFileTextLine,
-  RiAddCircleLine,
-  RiBuilding2Line,
-  RiMegaphoneLine,
-  RiBarChartBoxLine,
-  RiArchiveLine,
   RiUserAddLine,
-  RiPriceTag3Line,
-  RiMapPinLine,
 } from "react-icons/ri"
-import type { IconType } from "react-icons"
 import { toast } from "sonner"
 
 interface PlatformStats {
@@ -48,71 +36,6 @@ interface PlatformStats {
   userStats?: Record<string, number>
   [key: string]: any
 }
-
-interface QuickAction {
-  label: string
-  description: string
-  href: string
-  icon: IconType
-  superAdminOnly?: boolean
-}
-
-/**
- * Navigation lives in the sidebar now, so the overview does not repeat it as a wall of cards.
- * These are the handful of jobs an admin actually starts a session with.
- */
-const QUICK_ACTIONS: QuickAction[] = [
-  {
-    label: "Moderate content",
-    description: "Review and approve submissions",
-    href: "/dashboard/admin/content",
-    icon: RiFileTextLine,
-  },
-  {
-    label: "Create content",
-    description: "Post an event, job, opportunity or resource",
-    href: "/dashboard/admin/create-content",
-    icon: RiAddCircleLine,
-  },
-  {
-    label: "Poster details",
-    description: "Onboarding status and uploaded documents",
-    href: "/dashboard/admin/business-upload",
-    icon: RiBuilding2Line,
-    superAdminOnly: true,
-  },
-  {
-    label: "Promotions",
-    description: "Requests and running promotions",
-    href: "/dashboard/admin/promotions",
-    icon: RiMegaphoneLine,
-    superAdminOnly: true,
-  },
-  {
-    label: "Analytics",
-    description: "Engagement and content performance",
-    href: "/dashboard/admin/analytics",
-    icon: RiBarChartBoxLine,
-  },
-  {
-    label: "Location analytics",
-    description: "Where users are, and supply vs demand",
-    href: "/dashboard/admin/analytics/locations",
-    icon: RiMapPinLine,
-  },
-  {
-    label: "Tagging",
-    description: "AI queue, AI-made tags, missing locations",
-    href: "/dashboard/admin/tagging",
-    icon: RiPriceTag3Line,
-  },
-  {
-    label: "Past posts",
-    description: "Expired posts, retained for compliance",
-    href: "/dashboard/admin/past-posts",
-    icon: RiArchiveLine,
-  },
-]
 
 export default function AdminDashboard() {
   const { user } = useAuth()
@@ -145,7 +68,6 @@ export default function AdminDashboard() {
   const needsAttention = pendingUsers > 0 || pendingPosterApprovals > 0
 
   const num = (value?: number) => (value || 0).toLocaleString()
-  const actions = QUICK_ACTIONS.filter((a) => !a.superAdminOnly || isSuperAdmin)
 
   return (
     <AdminShell
@@ -230,32 +152,6 @@ export default function AdminDashboard() {
             </AdminStatGrid>
           </section>
 
-          <section>
-            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Quick actions
-            </h2>
-            <AdminCard className="divide-y divide-border">
-              {actions.map((action) => {
-                const Icon = action.icon
-                return (
-                  <Link
-                    key={action.href}
-                    href={action.href}
-                    className="group flex items-center gap-3 px-4 py-3.5 transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-muted/50"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:text-primary">
-                      <Icon className="h-[1.05rem] w-[1.05rem]" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-foreground">{action.label}</span>
-                      <span className="block truncate text-xs text-muted-foreground">{action.description}</span>
-                    </span>
-                    <RiArrowRightLine className="h-4 w-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                  </Link>
-                )
-              })}
-            </AdminCard>
-          </section>
         </div>
       )}
     </AdminShell>

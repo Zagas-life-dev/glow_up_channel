@@ -35,7 +35,8 @@ import {
   type ListingContentType,
 } from "@/lib/analytics/listing-analytics"
 import { fetchAttachableProviders, type AttachableProvider } from "@/lib/analytics/provider-attachment"
-import { RiSearchLine, RiUserSharedLine } from "react-icons/ri"
+import Link from "next/link"
+import { RiBarChartBoxLine, RiSearchLine, RiUserSharedLine } from "react-icons/ri"
 import { toast } from "sonner"
 
 type TypeFilter = ListingContentType | "all"
@@ -231,6 +232,13 @@ export default function AdminListingAnalytics() {
                     key={`${row.contentType}-${row._id}`}
                     row={row}
                     actions={
+                      <>
+                      <Button asChild size="sm" className="rounded-lg">
+                        <Link href={`/dashboard/admin/analytics/listings/${row.contentType}/${row._id}`}>
+                          <RiBarChartBoxLine className="mr-1.5 h-3.5 w-3.5" />
+                          Full analytics
+                        </Link>
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
@@ -248,6 +256,7 @@ export default function AdminListingAnalytics() {
                         <RiUserSharedLine className="mr-1.5 h-3.5 w-3.5" />
                         {row.providerId ? "Reassign" : "Attach"}
                       </Button>
+                      </>
                     }
                   />
                 ))}

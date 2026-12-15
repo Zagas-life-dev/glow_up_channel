@@ -26,7 +26,6 @@ import {
   Briefcase,
   Eye,
   Users,
-  DollarSign,
   CheckCircle,
   Clock,
   Zap,
@@ -192,17 +191,6 @@ export default function AdminPromotionsPage() {
     }
   }
 
-  const getPaymentStatusColor = (status: string) => {
-    switch (status) {
-      case 'paid': return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
-      case 'pending': return 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30'
-      case 'failed': return 'bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/30'
-      case 'awaiting_payment': return 'bg-primary/10 text-primary border border-primary/30'
-      case 'awaiting_verification': return 'bg-primary/10 text-foreground'
-      case 'verified': return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
-      default: return 'bg-muted text-foreground'
-    }
-  }
 
   const getPackageIcon = (packageType: string) => {
     switch (packageType) {
@@ -232,14 +220,6 @@ export default function AdminPromotionsPage() {
     }
   }
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-NG', {
-      style: 'currency',
-      currency: 'NGN',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    }).format(amount)
-  }
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -258,20 +238,15 @@ export default function AdminPromotionsPage() {
     return matchesSearch && matchesStatus && matchesPackage
   })
 
-  const activePromotions = filteredPromotions.filter(p => p.status === 'active' && p.paymentStatus === 'paid')
+  // Promotions are granted, never billed (paymentStatus stays "pending" on a granted one),
+  // so the status alone says where a promotion belongs.
+  const activePromotions = filteredPromotions.filter(p => p.status === 'active')
   const pendingPromotions = filteredPromotions.filter(p => p.status === 'pending')
-  const awaitingPaymentPromotions = filteredPromotions.filter(p => p.status === 'active' && p.paymentStatus === 'pending')
-  const awaitingVerificationPromotions = filteredPromotions.filter(p => p.status === 'active' && p.paymentStatus === 'awaiting_verification')
   const completedPromotions = filteredPromotions.filter(p => p.status === 'completed' || p.status === 'expired')
   const rejectedPromotions = filteredPromotions.filter(p => p.status === 'rejected' || p.status === 'cancelled')
 
-  const totalRevenue = promotions
-    .filter(p => p.paymentStatus === 'paid')
-    .reduce((sum, p) => sum + (p.investment || p.price || 0), 0)
   const totalActive = activePromotions.length
   const totalPending = pendingPromotions.length
-  const totalAwaitingPayment = awaitingPaymentPromotions.length
-  const totalAwaitingVerification = awaitingVerificationPromotions.length
 
   if (!authLoading && isAuthenticated && user && user.role !== "super_admin") {
     return (
@@ -295,20 +270,19 @@ export default function AdminPromotionsPage() {
   return (
     <AdminShell
       title="Promotions"
-      description="Promotion requests, active promotions, and revenue."
+      description="Promotion requests and running promotions. Promotions are granted, never billed."
       onRefresh={fetchPromotions}
       requireSuperAdmin
       width="wide"
     >
       <div>
-        <AdminStatGrid className="mb-5 lg:grid-cols-5">
+        <AdminStatGrid className="mb-5">
           <AdminStat
             label="Total promotions"
             value={promotions.length.toLocaleString()}
             hint={`${totalActive} active, ${totalPending} pending`}
             icon={TrendingUp}
           />
-          <AdminStat label="Total revenue" value={formatCurrency(totalRevenue)} hint="All time" icon={DollarSign} emphasis="positive" />
           <AdminStat
             label="Pending approval"
             value={totalPending.toLocaleString()}
@@ -316,8 +290,8 @@ export default function AdminPromotionsPage() {
             icon={Clock}
             emphasis={totalPending > 0 ? "attention" : "none"}
           />
-          <AdminStat label="Awaiting payment" value={totalAwaitingPayment.toLocaleString()} hint="Payment pending" icon={AlertTriangle} />
-          <AdminStat label="Awaiting verification" value={totalAwaitingVerification.toLocaleString()} hint="Payment uploaded" icon={CheckCircle} />
+          <AdminStat label="Active now" value={totalActive.toLocaleString()} hint="Running in the feed" icon={CheckCircle} />
+          <AdminStat label="Finished" value={completedPromotions.length.toLocaleString()} hint="Completed or expired" icon={TrendingUp} />
         </AdminStatGrid>
 
         <AdminToolbar
@@ -334,8 +308,6 @@ export default function AdminPromotionsPage() {
               <SelectItem value="all">All statuses</SelectItem>
               <SelectItem value="pending">Pending</SelectItem>
               <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="awaiting_payment">Awaiting payment</SelectItem>
-              <SelectItem value="awaiting_verification">Awaiting verification</SelectItem>
               <SelectItem value="completed">Completed</SelectItem>
               <SelectItem value="cancelled">Cancelled</SelectItem>
               <SelectItem value="rejected">Rejected</SelectItem>
@@ -369,8 +341,6 @@ export default function AdminPromotionsPage() {
         <Tabs defaultValue="pending" className="space-y-6">
           <TabsList className="scrollbar-hide flex w-full justify-start overflow-x-auto">
             <TabsTrigger value="pending">Pending ({pendingPromotions.length})</TabsTrigger>
-            <TabsTrigger value="awaiting_payment">Awaiting Payment ({awaitingPaymentPromotions.length})</TabsTrigger>
-            <TabsTrigger value="awaiting_verification">Awaiting Verification ({awaitingVerificationPromotions.length})</TabsTrigger>
             <TabsTrigger value="active">Active ({activePromotions.length})</TabsTrigger>
             <TabsTrigger value="completed">Completed ({completedPromotions.length})</TabsTrigger>
             <TabsTrigger value="rejected">Rejected ({rejectedPromotions.length})</TabsTrigger>
@@ -418,17 +388,10 @@ export default function AdminPromotionsPage() {
                             <Badge className={getStatusColor(promotion.status)}>
                               {promotion.status}
                             </Badge>
-                            <Badge className={getPaymentStatusColor(promotion.paymentStatus)}>
-                              {promotion.paymentStatus}
-                            </Badge>
                           </div>
                         </div>
                       </CardHeader>
                       <CardContent className="p-6 pt-0 space-y-4">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Investment</span>
-                          <span className="font-medium">{formatCurrency(promotion.investment || promotion.price || 0)}</span>
-                        </div>
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">Duration</span>
                           <span className="font-medium">{promotion.duration} days</span>
@@ -482,193 +445,6 @@ export default function AdminPromotionsPage() {
             )}
           </TabsContent>
 
-          <TabsContent value="awaiting_payment" className="space-y-4">
-            {awaitingPaymentPromotions.length === 0 ? (
-              <Card className="rounded-xl border border-border">
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <div className="w-20 h-20 bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl flex items-center justify-center mb-6">
-                    <AlertTriangle className="h-10 w-10 text-foreground" />
-                  </div>
-                  <h3 className="text-lg font-medium text-foreground mb-2">No Awaiting Payment</h3>
-                  <p className="text-muted-foreground text-center">
-                    No promotions are awaiting payment
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {awaitingPaymentPromotions.map((promotion) => {
-                  const Icon = getPackageIcon(promotion.packageType)
-                  const color = getPackageColor(promotion.packageType)
-                  return (
-                    <Card key={promotion._id} className="rounded-xl border border-border">
-                      <CardHeader className="p-6">
-                        <div className="flex items-start justify-between">
-                          <div className="space-y-1">
-                            <div className="flex items-center space-x-2">
-                              <div className={`w-6 h-6 rounded-full bg-gradient-to-r ${color} flex items-center justify-center`}>
-                                <Icon className="w-3 h-3 text-foreground" />
-                              </div>
-                              <CardTitle className="text-lg line-clamp-2">
-                                {promotion.content?.title || 'Unknown Content'}
-                              </CardTitle>
-                            </div>
-                            <CardDescription className="capitalize">
-                              {promotion.contentType} • {promotion.packageName}
-                            </CardDescription>
-                            <p className="text-sm text-muted-foreground">
-                              by {promotion.provider?.email || 'Unknown Provider'}
-                            </p>
-                          </div>
-                          <div className="flex space-x-2">
-                            <Badge className={getStatusColor(promotion.status)}>
-                              {promotion.status}
-                            </Badge>
-                            <Badge className={getPaymentStatusColor(promotion.paymentStatus)}>
-                              {promotion.paymentStatus}
-                            </Badge>
-                          </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="p-6 pt-0 space-y-4">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Investment</span>
-                          <span className="font-medium">{formatCurrency(promotion.investment || promotion.price || 0)}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Duration</span>
-                          <span className="font-medium">{promotion.duration} days</span>
-                        </div>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Created</span>
-                          <span className="font-medium">{formatDate(promotion.createdAt)}</span>
-                        </div>
-
-                        <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
-                          <p className="text-sm text-orange-800">
-                            <strong>Status:</strong> Payment required to activate promotion
-                          </p>
-                        </div>
-
-                        <div className="flex space-x-2">
-                          <Button 
-                            onClick={() => {
-                              setSelectedPromotion(promotion)
-                              setShowDetailsDialog(true)
-                            }}
-                            variant="outline" 
-                            size="sm" 
-                            className="flex-1"
-                          >
-                            <ExternalLink className="w-4 h-4 mr-2" />
-                            View Details
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )
-                })}
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="awaiting_verification" className="space-y-4">
-            {awaitingVerificationPromotions.length === 0 ? (
-              <Card className="rounded-xl border border-border">
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <div className="w-20 h-20 bg-gradient-to-br from-primary to-primary rounded-2xl flex items-center justify-center mb-6">
-                    <CheckCircle className="h-10 w-10 text-foreground" />
-                  </div>
-                  <h3 className="text-lg font-medium text-foreground mb-2">No Awaiting Verification</h3>
-                  <p className="text-muted-foreground text-center">
-                    No promotions are awaiting payment verification
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {awaitingVerificationPromotions.map((promotion) => {
-                  const Icon = getPackageIcon(promotion.packageType)
-                  const color = getPackageColor(promotion.packageType)
-                  return (
-                    <Card key={promotion._id} className="rounded-xl border border-border">
-                      <CardHeader className="p-6">
-                        <div className="flex items-start justify-between">
-                          <div className="space-y-1">
-                            <div className="flex items-center space-x-2">
-                              <div className={`w-6 h-6 rounded-full bg-gradient-to-r ${color} flex items-center justify-center`}>
-                                <Icon className="w-3 h-3 text-foreground" />
-                              </div>
-                              <CardTitle className="text-lg line-clamp-2">
-                                {promotion.content?.title || 'Unknown Content'}
-                              </CardTitle>
-                            </div>
-                            <CardDescription className="capitalize">
-                              {promotion.contentType} • {promotion.packageName}
-                            </CardDescription>
-                            <p className="text-sm text-muted-foreground">
-                              by {promotion.provider?.email || 'Unknown Provider'}
-                            </p>
-                          </div>
-                          <div className="flex space-x-2">
-                            <Badge className={getStatusColor(promotion.status)}>
-                              {promotion.status}
-                            </Badge>
-                            <Badge className={getPaymentStatusColor(promotion.paymentStatus)}>
-                              {promotion.paymentStatus}
-                            </Badge>
-                          </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent className="p-6 pt-0 space-y-4">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Investment</span>
-                          <span className="font-medium">{formatCurrency(promotion.investment || promotion.price || 0)}</span>
-                        </div>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Duration</span>
-                          <span className="font-medium">{promotion.duration} days</span>
-                        </div>
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Created</span>
-                          <span className="font-medium">{formatDate(promotion.createdAt)}</span>
-                        </div>
-
-                        <div className="bg-primary/10 border border-primary/20 rounded-lg p-3">
-                          <p className="text-sm text-foreground">
-                            <strong>Status:</strong> Payment uploaded, awaiting admin verification
-                          </p>
-                        </div>
-
-                        <div className="flex space-x-2">
-                          <Button 
-                            onClick={() => {
-                              setSelectedPromotion(promotion)
-                              setShowDetailsDialog(true)
-                            }}
-                            variant="outline" 
-                            size="sm" 
-                            className="flex-1"
-                          >
-                            <ExternalLink className="w-4 h-4 mr-2" />
-                            Verify Payment
-                          </Button>
-                          <Button 
-                            onClick={() => handlePromotionAction(promotion._id, 'verify-payment')}
-                            size="sm"
-                            className="bg-green-600 hover:bg-green-700 text-foreground"
-                          >
-                            <CheckCircle2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )
-                })}
-              </div>
-            )}
-          </TabsContent>
-
           <TabsContent value="active" className="space-y-4">
             {activePromotions.length === 0 ? (
               <Card className="rounded-xl border border-border">
@@ -711,17 +487,10 @@ export default function AdminPromotionsPage() {
                             <Badge className={getStatusColor(promotion.status)}>
                               {promotion.status}
                             </Badge>
-                            <Badge className={getPaymentStatusColor(promotion.paymentStatus)}>
-                              {promotion.paymentStatus}
-                            </Badge>
                           </div>
                         </div>
                       </CardHeader>
                       <CardContent className="p-6 pt-0 space-y-4">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Investment</span>
-                          <span className="font-medium">{formatCurrency(promotion.investment || promotion.price || 0)}</span>
-                        </div>
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">Remaining</span>
                           <span className="font-medium">{promotion.remainingDays} days</span>
@@ -809,17 +578,10 @@ export default function AdminPromotionsPage() {
                             <Badge className={getStatusColor(promotion.status)}>
                               {promotion.status}
                             </Badge>
-                            <Badge className={getPaymentStatusColor(promotion.paymentStatus)}>
-                              {promotion.paymentStatus}
-                            </Badge>
                           </div>
                         </div>
                       </CardHeader>
                       <CardContent className="p-6 pt-0 space-y-4">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Investment</span>
-                          <span className="font-medium">{formatCurrency(promotion.investment || promotion.price || 0)}</span>
-                        </div>
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">Duration</span>
                           <span className="font-medium">{promotion.duration} days</span>
@@ -900,17 +662,10 @@ export default function AdminPromotionsPage() {
                             <Badge className={getStatusColor(promotion.status)}>
                               {promotion.status}
                             </Badge>
-                            <Badge className={getPaymentStatusColor(promotion.paymentStatus)}>
-                              {promotion.paymentStatus}
-                            </Badge>
                           </div>
                         </div>
                       </CardHeader>
                       <CardContent className="p-6 pt-0 space-y-4">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Investment</span>
-                          <span className="font-medium">{formatCurrency(promotion.investment || promotion.price || 0)}</span>
-                        </div>
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">Duration</span>
                           <span className="font-medium">{promotion.duration} days</span>
@@ -1002,18 +757,8 @@ export default function AdminPromotionsPage() {
                         <span className="font-medium">{selectedPromotion.packageName}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">Investment</span>
-                        <span className="font-medium">{formatCurrency(selectedPromotion.investment || selectedPromotion.price || 0)}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
                         <span className="text-muted-foreground">Duration</span>
                         <span className="font-medium">{selectedPromotion.duration} days</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">Payment Status</span>
-                        <Badge className={getPaymentStatusColor(selectedPromotion.paymentStatus)}>
-                          {selectedPromotion.paymentStatus}
-                        </Badge>
                       </div>
                     </div>
                     <div className="space-y-4">
@@ -1070,60 +815,6 @@ export default function AdminPromotionsPage() {
                 </CardContent>
               </Card>
 
-              {/* Payment Information */}
-              {(selectedPromotion.paymentStatus === 'awaiting_verification' || selectedPromotion.paymentStatus === 'paid') && (
-                <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-                  <CardHeader className="bg-gradient-to-r from-green-50 to-green-100/50 border-b border-green-200">
-                    <CardTitle className="flex items-center gap-2 text-foreground">
-                      <DollarSign className="h-5 w-5 text-green-600" />
-                      Payment Information
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <span className="text-muted-foreground">Payment Status</span>
-                          <Badge className={getPaymentStatusColor(selectedPromotion.paymentStatus)}>
-                            {selectedPromotion.paymentStatus}
-                          </Badge>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-muted-foreground">Amount</span>
-                          <span className="font-medium">{formatCurrency(selectedPromotion.paymentAmount || selectedPromotion.investment || selectedPromotion.price || 0)}</span>
-                        </div>
-                        {selectedPromotion.paymentReference && (
-                          <div className="flex items-center justify-between">
-                            <span className="text-muted-foreground">Payment Reference</span>
-                            <span className="font-medium font-mono text-sm">{selectedPromotion.paymentReference}</span>
-                          </div>
-                        )}
-                      </div>
-                      <div className="space-y-4">
-                        {selectedPromotion.paymentReceipt && (
-                          <div>
-                            <span className="text-muted-foreground block mb-2">Payment Receipt</span>
-                            <a 
-                              href={selectedPromotion.paymentReceipt} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="text-primary hover:text-foreground underline"
-                            >
-                              View Receipt
-                            </a>
-                          </div>
-                        )}
-                        {selectedPromotion.paymentMethod && (
-                          <div className="flex items-center justify-between">
-                            <span className="text-muted-foreground">Payment Method</span>
-                            <span className="font-medium capitalize">{selectedPromotion.paymentMethod}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
 
               {/* Notes */}
               {selectedPromotion.notes && (
@@ -1163,25 +854,7 @@ export default function AdminPromotionsPage() {
                     </Button>
                   </>
                 )}
-                {selectedPromotion.status === 'active' && selectedPromotion.paymentStatus === 'awaiting_verification' && (
-                  <>
-                    <Button 
-                      onClick={() => handlePromotionAction(selectedPromotion._id, 'reject-payment')}
-                      variant="destructive"
-                    >
-                      <XCircle className="h-4 w-4 mr-2" />
-                      Reject Payment
-                    </Button>
-                    <Button 
-                      onClick={() => handlePromotionAction(selectedPromotion._id, 'verify-payment')}
-                      className="bg-green-600 hover:bg-green-700 text-foreground"
-                    >
-                      <CheckCircle2 className="h-4 w-4 mr-2" />
-                      Verify Payment
-                    </Button>
-                  </>
-                )}
-                {selectedPromotion.status === 'active' && selectedPromotion.paymentStatus === 'paid' && (
+                {selectedPromotion.status === 'active' && (
                   <Button 
                     onClick={() => handlePromotionAction(selectedPromotion._id, 'pause')}
                     variant="outline"

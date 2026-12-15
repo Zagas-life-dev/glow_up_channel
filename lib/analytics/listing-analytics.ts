@@ -352,14 +352,81 @@ export async function fetchListingAnalytics(
   return unwrap(response)
 }
 
-/** One listing in full, with its recent day-by-day activity. */
+/** A people breakdown: distinct viewers per group, small groups folded into "Other". */
+export interface BreakdownGroup {
+  key: string
+  name: string
+  n: number
+}
+export interface BreakdownGroups {
+  answered: number
+  rows: BreakdownGroup[]
+}
+
+/** Admin only: one listing over a window — seen, sources, countries, audience, playlists, stories, promotions. */
+export interface ListingBreakdown {
+  days: number
+  from: string
+  to: string
+  totals: {
+    seen: number
+    clicks: number
+    uniqueViewers: number
+    signedInViewers: number
+    guestViewers: number
+    shares: number
+    saves: number
+    likes: number
+    applyClicks: number
+    applied: number
+    playlistClicks: number
+    storyViews: number
+    clickRate: number
+    applyRate: number
+    saveRate: number
+    submitRate: number
+  }
+  change: Record<"seen" | "clicks" | "uniqueViewers" | "saves" | "applyClicks", number | null>
+  daily: {
+    date: string
+    seen: number
+    clicks: number
+    uniqueViewers: number
+    shares: number
+    saves: number
+    likes: number
+    applyClicks: number
+  }[]
+  bySource: { source: string; views: number }[]
+  countries: BreakdownGroups
+  states: BreakdownGroups & { countryCode: string | null; country: string | null }
+  audience: {
+    signedIn: number
+    age?: BreakdownGroups
+    stage?: BreakdownGroups
+    education?: BreakdownGroups
+  }
+  playlists: { _id: string; title: string; isPublic: boolean; clicks: number }[]
+  stories: { views: number; viewers: number; opens: number; applies: number; saves: number }
+  promotions: {
+    _id: string
+    packageType: string | null
+    packageName: string | null
+    status: string | null
+    startDate: string | null
+    endDate: string | null
+  }[]
+}
+
+/** One listing in full, with its recent day-by-day activity. `breakdown` (admin only) adds the window breakdown. */
 export async function fetchListingAnalyticsDetail(
   contentType: ListingContentType,
   contentId: string,
   days = 30,
-): Promise<{ listing: ListingAnalyticsRow; timeline: ListingTimelinePoint[]; days: number }> {
+  options: { breakdown?: boolean } = {},
+): Promise<{ listing: ListingAnalyticsRow; timeline: ListingTimelinePoint[]; days: number; breakdown?: ListingBreakdown }> {
   const response = await ApiClient.makeAuthenticatedRequest(
-    `${API_BASE_URL}/api/analytics/listings/${contentType}/${contentId}?days=${days}`,
+    `${API_BASE_URL}/api/analytics/listings/${contentType}/${contentId}?days=${days}${options.breakdown ? "&breakdown=1" : ""}`,
   )
   return unwrap(response)
 }

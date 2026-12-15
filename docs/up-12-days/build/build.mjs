@@ -1,6 +1,6 @@
 // Build one day's gift pack in both tiers.
 //
-//   node docs/up-12-days/build/build.mjs day1
+//   node docs/up-12-days/build/build.mjs prepare-kit
 //
 // Reads docs/up-12-days/<day>/manifest.json and writes
 //   docs/up-12-days/dist/<day>-free/   + <day>-free.zip
