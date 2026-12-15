@@ -607,7 +607,8 @@ export default function ProfilePage() {
           <div className="relative z-[2] p-5 sm:p-7">
             <div className="mb-5 flex items-start">
               <div className="relative shrink-0">
-                <div className="h-24 w-24 overflow-hidden rounded-full ring-4 ring-up-navy-subtle sm:h-28 sm:w-28">
+                {/* data-private: the photo's alt is the person's name, which stays out of tap reports and replays. */}
+                <div data-private className="h-24 w-24 overflow-hidden rounded-full ring-4 ring-up-navy-subtle sm:h-28 sm:w-28">
                   {profile.profileImage ? (
                     <Image
                       src={profile.profileImage}
@@ -633,7 +634,7 @@ export default function ProfilePage() {
             </div>
 
             <div className="mb-1 flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-[26px] font-bold leading-tight sm:text-[32px]">{displayName}</h1>
+              <h1 data-private className="font-display text-[26px] font-bold leading-tight sm:text-[32px]">{displayName}</h1>
               {isFounderBatch(profile.role) && (
                 <span className="rounded-full bg-up-lime px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-up-navy">
                   Founder Batch
