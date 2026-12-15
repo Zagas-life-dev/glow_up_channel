@@ -90,7 +90,7 @@ export default function WorkWithUsFab({ placement = "landing" }: { placement?: "
       style={BRAND}
       aria-label="Work with us: list your opportunity, event, job or resource"
       className={cn(
-        "group fixed right-4 z-[45] flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-full bg-[var(--wwu-accent)] py-2 pl-2 pr-3.5 text-[var(--wwu-ink)] shadow-[0_10px_30px_-8px_rgba(11,18,51,0.45)] ring-2 ring-[var(--wwu-ink)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-8px_rgba(11,18,51,0.55)] focus-visible:outline-none focus-visible:ring-4 motion-reduce:transition-none lg:bottom-6 lg:right-6 lg:gap-3.5 lg:py-3 lg:pl-3 lg:pr-5",
+        "group fixed right-4 z-[45] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-[var(--wwu-accent)] py-1.5 pl-1.5 pr-3.5 text-[var(--wwu-ink)] shadow-[0_10px_30px_-8px_rgba(11,18,51,0.45)] ring-2 ring-[var(--wwu-ink)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-8px_rgba(11,18,51,0.55)] focus-visible:outline-none focus-visible:ring-4 motion-reduce:transition-none sm:gap-2.5 sm:py-2 sm:pl-2 lg:bottom-6 lg:right-6 lg:gap-3.5 lg:py-3 lg:pl-3 lg:pr-5",
         // Above the bottom tab bar on mobile in the app; it is hidden from lg up.
         placement === "app"
           ? "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]"
@@ -100,12 +100,12 @@ export default function WorkWithUsFab({ placement = "landing" }: { placement?: "
     >
       <span
         aria-hidden
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--wwu-ink)] text-[var(--wwu-accent)] lg:h-11 lg:w-11"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--wwu-ink)] text-[var(--wwu-accent)] sm:h-8 sm:w-8 lg:h-11 lg:w-11"
       >
-        <Handshake className="h-4 w-4 lg:h-5 lg:w-5" strokeWidth={2.25} />
+        <Handshake className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-5 lg:w-5" strokeWidth={2.25} />
       </span>
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className="font-up-display flex items-center gap-1.5 text-[14px] font-extrabold lg:text-[16px]">
+        <span className="font-up-display flex items-center gap-1.5 text-[13px] font-extrabold sm:text-[14px] lg:text-[16px]">
           Work with us
           <ArrowRight
             aria-hidden
@@ -113,7 +113,8 @@ export default function WorkWithUsFab({ placement = "landing" }: { placement?: "
             strokeWidth={2.5}
           />
         </span>
-        <span className="text-[11px] font-semibold text-[var(--wwu-ink-75)] lg:text-[13px]">
+        {/* Phones get the one-line pill; the full line is in the aria-label. */}
+        <span className="hidden text-[11px] font-semibold sm:block text-[var(--wwu-ink-75)] lg:text-[13px]">
           List your opportunity, event, job or resource
         </span>
       </span>
