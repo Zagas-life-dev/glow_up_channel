@@ -30,6 +30,7 @@ import { ArrowRight, Handshake } from "lucide-react"
 import type { CSSProperties } from "react"
 
 import { cn } from "@/lib/utils"
+import { WORK_WITH_US_BUTTON_LINES } from "@/lib/work-with-us-media"
 
 // The landing palette's ink and accent (components/landing/landing-page.tsx).
 const BRAND: CSSProperties = {
@@ -104,6 +105,13 @@ export default function WorkWithUsFab({ placement = "landing" }: { placement?: "
     }
   }, [])
 
+  // A random line per visit, picked after hydration so the server HTML (line 0) matches.
+  const [lineIdx, setLineIdx] = useState(0)
+  useEffect(() => {
+    setLineIdx(Math.floor(Math.random() * WORK_WITH_US_BUTTON_LINES.length))
+  }, [])
+  const line = WORK_WITH_US_BUTTON_LINES[lineIdx]
+
   const hidden = overHidden || promptOpen
 
   return (
@@ -112,7 +120,7 @@ export default function WorkWithUsFab({ placement = "landing" }: { placement?: "
       aria-hidden={hidden}
       tabIndex={hidden ? -1 : undefined}
       style={BRAND}
-      aria-label="Work with us: list your opportunity, event, job or resource"
+      aria-label={`${line.label}: ${line.sub}`}
       className={cn(
         "group fixed right-4 z-[45] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-[var(--wwu-accent)] py-1.5 pl-1.5 text-[var(--wwu-ink)] shadow-[0_10px_30px_-8px_rgba(11,18,51,0.45)] ring-2 ring-[var(--wwu-ink)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-8px_rgba(11,18,51,0.55)] focus-visible:outline-none focus-visible:ring-4 motion-reduce:transition-none sm:gap-2.5 sm:py-2 sm:pl-2 lg:bottom-6 lg:right-6 lg:gap-3.5 lg:py-3 lg:pl-3",
         // Above the bottom tab bar on mobile in the app; it is hidden from lg up.
@@ -136,7 +144,7 @@ export default function WorkWithUsFab({ placement = "landing" }: { placement?: "
         )}
       >
         <span className="font-up-display flex items-center gap-1.5 text-[13px] font-extrabold sm:text-[14px] lg:text-[16px]">
-          Work with us
+          {line.label}
           <ArrowRight
             aria-hidden
             className="h-3.5 w-3.5 lg:h-4 lg:w-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
@@ -145,7 +153,7 @@ export default function WorkWithUsFab({ placement = "landing" }: { placement?: "
         </span>
         {/* Phones get the one-line pill; the full line is in the aria-label. */}
         <span className="hidden text-[11px] font-semibold sm:block text-[var(--wwu-ink-75)] lg:text-[13px]">
-          List your opportunity, event, job or resource
+          {line.sub}
         </span>
       </span>
     </Link>

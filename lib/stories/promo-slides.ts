@@ -17,7 +17,7 @@
  */
 
 import type { Story, StoryItem } from "@/lib/stories/api"
-import { workWithUsPhoto } from "@/lib/work-with-us-media"
+import { workWithUsCopy, workWithUsPhoto } from "@/lib/work-with-us-media"
 
 function hash(s: string): number {
   let h = 2166136261
@@ -85,7 +85,15 @@ export function withPromoSlides(stories: Story[], day: string = new Date().toDat
       if (promo.cta) {
         // A different photo each time it shows, and a distinct id so two in a row never share one.
         const photo = workWithUsPhoto(ctaShown)
-        items.push({ ...promo, id: `${promo.id}:${ctaShown}`, image: photo.url, imageCredit: photo.credit })
+        const copy = workWithUsCopy(ctaShown, day)
+        items.push({
+          ...promo,
+          id: `${promo.id}:${ctaShown}`,
+          title: copy.title,
+          blurb: copy.body,
+          image: photo.url,
+          imageCredit: photo.credit,
+        })
         ctaShown++
       } else {
         items.push({ ...promo, promoted: true })

@@ -104,3 +104,12 @@ it("each Work with us slide gets the next photo", () => {
   expect(shown[0].image).not.toBe(shown[1].image)
   expect(new Set(shown.map((i) => i.id)).size).toBe(shown.length)
 })
+
+it("Work with us slides take their words from the shared list, and vary", async () => {
+  const { WORK_WITH_US_COPY } = await import("@/lib/work-with-us-media")
+  const letters = (p: string, n: number) => Array.from({ length: n }, (_, i) => `${p}${i}`)
+  const row = ["a", "b", "c", "d", "e", "f", "g"].map((p) => story(p, "category", letters(p, 5)))
+  const shown = withPromoSlides(row, "Mon").flatMap((s) => s.items.filter((i) => i.cta))
+  for (const s of shown) expect(WORK_WITH_US_COPY.some((c) => c.title === s.title && c.body === s.blurb)).toBe(true)
+  expect(new Set(shown.map((s) => s.title)).size).toBeGreaterThan(1)
+})

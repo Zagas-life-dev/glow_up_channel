@@ -10,12 +10,14 @@
 import Link from "next/link"
 import { ArrowRight, Handshake } from "lucide-react"
 
-import { workWithUsPhoto } from "@/lib/work-with-us-media"
+import { workWithUsCopy, workWithUsPhoto } from "@/lib/work-with-us-media"
 
 const KINDS = ["Opportunities", "Events", "Jobs", "Resources"]
 
 export default function WorkWithUsFeedCard({ index = 0 }: { index?: number }) {
   const photo = workWithUsPhoto(index)
+  // Offset from the story slides, so the feed and stories show different lines on the same day.
+  const copy = workWithUsCopy(index + 3)
   return (
     <Link
       href="/work-with-us"
@@ -37,10 +39,10 @@ export default function WorkWithUsFeedCard({ index = 0 }: { index?: number }) {
       </span>
       <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#0B1233]/75">Work with us</p>
       <h3 className="mt-1.5 max-w-[95%] font-display text-[19px] font-extrabold leading-snug sm:text-[21px]">
-        Are you an organization? List it on UP.
+        {copy.title}
       </h3>
       <p className="mt-1.5 max-w-[90%] text-[14px] font-medium leading-snug text-[#0B1233]/80">
-        Put your opportunity, event, job or resource in front of 10,000+ ambitious young Africans.
+        {copy.body}
       </p>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {KINDS.map((k) => (
