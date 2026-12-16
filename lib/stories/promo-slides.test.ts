@@ -32,7 +32,7 @@ it("puts one slot slide inside each full story, after the 4th or 5th slide, taki
       }
     }
     expect(out[1].items.find(slot)!.id).toBe("p1")
-    expect(out[2].items.find(slot)).toBe(WORK_WITH_US_SLIDE)
+    expect(out[2].items.find(slot)!.cta).toBe(WORK_WITH_US_SLIDE.cta)
     expect(out[3].items.find(slot)!.id).toBe("p2")
   }
 })
@@ -42,6 +42,8 @@ it("the Work with us slide is never marked promoted", () => {
   const wwu = out[2].items.find((i) => i.cta)!
   expect(wwu.promoted).toBeUndefined()
   expect(wwu.url).toBe("/work-with-us")
+  expect(wwu.image).toMatch(/^https:\/\/images\.unsplash\.com\//)
+  expect(wwu.imageCredit).toMatch(/Unsplash$/)
 })
 
 it("short stories share the count; same row and day, same result", () => {
@@ -92,4 +94,13 @@ it("once every promo and its Work with us turn have shown, a repeat waits 10 lis
   expect([4, 5]).toContain(gaps[1]) // Work with us: normal pace
   expect(gaps.slice(2).every((g) => g === REPEAT_GAP)).toBe(true) // repeats
   expect(gapBefore(1, 2, "Mon")).toBeLessThan(REPEAT_GAP)
+})
+
+it("each Work with us slide gets the next photo", () => {
+  const letters = (p: string, n: number) => Array.from({ length: n }, (_, i) => `${p}${i}`)
+  const row = ["a", "b", "c", "d", "e", "f", "g"].map((p) => story(p, "category", letters(p, 5)))
+  const shown = withPromoSlides(row, "Mon").flatMap((s) => s.items.filter((i) => i.cta))
+  expect(shown.length).toBeGreaterThanOrEqual(2)
+  expect(shown[0].image).not.toBe(shown[1].image)
+  expect(new Set(shown.map((i) => i.id)).size).toBe(shown.length)
 })

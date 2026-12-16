@@ -642,7 +642,7 @@ export default function Home() {
                 )
               ) : item.kind === "ad" && workWithUsSlot(item.key) ? (
                 // Empty sponsored slots take turns showing UP's own Work with us card.
-                <WorkWithUsFeedCard key={item.key} />
+                <WorkWithUsFeedCard key={item.key} index={Number(item.key.replace("ad-", "")) / 3} />
               ) : (
                 <FeedSponsoredSlot
                   key={item.key}

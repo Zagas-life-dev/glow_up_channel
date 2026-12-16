@@ -17,6 +17,7 @@
  */
 
 import type { Story, StoryItem } from "@/lib/stories/api"
+import { workWithUsPhoto } from "@/lib/work-with-us-media"
 
 function hash(s: string): number {
   let h = 2166136261
@@ -40,7 +41,10 @@ export function gapBefore(turn: number, size: number, day: string): number {
   return turn >= size ? REPEAT_GAP : promoGap(`${day}:${turn}`)
 }
 
-/** The "Work with us" slide: a call to action for organizations, not a listing. */
+/**
+ * The "Work with us" slide: a call to action for organizations, not a listing.
+ * Each showing takes the next photo (lib/work-with-us-media); this base copy has none.
+ */
 export const WORK_WITH_US_SLIDE: StoryItem = {
   id: "cta:work-with-us",
   cta: "work-with-us",
@@ -65,6 +69,7 @@ export function withPromoSlides(stories: Story[], day: string = new Date().toDat
     : [WORK_WITH_US_SLIDE]
   let turn = 0
   let since = 0
+  let ctaShown = 0
   let gap = gapBefore(0, pool.length, day)
   return stories.map((story) => {
     if (story.kind === "featured") return story
@@ -77,7 +82,14 @@ export function withPromoSlides(stories: Story[], day: string = new Date().toDat
       if (since < gap || inserted) continue
       const promo = pool[turn % pool.length]
       if (story.items.some((i) => i.id === promo.id)) continue
-      items.push(promo.cta ? promo : { ...promo, promoted: true })
+      if (promo.cta) {
+        // A different photo each time it shows, and a distinct id so two in a row never share one.
+        const photo = workWithUsPhoto(ctaShown)
+        items.push({ ...promo, id: `${promo.id}:${ctaShown}`, image: photo.url, imageCredit: photo.credit })
+        ctaShown++
+      } else {
+        items.push({ ...promo, promoted: true })
+      }
       inserted = true
       turn++
       since = 0

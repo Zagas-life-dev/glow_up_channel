@@ -10,20 +10,33 @@
 import Link from "next/link"
 import { ArrowRight, Handshake } from "lucide-react"
 
+import { workWithUsPhoto } from "@/lib/work-with-us-media"
+
 const KINDS = ["Opportunities", "Events", "Jobs", "Resources"]
 
-export default function WorkWithUsFeedCard() {
+export default function WorkWithUsFeedCard({ index = 0 }: { index?: number }) {
+  const photo = workWithUsPhoto(index)
   return (
     <Link
       href="/work-with-us"
-      className="group relative block w-full overflow-hidden rounded-up-xl bg-[#FF6A00] px-5 py-5 text-[#0B1233] shadow-[0_18px_40px_rgba(11,18,51,0.18)] transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+      className="group relative block w-full overflow-hidden rounded-up-xl bg-[#FF6A00] px-5 pb-5 pt-[186px] text-[#0B1233] sm:pt-[216px] shadow-[0_18px_40px_rgba(11,18,51,0.18)] transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
     >
-      <span aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-[110px] w-[150px] rotate-[8deg] rounded-up-xl bg-[#0B1233]" />
-      <span aria-hidden className="pointer-events-none absolute -right-3 top-3 grid h-11 w-11 place-items-center rounded-full text-[#FF6A00]">
+      {/* The photo across the top: who a partner reaches. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={photo.url}
+        alt="Young African professionals at work"
+        loading="lazy"
+        className="absolute inset-x-0 top-0 h-[150px] w-full object-cover object-[center_20%] sm:h-[180px]"
+      />
+      <span className="absolute bottom-[calc(100%-150px)] right-2 rounded bg-black/45 px-1.5 py-0.5 text-[10px] text-white/85 sm:bottom-[calc(100%-180px)]">
+        {photo.credit}
+      </span>
+      <span aria-hidden className="absolute left-4 top-[126px] grid h-11 w-11 place-items-center rounded-full bg-[#0B1233] text-[#FF6A00] ring-4 ring-[#FF6A00] sm:top-[156px]">
         <Handshake className="h-6 w-6" strokeWidth={2.25} />
       </span>
       <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#0B1233]/75">Work with us</p>
-      <h3 className="mt-1.5 max-w-[80%] font-display text-[19px] font-extrabold leading-snug sm:text-[21px]">
+      <h3 className="mt-1.5 max-w-[95%] font-display text-[19px] font-extrabold leading-snug sm:text-[21px]">
         Are you an organization? List it on UP.
       </h3>
       <p className="mt-1.5 max-w-[90%] text-[14px] font-medium leading-snug text-[#0B1233]/80">

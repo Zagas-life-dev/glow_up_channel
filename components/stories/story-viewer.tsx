@@ -220,7 +220,7 @@ export function StoryViewer({
   // The media holdout (lib/media/holdout): 10% of members see text-only slides for 14 days.
   const hideMedia = useMediaHidden()
   // A promoted slide always shows its whole photo (stage); the feed keeps the 16:9 crop.
-  const pickedLook = item?.image && !failedFlyers.has(item.id) && !hideMedia ? (item.promoted ? "stage" : flyerLooks[frame]) : null
+  const pickedLook = item?.image && !item.cta && !failedFlyers.has(item.id) && !hideMedia ? (item.promoted ? "stage" : flyerLooks[frame]) : null
   // A video can't be shown uncropped or zoomed in two acts: those looks play it full bleed.
   const flyerLook = pickedLook && item?.video && (pickedLook === "stage" || pickedLook === "reveal") ? "bleed" : pickedLook
   // What this slide shows, sent with its events so the media test can compare slides.
@@ -680,6 +680,19 @@ export function StoryViewer({
         ref={paneRef}
         className={cn("absolute inset-0 flex flex-col overflow-hidden will-change-transform sm:rounded-[28px]", look.bg)}
       >
+        {/* Work with us: its photo fills the pane, faded to dark under the text. */}
+        {item?.cta && item.image && !hideMedia && !failedFlyers.has(item.id) ? (
+          <div key={`cta:${item.id}`} aria-hidden className="absolute inset-0 motion-safe:animate-[story-in_260ms_ease-out]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={item.image}
+              alt=""
+              className="h-full w-full object-cover"
+              onError={() => failFlyer(item.id)}
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/45 to-black/90" />
+          </div>
+        ) : null}
         {/* The flyer's edge-to-edge part, under everything else on the pane. */}
         {item && flyerLook ? (
           <FlyerBackdrop
@@ -805,11 +818,14 @@ export function StoryViewer({
               <p className="mt-4 shrink-0 text-[15px] leading-snug text-white/75">{item.blurb}</p>
               <div className="mt-auto flex shrink-0 flex-wrap gap-2 pt-5">
                 {["Opportunities", "Events", "Jobs", "Resources"].map((label) => (
-                  <span key={label} className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white/85">
+                  <span key={label} className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white/85 backdrop-blur">
                     {label}
                   </span>
                 ))}
               </div>
+              {item.imageCredit && !hideMedia && !failedFlyers.has(item.id) ? (
+                <p className="mt-3 shrink-0 text-[11px] text-white/55">Photo: {item.imageCredit}</p>
+              ) : null}
             </div>
           ) : item ? (
             // Only the image may shrink: text that shrinks spills onto the next line
