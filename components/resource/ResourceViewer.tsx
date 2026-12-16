@@ -46,6 +46,10 @@ const PAGE_GUTTER = 16
  */
 const MIN_LEGIBLE_WIDTH = 640
 
+/** Pages drawn either side of the one being read; the rest are sized placeholders. */
+const RENDER_BEHIND = 2
+const RENDER_AHEAD = 3
+
 const ZOOM_MIN = 0.5
 const ZOOM_MAX = 4
 const ZOOM_STEP = 0.2
@@ -136,9 +140,19 @@ export default function ResourceViewer({
   const [fitMode, setFitMode] = useState<FitMode>('width')
   const [rotation, setRotation] = useState(0)
   const [aspect, setAspect] = useState<number | null>(null) // originalWidth / originalHeight
+  // Per-page aspect, learned as pages load, so unrendered placeholders hold the
+  // right height and the scroll position doesn't jump when they render.
+  const [pageAspects, setPageAspects] = useState<Record<number, number>>({})
 
   const contentRef = useRef<HTMLDivElement | null>(null)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** One wrapper per page, index = page - 1, for scroll position and jumps. */
+  const pageRefs = useRef<(HTMLDivElement | null)[]>([])
+  /** A page to scroll to once the document has laid out (restored progress). */
+  const pendingJump = useRef<number | null>(null)
+  /** Latest page, readable inside layout effects without re-running them. */
+  const pageRef = useRef(1)
+  useEffect(() => { pageRef.current = page }, [page])
 
   const sourceId = activeSource?.id ?? null
 
@@ -173,7 +187,10 @@ export default function ResourceViewer({
       .loadProgress()
       .then((restored) => {
         if (cancelled) return
-        if (restored && restored > 0) setPage(restored)
+        if (restored && restored > 0) {
+          setPage(restored)
+          pendingJump.current = restored
+        }
       })
       .catch(() => {})
       .finally(() => { if (!cancelled) setProgressRestored(true) })
@@ -234,14 +251,54 @@ export default function ResourceViewer({
     setPage((p) => Math.min(Math.max(1, p), n))
   }, [])
 
-  const onPageLoadSuccess = useCallback((p: { originalWidth?: number; originalHeight?: number; width: number; height: number }) => {
+  const onPageLoadSuccess = useCallback((n: number, p: { originalWidth?: number; originalHeight?: number; width: number; height: number }) => {
     const w = p.originalWidth ?? p.width
     const h = p.originalHeight ?? p.height
-    if (w && h) setAspect(w / h)
+    if (!w || !h) return
+    setAspect((a) => a ?? w / h)
+    setPageAspects((m) => (m[n] === w / h ? m : { ...m, [n]: w / h }))
   }, [])
 
-  const goPrev = useCallback(() => setPage((p) => Math.max(1, p - 1)), [])
-  const goNext = useCallback(() => setPage((p) => (numPages ? Math.min(numPages, p + 1) : p + 1)), [numPages])
+  /** Scroll the reader so page `n` sits at the top. */
+  const scrollToPage = useCallback((n: number, smooth = true) => {
+    const el = contentRef.current
+    const target = pageRefs.current[n - 1]
+    if (!el || !target) return
+    el.scrollTo({ top: Math.max(0, target.offsetTop - 8), behavior: smooth ? 'smooth' : 'auto' })
+  }, [])
+
+  const jumpTo = useCallback((n: number) => {
+    const clamped = Math.min(Math.max(1, n), numPages ?? n)
+    setPage(clamped)
+    scrollToPage(clamped)
+  }, [numPages, scrollToPage])
+
+  const goPrev = useCallback(() => jumpTo(pageRef.current - 1), [jumpTo])
+  const goNext = useCallback(() => jumpTo(pageRef.current + 1), [jumpTo])
+
+  // Continuous scroll: the page counter follows whichever page fills the
+  // upper part of the reader.
+  useEffect(() => {
+    const el = contentRef.current
+    if (!el || isImage) return
+    let frame = 0
+    const onScroll = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const probe = el.scrollTop + el.clientHeight * 0.35
+        let current = 1
+        pageRefs.current.forEach((node, i) => {
+          if (node && node.offsetTop <= probe) current = i + 1
+        })
+        if (current !== pageRef.current) setPage(current)
+      })
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      el.removeEventListener('scroll', onScroll)
+    }
+  }, [isImage, objectUrl])
   const toggleFullscreen = useCallback(() => setIsFullscreen((f) => !f), [])
   const zoomIn = useCallback(() => setZoom((z) => Math.min(ZOOM_MAX, Math.round((z + ZOOM_STEP) * 100) / 100)), [])
   const zoomOut = useCallback(() => setZoom((z) => Math.max(ZOOM_MIN, Math.round((z - ZOOM_STEP) * 100) / 100)), [])
@@ -317,12 +374,11 @@ export default function ResourceViewer({
   const commitPageInput = useCallback(() => {
     const n = parseInt(pageInput, 10)
     if (!Number.isNaN(n)) {
-      const clamped = Math.min(Math.max(1, n), numPages ?? n)
-      setPage(clamped)
+      jumpTo(n)
     } else {
       setPageInput(String(page))
     }
-  }, [pageInput, numPages, page])
+  }, [pageInput, page, jumpTo])
 
   // Scoped keyboard shortcuts (mirrors Chrome's PDF viewer); ignored while typing
   // in the page-number box.
@@ -348,6 +404,44 @@ export default function ResourceViewer({
     }
   }, [goNext, goPrev, zoomIn, zoomOut, toggleFullscreen])
 
+  // Compute the rendered page width from fit mode + zoom + rotation.
+  const effectiveAspect = aspect == null ? null : rotation % 180 === 0 ? aspect : 1 / aspect
+  const available = contentWidth - PAGE_GUTTER
+  // The legibility floor: never let fit-width shrink a page below readable size,
+  // and never let the floor inflate a page on a screen that is already wide
+  // enough (max, not a bare constant).
+  const fitWidthBase = Math.max(available, MIN_LEGIBLE_WIDTH)
+  const availHeight = Math.max(240, contentHeight - PAGE_GUTTER)
+  const fitPageBase = effectiveAspect ? Math.min(available, effectiveAspect * availHeight) : available
+  const base = fitMode === 'page' ? fitPageBase : fitWidthBase
+  const pageWidth = Math.max(120, base * zoom)
+
+  // Restored progress: once the pages exist, scroll to where the reader left off.
+  useEffect(() => {
+    const n = pendingJump.current
+    if (!n || !numPages || !progressRestored || !objectUrl) return
+    const id = requestAnimationFrame(() => {
+      if (!pageRefs.current[n - 1]) return
+      scrollToPage(n, false)
+      pendingJump.current = null
+    })
+    return () => cancelAnimationFrame(id)
+  }, [numPages, progressRestored, objectUrl, pageAspects, scrollToPage])
+
+  // Zoom, fit, rotation and resizes change every page's height; keep the
+  // current page in view instead of drifting to wherever that offset lands.
+  useEffect(() => {
+    if (pendingJump.current) return
+    scrollToPage(pageRef.current, false)
+  }, [pageWidth, scrollToPage])
+
+  /** Height a page will take before it renders, from its own (or the first page's) shape. */
+  const placeholderHeight = (n: number) => {
+    const a = pageAspects[n] ?? aspect ?? 1 / Math.SQRT2
+    const shaped = rotation % 180 === 0 ? a : 1 / a
+    return Math.round(pageWidth / shaped)
+  }
+
   if (!activeSource) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-up-xl border border-border bg-card py-16 text-center">
@@ -366,17 +460,6 @@ export default function ResourceViewer({
     )
   }
 
-  // Compute the rendered page width from fit mode + zoom + rotation.
-  const effectiveAspect = aspect == null ? null : rotation % 180 === 0 ? aspect : 1 / aspect
-  const available = contentWidth - PAGE_GUTTER
-  // The legibility floor: never let fit-width shrink a page below readable size,
-  // and never let the floor inflate a page on a screen that is already wide
-  // enough (max, not a bare constant).
-  const fitWidthBase = Math.max(available, MIN_LEGIBLE_WIDTH)
-  const availHeight = Math.max(240, contentHeight - PAGE_GUTTER)
-  const fitPageBase = effectiveAspect ? Math.min(available, effectiveAspect * availHeight) : available
-  const base = fitMode === 'page' ? fitPageBase : fitWidthBase
-  const pageWidth = Math.max(120, base * zoom)
 
   const iconBtn = 'h-9 w-9 rounded-full text-muted-foreground hover:bg-card hover:text-foreground disabled:opacity-40'
 
@@ -469,7 +552,7 @@ export default function ResourceViewer({
           while the pinch handler claims two-finger gestures. */}
       <div
         ref={contentRef}
-        className={`overflow-auto overscroll-contain ${isFullscreen ? 'flex-1' : ''}`}
+        className={`relative overflow-auto overscroll-contain ${isFullscreen ? 'flex-1' : ''}`}
         style={{
           touchAction: 'pan-x pan-y',
           ...(isFullscreen ? {} : { maxHeight: '85vh' }),
@@ -499,19 +582,42 @@ export default function ResourceViewer({
                 </div>
               }
             >
-              <Page
-                pageNumber={page}
-                width={pageWidth}
-                rotate={rotation}
-                onLoadSuccess={onPageLoadSuccess}
-                renderTextLayer={false}
-                renderAnnotationLayer={false}
-                loading={
-                  <div className="flex items-center justify-center py-24">
-                    <RiLoader4Line className="h-7 w-7 animate-spin text-muted-foreground" />
-                  </div>
-                }
-              />
+              {/* Every page stacked for continuous scroll. Only pages near the
+                  one being read draw a canvas; the rest hold their height so the
+                  scrollbar and jumps stay true on long documents. */}
+              <div className="flex flex-col items-center gap-3 sm:gap-4">
+                {Array.from({ length: numPages ?? 0 }, (_, i) => i + 1).map((n) => {
+                  const near = n >= page - RENDER_BEHIND && n <= page + RENDER_AHEAD
+                  return (
+                    <div
+                      key={n}
+                      ref={(node) => { pageRefs.current[n - 1] = node }}
+                      data-page={n}
+                      style={near ? undefined : { width: pageWidth, height: placeholderHeight(n) }}
+                      className={near ? undefined : 'rounded-[4px] bg-card shadow-[0_2px_12px_rgba(11,18,51,0.08)]'}
+                    >
+                      {near && (
+                        <Page
+                          pageNumber={n}
+                          width={pageWidth}
+                          rotate={rotation}
+                          onLoadSuccess={(p) => onPageLoadSuccess(n, p)}
+                          renderTextLayer={false}
+                          renderAnnotationLayer={false}
+                          loading={
+                            <div
+                              className="flex items-center justify-center rounded-[4px] bg-card"
+                              style={{ width: pageWidth, height: placeholderHeight(n) }}
+                            >
+                              <RiLoader4Line className="h-7 w-7 animate-spin text-muted-foreground" />
+                            </div>
+                          }
+                        />
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
             </Document>
           )}
         </div>

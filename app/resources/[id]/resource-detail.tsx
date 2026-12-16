@@ -130,6 +130,7 @@ function ResourcePageContent({ id, initialResource }: ResourcePageProps) {
   const [error, setError] = useState(false)
   const [showPlaylistModal, setShowPlaylistModal] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   const [progress, setProgress] = useState<{ page: number; pageCount: number | null } | null>(null)
   const promotionClickSent = useRef(false)
   const readerRef = useRef<HTMLDivElement | null>(null)
@@ -232,6 +233,22 @@ function ResourcePageContent({ id, initialResource }: ResourcePageProps) {
     viewer?.focus({ preventScroll: true })
   }, [])
 
+  /** Uploader allowed downloads: save the original file (.pdf, .docx, .xlsx…). */
+  const handleDownload = useCallback(async () => {
+    if (!id || !resource || downloading) return
+    const type = String(resource.fileType ?? '').toLowerCase()
+    const ext = type ? `.${type === 'jpeg' ? 'jpg' : type}` : ''
+    const base = String(resource.title ?? 'resource').replace(/[\\/:*?"<>|]+/g, '').trim().slice(0, 80) || 'resource'
+    setDownloading(true)
+    try {
+      await ApiClient.downloadResourceFile(id, `${base}${ext}`)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Download failed')
+    } finally {
+      setDownloading(false)
+    }
+  }, [id, resource, downloading])
+
   if (loading) return <ContentDetailSkeleton />
   if (error || !resource) {
     return (
@@ -328,6 +345,8 @@ function ResourcePageContent({ id, initialResource }: ResourcePageProps) {
   ) : null
 
   const downloadHref = isAuthenticated && !isFileResource && resource.fileUrl ? resource.fileUrl : null
+  /** Uploaded file whose uploader switched downloads on. */
+  const canDownloadFile = isFileResource && resource.allowDownload === true
 
   /** "At a glance" rows; each shows only when the listing has it. */
   const facts: { icon: React.ComponentType<{ className?: string }>; label: string; value: string }[] = [
@@ -335,6 +354,7 @@ function ResourcePageContent({ id, initialResource }: ResourcePageProps) {
     ...(formatLabel(resource.fileType) ? [{ icon: RiFileTextLine, label: 'Format', value: formatLabel(resource.fileType)! }] : []),
     ...(typeof resource.pageCount === 'number' && resource.pageCount > 0 ? [{ icon: RiFileTextLine, label: 'Pages', value: String(resource.pageCount) }] : []),
     ...(resource.duration ? [{ icon: RiTimeLine, label: 'Length', value: String(resource.duration) }] : []),
+    ...(isFileResource ? [{ icon: RiDownloadLine, label: 'Download', value: canDownloadFile ? 'Allowed' : 'View only' }] : []),
     ...(resource.author ? [{ icon: RiUserLine, label: 'By', value: String(resource.author) }] : []),
     ...(resource.createdAt ? [{ icon: RiCalendarLine, label: 'Added', value: formatDate(resource.createdAt) }] : []),
   ]
@@ -493,6 +513,16 @@ function ResourcePageContent({ id, initialResource }: ResourcePageProps) {
                 <div className="[&>button]:border-white/20 [&>button]:bg-white/[0.08] [&>button]:text-up-on-navy">
                   {addToPlaylistButton}
                 </div>
+              )}
+              {canDownloadFile && isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  disabled={downloading}
+                  className="inline-flex h-12 items-center gap-2 rounded-full bg-white/[0.08] px-5 text-sm font-bold transition-colors hover:bg-white/[0.14] disabled:opacity-60"
+                >
+                  <RiDownloadLine className="h-4 w-4" aria-hidden /> {downloading ? 'Downloading…' : 'Download'}
+                </button>
               )}
               <button
                 type="button"

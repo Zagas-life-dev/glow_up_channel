@@ -14,6 +14,7 @@ import ApiClient from "@/lib/api-client"
 import { getPostingLimit } from "@/lib/posting-limits"
 import AuthGuard from "@/components/auth-guard"
 import { cn } from "@/lib/utils"
+import { DownloadToggle } from "@/components/resource/download-toggle"
 import { toast } from 'sonner'
 import { FlyerPicker, uploadFlyer } from '@/components/provider/listing-flyer'
 
@@ -215,6 +216,7 @@ function PostingContent() {
   // Resource source: external link vs uploaded file (only one allowed per resource)
   const [resourceSource, setResourceSource] = useState<'link' | 'file'>('link')
   const [resourceFile, setResourceFile] = useState<File | null>(null)
+  const [allowDownload, setAllowDownload] = useState(false)
 
   // Hide navbar when this page is active
   useEffect(() => {
@@ -301,6 +303,7 @@ function PostingContent() {
     amount.reset(null, defaultCurrency)
     setResourceSource('link')
     setResourceFile(null)
+    setAllowDownload(false)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -432,7 +435,7 @@ function PostingContent() {
             setErrorMessage('Please select a file to upload.')
             return
           }
-          await ApiClient.createResourceWithFile(resourceFile, baseResource)
+          await ApiClient.createResourceWithFile(resourceFile, { ...baseResource, allowDownload })
           setSubmitStatus('success')
           const c = await ApiClient.getMyPostingCount()
           setPostingCount(c.total)
@@ -779,6 +782,11 @@ function PostingContent() {
                                 }}
                               />
                             </label>
+                          )}
+                          {resourceSource === 'file' && (
+                            <div className="mt-3">
+                              <DownloadToggle checked={allowDownload} onCheckedChange={setAllowDownload} />
+                            </div>
                           )}
                         </div>
                       ) : (

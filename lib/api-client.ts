@@ -863,6 +863,27 @@ export class ApiClient {
     return { sheets: Array.isArray(body?.data?.sheets) ? body.data.sheets : [] }
   }
 
+  /**
+   * Download an uploaded resource's original file, when its uploader allowed it.
+   * Streams through the backend (/file) and saves it as `filename`.
+   */
+  static async downloadResourceFile(id: string, filename: string): Promise<void> {
+    const response = await this.makeAuthenticatedRequest(`${API_BASE_URL}/api/resources/${id}/file`);
+    if (!response.ok) {
+      let message = `Download failed (HTTP ${response.status})`
+      try { message = (await response.json())?.message || message } catch { /* not JSON */ }
+      throw new Error(message)
+    }
+    const url = URL.createObjectURL(await response.blob())
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
+
   /** Get the current user's saved reading progress for a resource (or null). */
   static async getResourceProgress(id: string): Promise<{ page: number; pageCount: number | null; updatedAt: string } | null> {
     const response = await this.makeAuthenticatedRequest(`${API_BASE_URL}/api/resources/${id}/progress`);

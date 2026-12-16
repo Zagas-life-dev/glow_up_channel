@@ -26,6 +26,7 @@ import { toast } from 'sonner'
 import { IMAGE_TARGETS, prepareErrorMessage, prepareImageUpload } from '@/lib/images/compress-image'
 import { Loader2, MapPin, DollarSign, Clock, Globe, X, FileText } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { DownloadToggle } from '@/components/resource/download-toggle'
 
 const opportunityTypes = [
   'Internship', 'Scholarship', 'Grant', 'Fellowship', 'Volunteer Work',
@@ -258,6 +259,8 @@ export function EditContentModal({ open, onOpenChange, item, onSaved }: EditCont
           description: formData.description,
           category: resourceCategory,
           tags,
+          // Only an uploaded file can be downloadable; a link resource never is.
+          allowDownload: resourceSource === 'file' && formData.allowDownload === true,
         }
 
         if (resourceSource === 'file') {
@@ -549,6 +552,10 @@ export function EditContentModal({ open, onOpenChange, item, onSaved }: EditCont
                           }}
                         />
                       </label>
+                      <DownloadToggle
+                        checked={formData.allowDownload === true}
+                        onCheckedChange={(next) => updateField('allowDownload', next)}
+                      />
                     </div>
                   )}
                 </div>
