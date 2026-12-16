@@ -848,6 +848,21 @@ export class ApiClient {
     return response.blob();
   }
 
+  /**
+   * A spreadsheet resource's cells (.xlsx / .csv), parsed by the backend.
+   * The same /content proxy as PDFs; for sheets it answers JSON, never the file.
+   */
+  static async getResourceSheets(id: string): Promise<{
+    sheets: { name: string; rows: string[][]; rowCount: number; colCount: number; truncated: boolean }[]
+  }> {
+    const response = await this.makeAuthenticatedRequest(`${API_BASE_URL}/api/resources/${id}/content`);
+    if (!response.ok) {
+      throw new Error(`Failed to load spreadsheet (HTTP ${response.status})`);
+    }
+    const body = await response.json()
+    return { sheets: Array.isArray(body?.data?.sheets) ? body.data.sheets : [] }
+  }
+
   /** Get the current user's saved reading progress for a resource (or null). */
   static async getResourceProgress(id: string): Promise<{ page: number; pageCount: number | null; updatedAt: string } | null> {
     const response = await this.makeAuthenticatedRequest(`${API_BASE_URL}/api/resources/${id}/progress`);

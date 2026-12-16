@@ -750,13 +750,13 @@ function PostingContent() {
                                 <>
                                   <span className="text-body-sm font-medium text-foreground">Click to upload a file</span>
                                   <span className="text-xs text-muted-foreground">
-                                    PDF, Word, PowerPoint or image (JPEG, PNG, WebP, GIF, AVIF) · max 25MB
+                                    PDF, Word, PowerPoint, Excel (.xlsx), CSV or image · max 25MB
                                   </span>
                                 </>
                               )}
                               <input
                                 type="file"
-                                accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp,.avif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/jpeg,image/png,image/gif,image/webp,image/avif"
+                                accept=".pdf,.doc,.docx,.ppt,.pptx,.xlsx,.csv,.jpg,.jpeg,.png,.gif,.webp,.avif,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/jpeg,image/png,image/gif,image/webp,image/avif"
                                 className="hidden"
                                 onChange={async (e) => {
                                   const picked = e.target.files?.[0] ?? null
