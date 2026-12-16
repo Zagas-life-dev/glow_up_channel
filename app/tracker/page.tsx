@@ -321,7 +321,9 @@ function TrackerHero({
                   <button
                     key={id ?? "all"}
                     type="button"
-                    onClick={() => onBucket(id)}
+                    // Tapping the open group again goes back to All, like the tiles above:
+                    // it used to do nothing ("Needs an answer" was flagged as a dead click).
+                    onClick={() => onBucket(selected ? null : id)}
                     aria-pressed={selected}
                     className={cn(
                       "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors",

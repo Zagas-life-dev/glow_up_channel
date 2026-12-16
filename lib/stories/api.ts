@@ -34,6 +34,8 @@ export interface StoryItem {
   carry: number
   /** An extreme promotion (featured story): `image` is the whole uploaded photo. */
   promoted?: boolean
+  /** Not a listing: UP's own call to action (lib/stories/promo-slides). Never tracked, saved or marked seen. */
+  cta?: "work-with-us"
 }
 
 export interface Story {
