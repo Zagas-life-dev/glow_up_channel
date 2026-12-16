@@ -63,10 +63,29 @@ export async function fetchGifts(page = 1, limit = 20): Promise<GiftListPage | n
   return unwrap<GiftListPage>(response)
 }
 
+/**
+ * Gifts a page already had in hand when it sent someone to `/gifts/:id` (the
+ * popup, a gift card). The detail page draws from this at once and refreshes in
+ * the background, instead of showing a skeleton until sign-in and the fetch
+ * have both finished (/gifts/:id was taking 4.8 s to show for a quarter of loads).
+ */
+const primed = new Map<string, Gift>()
+
+export function primeGift(gift: Gift): void {
+  if (gift?._id && !gift._id.startsWith("preview-")) primed.set(gift._id, gift)
+}
+
+export function peekGift(id: string): Gift | null {
+  return primed.get(id) ?? null
+}
+
 export async function fetchGift(id: string): Promise<Gift | null> {
   const response = await ApiClient.makeAuthenticatedRequest(`${API_BASE_URL}/api/gifts/${id}`)
   const data = await unwrap<{ gift: Gift }>(response)
-  return data?.gift ?? null
+  const gift = data?.gift ?? null
+  if (gift) primed.set(gift._id, gift)
+  else primed.delete(id)
+  return gift
 }
 
 /**

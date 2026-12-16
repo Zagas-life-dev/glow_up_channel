@@ -362,7 +362,12 @@ function DoorGrid({
   onOpenDoor: (door: AdventDoor) => void
   onAdminLink: () => void
 }) {
-  const [hint, setHint] = useState<{ text: string; admin?: boolean } | null>(null)
+  // `n` counts taps, so tapping the same locked door again replays the hint
+  // instead of leaving the screen exactly as it was ("Door N, locked" was
+  // reported as doing nothing for this).
+  const [hint, setHintState] = useState<{ text: string; admin?: boolean; n: number } | null>(null)
+  const setHint = (next: { text: string; admin?: boolean } | null) =>
+    setHintState((prev) => (next ? { ...next, n: (prev?.n ?? 0) + 1 } : prev && { ...prev, text: "" }))
   const nowMs = Date.parse(calendar.now)
   return (
     <div>
@@ -387,8 +392,12 @@ function DoorGrid({
         ))}
       </div>
       <p role="status" aria-live="polite" className="mt-3 min-h-[1.25rem] text-center text-[13px] font-bold text-[#FFC93C]">
-        {hint?.text}
-        {hint?.admin && (
+        {hint?.text && (
+          <span key={hint.n} className="inline-block duration-300 animate-in fade-in-0 zoom-in-95">
+            {hint.text}
+          </span>
+        )}
+        {hint?.text && hint.admin && (
           <>
             {" "}
             <Link href="/dashboard/admin/gifts" className="underline underline-offset-2" onClick={onAdminLink}>

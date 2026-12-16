@@ -29,6 +29,7 @@ import { GIFT_LISTING_LABELS, type Gift } from "@/lib/gifts/types"
 import { GIFT_POPUP_EVENT } from "@/lib/gifts/popup-bus"
 import { KindChip, toUpKind } from "@/components/up/kind"
 import { useInterruption } from "@/lib/interruptions"
+import { primeGift } from "@/lib/gifts/api"
 
 /**
  * Brand-ish confetti; falls back silently if the canvas is unavailable. The
@@ -146,6 +147,7 @@ export default function GiftPopup() {
     // Samples (local preview, mock advent doors) have no page to open.
     if (announced._id.startsWith("preview-")) return dismiss?.()
     const id = announced._id
+    primeGift(announced)
     dismiss?.()
     router.push(`/gifts/${id}`)
   }, [announced, dismiss, router])

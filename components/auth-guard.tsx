@@ -1,15 +1,29 @@
 "use client"
 
+import { useEffect, useState } from 'react'
 import { useAuth } from '@/lib/auth-context'
+import ApiClient from '@/lib/api-client'
 import { AuthRequiredCard } from '@/components/auth-required-card'
 
 interface AuthGuardProps {
   children: React.ReactNode
   fallback?: React.ReactNode
+  /**
+   * Draw the page while the sign-in check runs, when a session is stored. For
+   * pages that need nothing from the check to show their first screen.
+   */
+  showWhileChecking?: boolean
 }
 
-export default function AuthGuard({ children, fallback }: AuthGuardProps) {
+export default function AuthGuard({ children, fallback, showWhileChecking = false }: AuthGuardProps) {
   const { isAuthenticated, isLoading } = useAuth()
+  // Read after mount: the server render has no storage, and must match the first client render.
+  const [hasToken, setHasToken] = useState(false)
+  useEffect(() => {
+    if (showWhileChecking) setHasToken(ApiClient.isAuthenticated())
+  }, [showWhileChecking])
+
+  if (isLoading && showWhileChecking && hasToken) return <>{children}</>
 
   if (isLoading) {
     return (

@@ -251,11 +251,15 @@ function VerifyEmailContent() {
   )
 }
 
+/**
+ * Someone here has just signed up, so a token is almost always stored. The form
+ * needs nothing from the sign-in check, so it draws at once instead of waiting
+ * behind the guard's spinner for /me (/verify-email was taking 4.6 s to show).
+ */
 export default function VerifyEmailPage() {
   return (
-    <AuthGuard>
+    <AuthGuard showWhileChecking>
       <VerifyEmailContent />
     </AuthGuard>
   )
 }
-

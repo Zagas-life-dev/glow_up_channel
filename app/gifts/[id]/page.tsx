@@ -65,12 +65,14 @@ import {
   type StatTile,
 } from "@/lib/content-detail/format"
 import { useAuth } from "@/lib/auth-context"
+import ApiClient from "@/lib/api-client"
 import { useLocale } from "@/lib/i18n/context"
 import { giftListingHref, giftsHref } from "@/lib/gifts/routes"
 import { GIFT_LISTING_ICONS } from "@/components/gifts/listing-icons"
 import {
   downloadGift,
   fetchGift,
+  peekGift,
   fetchGiftContentBlob,
   markGiftOpened,
   setGiftLiked,
@@ -149,8 +151,9 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
   const { t } = useLocale()
   const { user, isLoading: authLoading, isAuthenticated } = useAuth()
 
-  const [gift, setGift] = useState<Gift | null>(null)
-  const [loading, setLoading] = useState(true)
+  // Drawn at once from what the popup or gift card already had, then refreshed.
+  const [gift, setGift] = useState<Gift | null>(() => peekGift(id))
+  const [loading, setLoading] = useState(() => peekGift(id) === null)
   const [notFound, setNotFound] = useState(false)
   const [busy, setBusy] = useState<"like" | "save" | null>(null)
   const [downloading, setDownloading] = useState(false)
@@ -168,10 +171,13 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
   const [playlistOpen, setPlaylistOpen] = useState(false)
   const readerRef = useRef<HTMLDivElement | null>(null)
 
+  // A stored session is enough to start: the gift request needs only the token,
+  // so it runs beside the sign-in check rather than after it.
+  const canFetch = isAuthenticated || (authLoading && typeof window !== "undefined" && ApiClient.isAuthenticated())
   useEffect(() => {
-    if (authLoading || !isAuthenticated) return
+    if (!canFetch) return
     let cancelled = false
-    setLoading(true)
+    if (!peekGift(id)) setLoading(true)
     fetchGift(id)
       .then((result) => {
         if (cancelled) return
@@ -184,13 +190,14 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
     return () => {
       cancelled = true
     }
-  }, [id, authLoading, isAuthenticated])
+  }, [id, canFetch])
 
-  // Opening the page is what clears the NEW badge and counts the view.
+  // Opening the page is what clears the NEW badge and counts the view. Keyed on
+  // the id, so the background refresh replacing the object does not count twice.
   useEffect(() => {
-    if (!gift) return
-    void markGiftOpened(gift._id)
-  }, [gift])
+    if (!giftId) return
+    void markGiftOpened(giftId)
+  }, [giftId])
 
   const toggleLike = useCallback(async () => {
     if (!gift || busy) return
@@ -254,9 +261,9 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
 
   const listHref = giftsHref(user?._id)
 
-  if (authLoading || loading) return <PageSkeleton />
+  if (!gift && (authLoading || loading)) return <PageSkeleton />
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated && !authLoading) {
     return (
       <div className="mx-auto mt-10 max-w-md px-5">
         <div className="rounded-[1.5rem] border border-border bg-card p-8 text-center">

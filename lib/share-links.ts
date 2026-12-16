@@ -16,6 +16,7 @@
  */
 
 import { getOrCreateAnonId } from "@/lib/anon-id"
+import { noteTapResponse } from "@/lib/tap-response"
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL
 
@@ -107,6 +108,11 @@ export function channelHref(
 /**
  * The share button: the OS share sheet where there is one, otherwise copy the link.
  * Resolves to the channel used, or null if the person cancelled or copying failed.
+ *
+ * A share sheet that refuses to open (in-app browsers, desktop browsers that
+ * have `navigator.share` but no share target, a blocked permission) used to
+ * leave the button doing nothing at all; anything but the person cancelling
+ * now falls back to copying the link.
  */
 export async function shareOrCopy(opts: {
   path: string
@@ -117,11 +123,15 @@ export async function shareOrCopy(opts: {
 }): Promise<"native" | "copy" | null> {
   if (typeof navigator !== "undefined" && navigator.share) {
     const url = createShareLink({ ...opts, channel: "native" })
+    // The sheet opens over the page without a DOM change or a blur on Android,
+    // which the dead-click watcher would otherwise count as "did nothing".
+    noteTapResponse()
     try {
-      await navigator.share({ title: opts.title, text: opts.text, url })
+      await navigator.share({ title: opts.title, text: opts.text || undefined, url })
       return "native"
-    } catch {
-      return null
+    } catch (err) {
+      if ((err as { name?: string } | null)?.name === "AbortError") return null
+      // Could not open the sheet at all: copy instead, so the tap still does something.
     }
   }
   const url = createShareLink({ ...opts, channel: "copy" })

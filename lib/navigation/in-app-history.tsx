@@ -60,13 +60,32 @@ function fallbackFor(pathname: string | null): string {
   return head && SECTIONS.has(head) ? `/${head}` : "/"
 }
 
-/** Back when there is in-app history, otherwise up to the section, or home. */
+/** How long a back step gets to change the address before the fallback runs. */
+const BACK_SETTLE_MS = 600
+
+/**
+ * Back when there is in-app history, otherwise up to the section, or home.
+ *
+ * The flag is per tab, and browsers copy sessionStorage into a tab opened from
+ * this one ("open in new tab", a target=_blank link), so a fresh tab can claim
+ * history it does not have and `router.back()` then does nothing: "Go back" on
+ * /opportunities/:id was reported dead for this. If the address has not moved
+ * shortly after going back, take the fallback instead.
+ */
 export function useGoBack(fallback?: string) {
   const router = useRouter()
   const pathname = usePathname()
 
   return useCallback(() => {
-    if (hasInAppHistory()) router.back()
-    else router.replace(fallback ?? fallbackFor(pathname))
+    const target = fallback ?? fallbackFor(pathname)
+    if (!hasInAppHistory()) {
+      router.replace(target)
+      return
+    }
+    const from = window.location.href
+    router.back()
+    window.setTimeout(() => {
+      if (window.location.href === from) router.replace(target)
+    }, BACK_SETTLE_MS)
   }, [router, pathname, fallback])
 }

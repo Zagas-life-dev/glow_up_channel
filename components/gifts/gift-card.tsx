@@ -25,6 +25,7 @@ import {
   type Gift,
 } from "@/lib/gifts/types"
 import { GIFT_LISTING_ICONS } from "@/components/gifts/listing-icons"
+import { primeGift } from "@/lib/gifts/api"
 
 const DOC_FILE_TYPES = new Set(["pdf", "doc", "docx", "ppt", "pptx"])
 
@@ -72,6 +73,7 @@ export default function GiftCard({ gift }: { gift: Gift }) {
   return (
     <Link
       href={giftHref(gift._id)}
+      onClick={() => primeGift(gift)}
       className="group relative flex gap-3 overflow-hidden rounded-2xl border border-border/60 bg-card/60 p-3 transition-all hover:border-primary/40 hover:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-4 sm:p-4"
     >
       {/* Cover art, or the gift mark on a soft gradient. */}

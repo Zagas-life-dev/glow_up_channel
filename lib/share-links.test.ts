@@ -64,8 +64,19 @@ describe("shareOrCopy", () => {
   })
 
   it("returns null when the share sheet is dismissed", async () => {
-    vi.stubGlobal("navigator", { ...navigator, share: vi.fn(() => Promise.reject(new Error("AbortError"))) })
+    const writeText = vi.fn(() => Promise.resolve())
+    const abort = Object.assign(new Error("Share canceled"), { name: "AbortError" })
+    vi.stubGlobal("navigator", { clipboard: { writeText }, share: vi.fn(() => Promise.reject(abort)) })
     expect(await shareOrCopy({ path: "/events/7", contentType: "event", contentId: "7" })).toBeNull()
+    expect(writeText).not.toHaveBeenCalled()
+  })
+
+  it("copies the link when the share sheet cannot open", async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    const refused = Object.assign(new Error("Permission denied"), { name: "NotAllowedError" })
+    vi.stubGlobal("navigator", { clipboard: { writeText }, share: vi.fn(() => Promise.reject(refused)) })
+    expect(await shareOrCopy({ path: "/events/7", contentType: "event", contentId: "7" })).toBe("copy")
+    expect(writeText).toHaveBeenCalledOnce()
   })
 
   it("copies when there is no share sheet", async () => {

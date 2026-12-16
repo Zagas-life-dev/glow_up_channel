@@ -16,6 +16,7 @@ import { getOrCreateAnonId } from "@/lib/anon-id"
 import { REF_COOKIE, readCookie } from "@/lib/attribution-cookies"
 import { statsAllowed } from "@/lib/consent"
 import { inAppBrowserOf } from "@/lib/in-app-browser"
+import { tapRespondedSince } from "@/lib/tap-response"
 
 const API = process.env.NEXT_PUBLIC_BACKEND_URL
 const SESSION_KEY = "up_traffic"
@@ -636,6 +637,7 @@ function expectsEffect(el: Element, hit: Element | null): boolean {
 
 /** Calls `onNothing` when the tap changed nothing on the page and went nowhere. */
 function watchForEffect(onNothing: () => void) {
+  const startedAt = Date.now()
   const href = window.location.href
   // Moving focus (say, to a text box) is a response even though the DOM stays put.
   const focused = document.activeElement
@@ -662,6 +664,8 @@ function watchForEffect(onNothing: () => void) {
     window.removeEventListener("blur", left)
     document.removeEventListener("visibilitychange", left)
     document.removeEventListener("click", fileClick, true)
+    // A control can also vouch for itself (a share sheet: lib/tap-response).
+    if (tapRespondedSince(startedAt)) changed = true
     if (!changed && window.location.href === href && document.activeElement === focused) onNothing()
   }, DEAD_WAIT_MS)
 }
