@@ -28,6 +28,7 @@ import {
   RiExternalLinkLine,
   RiErrorWarningLine,
   RiCheckboxCircleLine,
+  RiFileTextLine,
 } from "react-icons/ri"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
@@ -48,6 +49,8 @@ import { currencyForCountry } from "@/lib/currency/catalog"
 import { buildListingPayload, type ListingDraft } from "@/lib/listings/payload"
 import { INDUSTRY_SECTORS, TARGET_AUDIENCE_GROUPS } from "@/lib/listings/taxonomy"
 import { DuplicateTitleWarning, splitDuplicates, useDuplicateTitleCheck } from "@/components/posting/DuplicateTitleWarning"
+import { DownloadToggle } from "@/components/resource/download-toggle"
+import { IMAGE_TARGETS, prepareErrorMessage, prepareImageUpload } from "@/lib/images/compress-image"
 
 type ContentType = "event" | "job" | "opportunity" | "resource"
 
@@ -110,6 +113,12 @@ export default function AdminCreateContentPage() {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [resourceLink, setResourceLink] = useState("")
+  // A resource is an external link OR an uploaded file, never both. An uploaded
+  // file reads in the in-app viewer; allowDownload also lets signed-in readers
+  // save the original.
+  const [resourceSource, setResourceSource] = useState<"link" | "file">("link")
+  const [resourceFile, setResourceFile] = useState<File | null>(null)
+  const [allowDownload, setAllowDownload] = useState(false)
 
   // Event
   const [organizer, setOrganizer] = useState("")
@@ -176,6 +185,9 @@ export default function AdminCreateContentPage() {
     setTitle("")
     setDescription("")
     setResourceLink("")
+    setResourceSource("link")
+    setResourceFile(null)
+    setAllowDownload(false)
     setOrganizer("")
     setStartDate("")
     setEndDate("")
@@ -206,9 +218,14 @@ export default function AdminCreateContentPage() {
   const validate = (): string | null => {
     if (!title.trim()) return "Title is required."
     if (!description.trim()) return "Description is required."
-    if (!resourceLink.trim()) return "Link to main resource is required so viewers can access it."
-    const urlPattern = /^https?:\/\//
-    if (!urlPattern.test(resourceLink.trim())) return "Link must start with http:// or https://"
+    const isFileResource = contentType === "resource" && resourceSource === "file"
+    if (isFileResource) {
+      if (!resourceFile) return "Choose a file to upload."
+    } else {
+      if (!resourceLink.trim()) return "Link to main resource is required so viewers can access it."
+      const urlPattern = /^https?:\/\//
+      if (!urlPattern.test(resourceLink.trim())) return "Link must start with http:// or https://"
+    }
     if (contentType === "event" && !startDate) return "Event start date is required."
     return null
   }
@@ -303,6 +320,11 @@ export default function AdminCreateContentPage() {
         await ApiClient.createJob(payload)
       } else if (contentType === "opportunity") {
         await ApiClient.createOpportunity(payload)
+      } else if (resourceSource === "file" && resourceFile) {
+        // Multipart upload takes the payload minus the link: the backend
+        // rejects a resource that carries both a file and a link.
+        const { paymentLink: _link, ...fields } = payload as Record<string, unknown>
+        await ApiClient.createResourceWithFile(resourceFile, { ...fields, allowDownload })
       } else {
         await ApiClient.createResource(payload)
       }
@@ -392,8 +414,78 @@ export default function AdminCreateContentPage() {
                </div>
               </AdminSection>
 
-              <AdminSection title="Link">
-              {/* Where viewers actually get the thing — the field most often left vague */}
+              <AdminSection title={contentType === "resource" ? "Link or file" : "Link"}>
+              {contentType === "resource" && (
+                <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+                  <button
+                    type="button"
+                    onClick={() => { setResourceSource("link"); setResourceFile(null) }}
+                    className={cn(
+                      "flex h-9 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors",
+                      resourceSource === "link" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <RiExternalLinkLine className="h-4 w-4" /> External link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setResourceSource("file")}
+                    className={cn(
+                      "flex h-9 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors",
+                      resourceSource === "file" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <RiFileTextLine className="h-4 w-4" /> Upload a file
+                  </button>
+                </div>
+              )}
+              {contentType === "resource" && resourceSource === "file" ? (
+                <div className="space-y-3">
+                  <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-background p-6 text-center transition-colors hover:border-primary/60">
+                    <RiFileTextLine className="h-8 w-8 text-foreground" />
+                    {resourceFile ? (
+                      <>
+                        <span className="break-all text-sm font-medium text-foreground">{resourceFile.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {(resourceFile.size / (1024 * 1024)).toFixed(2)} MB · Click to change
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-sm font-medium text-foreground">Click to upload a file</span>
+                        <span className="text-xs text-muted-foreground">
+                          PDF, Word, PowerPoint, Excel (.xlsx), CSV or image · max 25MB
+                        </span>
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept=".pdf,.doc,.docx,.ppt,.pptx,.xlsx,.csv,.jpg,.jpeg,.png,.gif,.webp,.avif,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/jpeg,image/png,image/gif,image/webp,image/avif"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const picked = e.target.files?.[0] ?? null
+                        if (!picked) {
+                          setResourceFile(null)
+                          return
+                        }
+                        // Images are brought to a readable 2560px; documents pass through.
+                        const prepared = await prepareImageUpload(picked, IMAGE_TARGETS.resourceImage)
+                        if (!prepared.ok) {
+                          toast.error(prepareErrorMessage(prepared, picked, IMAGE_TARGETS.resourceImage))
+                          return
+                        }
+                        if (prepared.file.size > IMAGE_TARGETS.resourceImage.maxBytes) {
+                          toast.error("File is too large. Maximum size is 25MB.")
+                          return
+                        }
+                        setResourceFile(prepared.file)
+                      }}
+                    />
+                  </label>
+                  <DownloadToggle checked={allowDownload} onCheckedChange={setAllowDownload} />
+                </div>
+              ) : (
+              /* Where viewers actually get the thing — the field most often left vague */
               <div className="space-y-2">
                 <Label htmlFor="resourceLink" className="flex items-center gap-2 text-foreground">
                   <RiExternalLinkLine className="h-4 w-4 text-primary" />
@@ -415,6 +507,7 @@ export default function AdminCreateContentPage() {
                   {contentType === "resource" && "URL to the resource (article, video, document, etc.)"}
                 </p>
               </div>
+              )}
 
               </AdminSection>
 
