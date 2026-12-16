@@ -45,6 +45,7 @@ import { cardLocationLine } from '@/lib/content-detail/format'
 import { markValueMoment } from '@/lib/push-ask'
 import { useListingImpression } from '@/lib/listing-impressions'
 import { shareOrCopy } from "@/lib/share-links"
+import { sizedImage } from "@/lib/images/cloudinary"
 
 interface FeedCardProps {
   item: {
@@ -860,7 +861,7 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
             {flyer ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={flyer}
+                src={sizedImage(flyer, 480)}
                 alt=""
                 loading="lazy"
                 decoding="async"
@@ -920,7 +921,7 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
           <div className="relative h-[170px] overflow-hidden bg-up-fill">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={flyer}
+              src={sizedImage(flyer, 480)}
               alt=""
               loading="lazy"
               decoding="async"
@@ -975,7 +976,7 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
             {stockThumb ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={stockThumb}
+                src={sizedImage(stockThumb, 120)}
                 alt=""
                 loading="lazy"
                 decoding="async"

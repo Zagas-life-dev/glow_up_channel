@@ -2,6 +2,7 @@
 
 import { RiPlayList2Fill } from "react-icons/ri"
 import { cn } from "@/lib/utils"
+import { sizedImage } from "@/lib/images/cloudinary"
 
 /**
  * Generated cover art — the card-stack motif from UP Design v1.
@@ -128,7 +129,7 @@ export function PlaylistCover({
     return (
       <div aria-hidden className={cn("relative shrink-0 overflow-hidden bg-up-navy", rounded, className)}>
         {/* eslint-disable-next-line @next/next/no-img-element -- Cloudinary already sizes and formats it */}
-        <img src={imageUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={sizedImage(imageUrl, 320)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         <div className={cn("absolute inset-0 ring-1 ring-inset ring-black/10 dark:ring-white/10", rounded)} />
       </div>
     )

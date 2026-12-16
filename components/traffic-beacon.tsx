@@ -16,6 +16,7 @@ import {
   noteActivity,
   noteHidden,
   noteReturn,
+  observePageLcp,
   recordWebVital,
   reportPage,
   resumePage,
@@ -27,6 +28,9 @@ export function TrafficBeacon() {
   const pathname = usePathname()
 
   useReportWebVitals((metric) => recordWebVital(metric.name, metric.value, metric.entries))
+
+  // Before the first LCP report lands, so a pop-up never counts as the page's main content.
+  useEffect(() => observePageLcp(), [])
 
   useEffect(() => {
     if (pathname) trackPageView(pathname)

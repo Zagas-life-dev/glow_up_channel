@@ -18,6 +18,7 @@ import { authHref, savePendingIntent } from "@/lib/pending-intent"
 import { giftHref } from "@/lib/gifts/routes"
 import type { AdventCalendar, AdventDoor } from "@/lib/gifts/types"
 import { cn } from "@/lib/utils"
+import { sizedImage } from "@/lib/images/cloudinary"
 
 /**
  * The advent calendar (14-25 December), built on the gift system.
@@ -452,7 +453,7 @@ function DoorTile({
         <span className="absolute left-1/2 top-[9%] grid h-[38%] w-[56%] -translate-x-1/2 place-items-center overflow-hidden rounded-[10px] bg-white/90">
           {door.gift!.image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={door.gift!.image} alt="" className="h-full w-full object-cover" />
+            <img src={sizedImage(door.gift!.image, 120)} alt="" className="h-full w-full object-cover" />
           ) : (
             <Icon className="h-[70%] w-[70%] text-[#B3121B]" />
           )}

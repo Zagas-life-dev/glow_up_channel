@@ -275,11 +275,45 @@ export function describeLcp(el: Element | null | undefined): string | null {
   return `${el.tagName.toLowerCase()}|${tapArea(el)}|${tapLabel(el)}`.slice(0, 80)
 }
 
+/**
+ * The page's own largest paint, leaving out pop-ups.
+ *
+ * A pop-up that opens by itself a few seconds in (the advent calendar, a gift)
+ * is usually bigger than anything on the page, so the browser reports it as the
+ * page's main content: /tracker's "Main content" was the calendar's title at
+ * 5.8 s while the page itself had drawn at 4.4 s. Each candidate is checked as
+ * it arrives, while it is still attached, and the last one outside a dialog is
+ * kept for the speed report.
+ */
+let pageLcp: { value: number; el: string | null } | null = null
+let lastLcpInDialog = false
+
+const DIALOG = '[role="dialog"],[role="alertdialog"],dialog'
+
+export function observePageLcp(): void {
+  if (typeof PerformanceObserver === "undefined") return
+  try {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & { element?: Element | null })[]) {
+        lastLcpInDialog = !!entry.element?.closest?.(DIALOG)
+        if (!lastLcpInDialog) pageLcp = { value: entry.startTime, el: describeLcp(entry.element) }
+      }
+    }).observe({ type: "largest-contentful-paint", buffered: true })
+  } catch {
+    // No LCP support (Safari before 17): web-vitals reports none either.
+  }
+}
+
 /** Collect one web-vital (Next's useReportWebVitals) for this page load. */
 export function recordWebVital(name: string, value: number, entries?: PerformanceEntry[]): void {
   if (typeof window === "undefined") return
   if (!perfPath) perfPath = window.location.pathname
   const key = ({ LCP: "lcp", FCP: "fcp", TTFB: "ttfb", INP: "inp", CLS: "cls" } as Record<string, string>)[name]
+  if (name === "LCP" && lastLcpInDialog && pageLcp) {
+    perfMetrics.lcp = pageLcp.value
+    lcpElement = pageLcp.el ?? lcpElement
+    return
+  }
   if (key && Number.isFinite(value)) perfMetrics[key] = value
   if (name === "LCP" && entries?.length) {
     const last = entries[entries.length - 1] as PerformanceEntry & { element?: Element | null }

@@ -26,6 +26,7 @@ import {
 } from "@/lib/gifts/types"
 import { GIFT_LISTING_ICONS } from "@/components/gifts/listing-icons"
 import { primeGift } from "@/lib/gifts/api"
+import { sizedImage } from "@/lib/images/cloudinary"
 
 const DOC_FILE_TYPES = new Set(["pdf", "doc", "docx", "ppt", "pptx"])
 
@@ -79,7 +80,7 @@ export default function GiftCard({ gift }: { gift: Gift }) {
       {/* Cover art, or the gift mark on a soft gradient. */}
       <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-primary/20 via-brand-orange/15 to-violet-500/20 sm:h-24 sm:w-24">
         {gift.image ? (
-          <img src={gift.image} alt="" className="h-full w-full object-cover" draggable={false} />
+          <img src={sizedImage(gift.image, 120)} alt="" className="h-full w-full object-cover" draggable={false} />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <RiGiftFill className="h-8 w-8 text-primary" aria-hidden />

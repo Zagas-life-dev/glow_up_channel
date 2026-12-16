@@ -21,6 +21,7 @@ import { useGoBack } from "@/lib/navigation/in-app-history"
 import { cn } from "@/lib/utils"
 import { SeasonalHeroDecor } from "@/components/seasonal/seasonal-hero-decor"
 import type { StatTile } from "@/lib/content-detail/format"
+import { sizedImage } from "@/lib/images/cloudinary"
 
 /**
  * The per-type accent, applied to the eyebrow only.
@@ -113,7 +114,7 @@ export function DetailHero({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={flyer.url}
+                src={sizedImage(flyer.url, 768)}
                 alt={`Flyer for ${title}`}
                 referrerPolicy="no-referrer"
                 decoding="async"

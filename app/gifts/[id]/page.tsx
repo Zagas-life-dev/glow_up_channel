@@ -66,6 +66,7 @@ import {
 } from "@/lib/content-detail/format"
 import { useAuth } from "@/lib/auth-context"
 import ApiClient from "@/lib/api-client"
+import { sizedImage } from "@/lib/images/cloudinary"
 import { useLocale } from "@/lib/i18n/context"
 import { giftListingHref, giftsHref } from "@/lib/gifts/routes"
 import { GIFT_LISTING_ICONS } from "@/components/gifts/listing-icons"
@@ -431,7 +432,7 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
     >
       {coverBanner && (
         <img
-          src={gift.image as string}
+          src={sizedImage(gift.image, 720)}
           alt=""
           className="aspect-[16/9] w-full rounded-[1.25rem] border border-border/60 object-cover"
           draggable={false}
@@ -442,7 +443,7 @@ export default function GiftDetailPage({ params }: GiftPageProps) {
         <div className="flex gap-4">
           {coverThumb && (
             <img
-              src={gift.image as string}
+              src={sizedImage(gift.image, 96)}
               alt=""
               className="h-24 w-24 flex-shrink-0 rounded-xl border border-border/60 object-cover"
               draggable={false}

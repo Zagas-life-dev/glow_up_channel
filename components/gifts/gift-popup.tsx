@@ -30,6 +30,7 @@ import { GIFT_POPUP_EVENT } from "@/lib/gifts/popup-bus"
 import { KindChip, toUpKind } from "@/components/up/kind"
 import { useInterruption } from "@/lib/interruptions"
 import { primeGift } from "@/lib/gifts/api"
+import { sizedImage } from "@/lib/images/cloudinary"
 
 /**
  * Brand-ish confetti; falls back silently if the canvas is unavailable. The
@@ -198,7 +199,7 @@ export default function GiftPopup() {
         {/* The gift's image fades into the navy; without one, the gift mark on the tiles. */}
         {announced.image ? (
           <div className="relative h-44 w-full overflow-hidden sm:h-48">
-            <img src={announced.image} alt="" className="h-full w-full object-cover" draggable={false} />
+            <img src={sizedImage(announced.image, 360)} alt="" className="h-full w-full object-cover" draggable={false} />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-up-navy to-transparent to-70% dark:from-up-lead" />
             {season && <UpMascot season={season} className="up-corner-swap absolute bottom-0 right-16 z-[4] h-24" />}
           </div>
