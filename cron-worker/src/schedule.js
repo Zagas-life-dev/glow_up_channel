@@ -36,7 +36,9 @@ export const DAILY = [
 export const HOURLY = [
   [5, "flushOutbox"], // quiet-hours outbox: 07:00 reaches a new timezone every hour
   [10, "dailyPicks"], // 09:00 local for whoever it is 09:00 for
-  [12, "adventPush"], // advent door, 10:00 local (14-25 Dec only; the job no-ops otherwise)
+  // Advent door pushes at 09/13/16/20 local (14-25 Dec only; the job no-ops otherwise).
+  // Must be a multiple of 5: the Worker ticks every 5 minutes, so minute 12 never ran.
+  [10, "adventPush"],
   [10, "newMatches"], // listings that went live in the last hour
   [20, "weeklyDigest"], // Sunday 18:00 local
   [15, "buildStories"], // 23:15 local: tomorrow's stories built ahead, so the morning open is a read
