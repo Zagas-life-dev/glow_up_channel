@@ -233,6 +233,35 @@ describe("taps, dead clicks and rage clicks (#32-34)", () => {
     vi.unstubAllEnvs()
   })
 
+  it("fast taps on a control made for them (data-tap-repeat) are not rage", async () => {
+    const { t, sent } = await setup()
+    document.body.innerHTML = `<main><button id="v" data-tap-repeat>Not for me</button></main>`
+    const v = document.getElementById("v")!
+    const now = Date.now()
+    for (let i = 0; i < 5; i++) fire(t, v, now + i * 150)
+    const ev = sent().filter((e: { type: string }) => e.type === "tap")
+    expect(ev.filter((e: { kind: string }) => e.kind === "rage")).toHaveLength(0)
+    expect(ev.filter((e: { kind: string }) => e.kind === "tap")).toHaveLength(5)
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it("a share sheet that opened is not a dead click (lib/tap-response)", async () => {
+    vi.useFakeTimers()
+    const { t, sent } = await setup()
+    const { noteTapResponse } = await import("./tap-response")
+    document.body.innerHTML = `<button id="share">Share</button>`
+    const share = document.getElementById("share")!
+    share.addEventListener("click", () => noteTapResponse())
+    fire(t, share, Date.now())
+    share.dispatchEvent(new MouseEvent("click"))
+    vi.advanceTimersByTime(2000)
+    expect(sent().filter((e: { kind?: string }) => e.kind === "dead")).toHaveLength(0)
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
   it("a button that changes nothing is a dead click; one that does is not", async () => {
     vi.useFakeTimers()
     const { t, sent } = await setup()

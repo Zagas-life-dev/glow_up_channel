@@ -135,8 +135,19 @@ export default function OnboardingPage() {
     setPreviewLoading(false)
   }
 
+  /**
+   * A tap while the last card is still sliding away used to be dropped, so quick
+   * voters saw nothing happen and tapped again (the rage taps on /onboarding).
+   * Such taps are held here, in order, and each applies to the next card as it arrives.
+   */
+  const queuedVotes = useRef<boolean[]>([])
+  const voteRef = useRef<(yes: boolean) => void>(() => {})
   const vote = (yes: boolean) => {
-    if (!deck || leaving) return
+    if (!deck) return
+    if (leaving) {
+      queuedVotes.current.push(yes)
+      return
+    }
     const card = deck[index]
     if (!card) return
     const tags = card.allTags ?? card.tags
@@ -156,9 +167,21 @@ export default function OnboardingPage() {
       setDragX(null)
       const next = index + 1
       setIndex(next)
-      if (next >= deck.length || next >= SWIPES_ENOUGH) void finish(nextLiked, nextDisliked)
+      const done = next >= deck.length || next >= SWIPES_ENOUGH
+      if (done) {
+        queuedVotes.current = []
+        void finish(nextLiked, nextDisliked)
+      }
     }, 320)
   }
+  voteRef.current = vote
+
+  // The next card is in place: apply the next tap that arrived while the last one was leaving.
+  useEffect(() => {
+    if (leaving || queuedVotes.current.length === 0) return
+    const queued = queuedVotes.current.shift()!
+    voteRef.current(queued)
+  }, [leaving, index])
 
   if (screen === 2) {
     return (
@@ -406,6 +429,7 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 aria-label="Not for me"
+                data-tap-repeat
                 onClick={() => vote(false)}
                 disabled={!card}
                 className="grid h-16 w-16 place-items-center rounded-full bg-card text-up-navy shadow-up-pop disabled:opacity-40"
@@ -415,6 +439,7 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 aria-label="Yes, save it"
+                data-tap-repeat
                 onClick={() => vote(true)}
                 disabled={!card}
                 className="grid h-16 w-16 place-items-center rounded-full bg-up-orange text-white shadow-up-pop disabled:opacity-40"

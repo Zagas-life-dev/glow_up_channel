@@ -715,7 +715,12 @@ export function handleTap(e: MouseEvent, now = Date.now()): void {
 
   recentTaps = recentTaps.filter((t) => now - t.at <= RAGE_WINDOW_MS && Math.hypot(t.x - e.clientX, t.y - e.clientY) <= RAGE_RADIUS_PX)
   recentTaps.push({ x: e.clientX, y: e.clientY, at: now })
-  if (recentTaps.length >= RAGE_TAPS && now > rageUntil) {
+  // Controls made to be tapped quickly over and over (story tap-through, the
+  // onboarding yes/no buttons) mark themselves data-tap-repeat: a fast run of
+  // taps there is reading, not rage. A tap there that changes nothing is still
+  // reported as dead below.
+  const repeatOk = !!target.closest("[data-tap-repeat]")
+  if (!repeatOk && recentTaps.length >= RAGE_TAPS && now > rageUntil) {
     sendTap("rage", el)
     rageUntil = now + RAGE_WINDOW_MS // one per burst
     recentTaps = []
