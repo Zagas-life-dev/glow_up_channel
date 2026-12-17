@@ -401,8 +401,6 @@ export default function PlaylistDetailClient({ initialPlaylist = null }: { initi
     else if (used === "copy") {
       toast.success("Link copied to clipboard!")
       counted("copy_link")
-    } else if (!navigator.share) {
-      toast.error("Couldn't copy the link")
     }
   }
 

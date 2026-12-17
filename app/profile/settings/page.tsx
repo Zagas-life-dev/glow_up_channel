@@ -335,6 +335,7 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<'basic' | 'background' | 'feed' | 'security' | 'notifications'>('basic')
   const [isSaving, setIsSaving] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
+  const uploadedImageRef = useRef<{ url: string; at: number } | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [emailVerified, setEmailVerified] = useState<boolean>(false)
   const [isResendingCode, setIsResendingCode] = useState(false)
@@ -515,7 +516,11 @@ export default function SettingsPage() {
       setEducationDegree((user as any).education?.degree || '')
       setEducationField((user as any).education?.field || '')
       setSocialLinks((user as any).socialLinks || {})
-      setProfileImage((user as any).profileImage || profile?.profileImage || '')
+      // A photo uploaded in the last minute wins over an older copy of the user
+      // coming back from a cache, so the new picture never flips back.
+      const justUploaded = uploadedImageRef.current
+      const stored = (user as any).profileImage || profile?.profileImage || ''
+      setProfileImage(justUploaded && Date.now() - justUploaded.at < 60_000 ? justUploaded.url : stored)
       
       // Privacy
       setIsPrivate((user as any).isPrivate || false)
@@ -619,16 +624,31 @@ export default function SettingsPage() {
     JSON.stringify(aspirations),
   ])
 
-  // Handle image upload
+  /**
+   * Change the profile photo.
+   *
+   * "Change photo" was reported dead 34 times. Three causes, all fixed here:
+   *   - picking the same file again fired no change event (the input kept its
+   *     value), so a retry after a failed upload did nothing at all;
+   *   - nothing on screen moved until the upload finished, which on a slow
+   *     connection looked like a dead tap: the chosen photo now shows at once;
+   *   - an expired session failed the upload: it now renews and retries once.
+   */
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const input = e.target
+    const file = input.files?.[0]
+    // Clear it now, so choosing the same photo again still counts as a change.
+    input.value = ''
+    if (!file || uploadingImage) return
 
     if (!file.type.startsWith('image/')) {
       toast.error('Please select an image file')
       return
     }
 
+    const previous = profileImage
+    const preview = URL.createObjectURL(file)
+    setProfileImage(preview)
     setUploadingImage(true)
 
     try {
@@ -636,32 +656,43 @@ export default function SettingsPage() {
       // refused for being over 5MB; now it is shrunk to a few dozen KB instead.
       const prepared = await prepareImageUpload(file, IMAGE_TARGETS.profilePicture)
       if (!prepared.ok) {
+        setProfileImage(previous)
         toast.error(prepareErrorMessage(prepared, file, IMAGE_TARGETS.profilePicture))
         return
       }
 
-      const formData = new FormData()
-      formData.append('image', prepared.file)
+      const send = () => {
+        const formData = new FormData()
+        formData.append('image', prepared.file)
+        return fetch(`${API_BASE_URL}/api/profile/image`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: formData,
+        })
+      }
+      let response = await send()
+      if (response.status === 401 && (await ApiClient.refreshTokenIfNeeded())) response = await send()
 
-      const response = await fetch(`${API_BASE_URL}/api/profile/image`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: formData
-      })
+      const data = await response.json().catch(() => null)
 
-      const data = await response.json()
-
-      if (data.success) {
+      if (response.ok && data?.success) {
+        uploadedImageRef.current = { url: data.data.profileImage, at: Date.now() }
         setProfileImage(data.data.profileImage)
         await refreshUser()
         toast.success('Profile picture updated!')
       } else {
-        toast.error(data.message || 'Failed to upload image')
+        setProfileImage(previous)
+        toast.error(
+          data?.message ||
+            (response.status === 413 ? 'That photo is too large. Try a smaller one.' : "Couldn't upload your photo. Try again."),
+        )
       }
     } catch (err) {
       console.error('Error uploading image:', err)
-      toast.error('Failed to upload image')
+      setProfileImage(previous)
+      toast.error("Couldn't upload your photo. Check your connection and try again.")
     } finally {
+      URL.revokeObjectURL(preview)
       setUploadingImage(false)
     }
   }

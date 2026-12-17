@@ -16,6 +16,7 @@
  */
 
 import { getOrCreateAnonId } from "@/lib/anon-id"
+import { toast } from "sonner"
 import { noteTapResponse } from "@/lib/tap-response"
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL
@@ -106,13 +107,67 @@ export function channelHref(
 }
 
 /**
+ * Put text on the clipboard. The async Clipboard API first; then the old
+ * select-and-copy, which in-app browsers (Instagram, Facebook, TikTok on
+ * Android) still allow when they refuse the new one.
+ */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // fall through to the old way
+  }
+  try {
+    const area = document.createElement("textarea")
+    area.value = text
+    area.setAttribute("readonly", "")
+    area.style.position = "fixed"
+    area.style.top = "0"
+    area.style.opacity = "0"
+    document.body.appendChild(area)
+    area.select()
+    area.setSelectionRange(0, text.length)
+    const ok = document.execCommand("copy")
+    area.remove()
+    return ok
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Nothing could copy the link: show it, with a Copy button. Tapping that button
+ * is a fresh tap, which browsers accept for the clipboard even after refusing
+ * the first try, and the link can be long-pressed and copied by hand either way.
+ */
+function offerLink(url: string) {
+  toast("Copy this link to share it", {
+    description: url,
+    duration: 15000,
+    action: {
+      label: "Copy",
+      onClick: () => {
+        void copyText(url).then((ok) => (ok ? toast.success("Link copied") : undefined))
+      },
+    },
+  })
+}
+
+/**
  * The share button: the OS share sheet where there is one, otherwise copy the link.
  * Resolves to the channel used, or null if the person cancelled or copying failed.
  *
- * A share sheet that refuses to open (in-app browsers, desktop browsers that
- * have `navigator.share` but no share target, a blocked permission) used to
- * leave the button doing nothing at all; anything but the person cancelling
- * now falls back to copying the link.
+ * Every link handed out carries its own share code (createShareLink), so each
+ * share stays traceable to its sharer and channel whichever way it leaves.
+ *
+ * Share was reported dead on /playlists/:id and /opportunities/:id: a share
+ * sheet that would not open, or a clipboard the browser refused (in-app
+ * browsers mostly), left the tap doing nothing. Now: anything but the person
+ * cancelling falls back to copying, copying tries the old way too, and if that
+ * fails as well the link is shown with a Copy button.
  */
 export async function shareOrCopy(opts: {
   path: string
@@ -135,10 +190,7 @@ export async function shareOrCopy(opts: {
     }
   }
   const url = createShareLink({ ...opts, channel: "copy" })
-  try {
-    await navigator.clipboard.writeText(url)
-    return "copy"
-  } catch {
-    return null
-  }
+  if (await copyText(url)) return "copy"
+  offerLink(url)
+  return null
 }

@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { toast } from "sonner"
+
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 import { channelHref, createShareLink, isShareCode, mintShareCode, shareOrCopy } from "@/lib/share-links"
 import { getOrCreateAnonId } from "@/lib/anon-id"
 
@@ -84,6 +87,27 @@ describe("shareOrCopy", () => {
     vi.stubGlobal("navigator", { clipboard: { writeText } })
     expect(await shareOrCopy({ path: "/events/7", contentType: "event", contentId: "7" })).toBe("copy")
     expect(sentBody().channel).toBe("copy")
+  })
+})
+
+describe("copy fallbacks", () => {
+  it("uses the old select-and-copy when the clipboard API is refused (in-app browsers)", async () => {
+    const writeText = vi.fn(() => Promise.reject(new Error("denied")))
+    vi.stubGlobal("navigator", { clipboard: { writeText } })
+    const execCommand = vi.fn(() => true)
+    Object.defineProperty(document, "execCommand", { value: execCommand, configurable: true })
+    expect(await shareOrCopy({ path: "/events/7", contentType: "event", contentId: "7" })).toBe("copy")
+    expect(execCommand).toHaveBeenCalledWith("copy")
+  })
+
+  it("shows the link to copy by hand when nothing can copy, still with its share code", async () => {
+    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn(() => Promise.reject(new Error("denied"))) } })
+    Object.defineProperty(document, "execCommand", { value: vi.fn(() => false), configurable: true })
+    expect(await shareOrCopy({ path: "/events/7", contentType: "event", contentId: "7" })).toBeNull()
+    expect(sentBody().channel).toBe("copy")
+    const [title, opts] = vi.mocked(toast).mock.calls.at(-1) as unknown as [string, { description: string }]
+    expect(title).toMatch(/copy this link/i)
+    expect(opts.description).toContain("/events/7?s=")
   })
 })
 
