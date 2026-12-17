@@ -13,22 +13,13 @@ interface TabStripProps {
   tabs: TabItem[];
   activeId: string;
   onChange: (id: string) => void;
-  /** Tapping the tab that is already open (home: back to the top of the feed). */
-  onReselect?: (id: string) => void;
   className?: string;
 }
 
-/**
- * Real tabs (role="tab", aria-selected), so screen readers announce the open one
- * and the dead-click report stops counting a tap on the open tab: "For You" on
- * the home page did nothing when tapped again and was reported dead for it. A
- * tap on the open tab now goes to `onReselect` instead.
- */
-export function TabStrip({ tabs, activeId, onChange, onReselect, className }: TabStripProps) {
+export function TabStrip({ tabs, activeId, onChange, className }: TabStripProps) {
   return (
     <div className={cn("relative", className)}>
       <div
-        role="tablist"
         className="flex gap-1.5 overflow-x-auto scrollbar-hide px-1 sm:px-0"
         style={{ scrollBehavior: "smooth" }}
       >
@@ -65,10 +56,7 @@ export function TabStrip({ tabs, activeId, onChange, onReselect, className }: Ta
           return (
             <button
               key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => (isActive ? onReselect?.(tab.id) : onChange(tab.id))}
+              onClick={() => onChange(tab.id)}
               className={cn(
                 "flex h-[38px] flex-shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full px-[15px] text-sm font-semibold transition-colors",
                 isActive

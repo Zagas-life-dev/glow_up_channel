@@ -197,6 +197,7 @@ export default function EngagementActions({
     // A fresh attributed link per share (lib/share-links).
     const used = await shareOrCopy({ path: `/${sharePath}/${id}`, contentType: shareKind, contentId: String(id), title: 'Share' })
     if (!used) {
+      if (typeof navigator !== 'undefined' && !navigator.share) toast.error('Could not copy link')
       return
     }
     if (used === 'copy') toast.success('Link copied')

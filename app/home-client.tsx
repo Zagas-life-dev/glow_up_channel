@@ -570,7 +570,6 @@ export default function Home() {
               }))}
               activeId={activeTab}
               onChange={(id) => setActiveTab(id as TabType)}
-              onReselect={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             />
           </div>
           {/* The country the feed is ranked for moved to Settings → Feed & stories

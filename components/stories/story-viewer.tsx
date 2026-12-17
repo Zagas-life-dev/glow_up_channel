@@ -795,10 +795,8 @@ export function StoryViewer({
           </button>
         </div>
 
-        {/* Slide: the gesture surface. Buttons below sit outside it. Tapping
-            through stories fast is how they are read, not rage (data-tap-repeat). */}
+        {/* Slide: the gesture surface. Buttons below sit outside it. */}
         <div
-          data-tap-repeat
           className="relative z-10 flex min-h-0 flex-1 touch-none flex-col px-6 pb-4 pt-6"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
