@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
+import { isNotificationSoundOn, playNotificationSound, setNotificationSoundOn } from "@/lib/notification-sound"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useAuth } from "@/lib/auth-context"
 import {
@@ -406,6 +407,9 @@ export default function SettingsPage() {
   const [testingPush, setTestingPush] = useState(false)
 
   const push = usePushNotifications()
+  // Read after mount: localStorage is not there on the server.
+  const [soundOn, setSoundOn] = useState(true)
+  useEffect(() => setSoundOn(isNotificationSoundOn()), [])
 
   /**
    * Honour ?tab= for any section, not just notifications. The profile completion checklist
@@ -1433,6 +1437,17 @@ export default function SettingsPage() {
                       checked={preferences.promotionPopups}
                       disabled={savingPushPref}
                       onChange={(checked) => saveNotificationPreference('promotionPopups', checked)}
+                    />
+                    <ToggleRow
+                      id="notificationSound"
+                      label="Notification sound"
+                      description="A short chime when a new notification arrives while UP is open. This device only."
+                      checked={soundOn}
+                      onChange={(checked) => {
+                        setNotificationSoundOn(checked)
+                        setSoundOn(checked)
+                        if (checked) playNotificationSound(true)
+                      }}
                     />
                   </div>
                 </SettingsSection>

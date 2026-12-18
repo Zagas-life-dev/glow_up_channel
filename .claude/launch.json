@@ -89,6 +89,15 @@
         "4000"
       ],
       "port": 4000
+    },
+    {
+      "name": "backend-dev-3012",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "process.env.PORT='3012';require(require('path').resolve('latest-glowup-channel/scripts/start-dev.cjs'))"
+      ],
+      "port": 3012
     }
   ]
 }

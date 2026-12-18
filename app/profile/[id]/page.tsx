@@ -48,6 +48,7 @@ import {
   RiToolsLine,
   RiSettingsLine,
   RiChat3Line,
+  RiNotification3Line,
   RiTimeLine,
   RiBookmarkLine,
   RiGiftLine,
@@ -60,6 +61,8 @@ import {
   RiVipCrownLine,
 } from "react-icons/ri"
 import { PageShell } from "@/components/layout/page-shell"
+import { useUnreadNotifications, badgeLabel } from "@/lib/use-unread-notifications"
+import { UnreadBadge } from "@/components/notifications/notification-bell"
 import { isFounderBatch } from '@/lib/roles'
 import { normalizeProfileLink, profileLinkHost } from '@/lib/profile-links'
 import { SubscribeCreatorButton } from '@/components/up/subscribe-creator-button'
@@ -311,6 +314,7 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [isOwner, setIsOwner] = useState(false)
   const { allowed: creatorPreview } = useCreatorPreview()
+  const unreadNotifications = useUnreadNotifications()
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -574,6 +578,28 @@ export default function ProfilePage() {
             <span className="hidden text-body-sm font-semibold sm:inline">Back</span>
           </button>
           <div className="flex items-center gap-1.5">
+            {isOwner && (
+              <>
+                {/* Your notifications and Talk to UP live here, at the top of your own profile. */}
+                <Link
+                  href="/notifications"
+                  aria-label={unreadNotifications > 0 ? `Notifications, ${badgeLabel(unreadNotifications)} unread` : "Notifications"}
+                  title="Notifications"
+                  className="relative flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-up-fill"
+                >
+                  <RiNotification3Line className="h-[1.35rem] w-[1.35rem]" aria-hidden />
+                  <UnreadBadge count={unreadNotifications} className="absolute right-0.5 top-0.5 ring-2 ring-up-bar" />
+                </Link>
+                <Link
+                  href="/feedback"
+                  aria-label="Talk to UP"
+                  title="Talk to UP"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-up-fill"
+                >
+                  <RiChat3Line className="h-[1.35rem] w-[1.35rem]" aria-hidden />
+                </Link>
+              </>
+            )}
             {/* <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="w-10 h-10 flex items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-card/80 hover:backdrop-blur-sm border border-transparent hover:border-border/50 transition-all">
@@ -736,19 +762,6 @@ export default function ProfilePage() {
                   >
                     <RiSettingsLine className="mr-2 h-4 w-4" aria-hidden />
                     Edit profile
-                  </Button>
-                </Link>
-              )}
-              {isOwner && (
-                /* Phones have no sidebar: Talk to UP lives here for them. */
-                <Link href="/feedback" className="min-w-0 flex-1 lg:hidden">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-11 min-h-11 w-full border-up-border-on-navy bg-up-navy-subtle text-up-on-navy hover:border-up-border-on-navy hover:bg-white/[0.12] hover:text-up-on-navy"
-                  >
-                    <RiChat3Line className="mr-2 h-4 w-4" aria-hidden />
-                    Talk to UP
                   </Button>
                 </Link>
               )}

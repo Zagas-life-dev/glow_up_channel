@@ -3,24 +3,35 @@
 /**
  * Staff desk for Talk to UP: feedback, suggestions, bug reports and listing reports.
  *
+ * Mobile first: on a phone the list and the thread are two screens (the thread
+ * has a sticky bar with Back + status, and a sticky composer at the bottom with the
+ * status chips). From lg up they sit side by side.
+ *
  * Admins, super admins and monitors read, reply and move status. The person always
  * sees replies as "UP team"; here each reply shows which teammate wrote it. Every
  * reply or status change lands in the person's notifications + push. Hiding a
  * reported listing is admin only. ?thread=<id> opens one (staff push links use it).
  */
 
-import { Suspense, useCallback, useEffect, useState } from "react"
+import { Suspense, useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { formatDistanceToNow } from "date-fns"
+import { formatDistanceToNowStrict } from "date-fns"
 import { toast } from "sonner"
-import { RiArrowLeftLine, RiChat3Line, RiEyeOffLine, RiExternalLinkLine, RiLoader4Line } from "react-icons/ri"
+import {
+  RiArrowLeftLine,
+  RiChat3Line,
+  RiEyeOffLine,
+  RiExternalLinkLine,
+  RiLoader4Line,
+  RiSendPlane2Fill,
+  RiInformationLine,
+} from "react-icons/ri"
 import { AdminShell } from "@/components/admin/admin-shell"
-import { AdminCard, AdminEmpty, AdminSkeletonRows, AdminTabs } from "@/components/admin/ui"
+import { AdminEmpty, AdminSkeletonRows } from "@/components/admin/ui"
 import { ConfirmDialog } from "@/components/up/confirm-dialog"
-import { FeedbackStatusPill } from "@/components/feedback/status-bar"
+import { FeedbackStatusPill, FeedbackTypeTile } from "@/components/feedback/status-bar"
 import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
 import { useAuth } from "@/lib/auth-context"
 import { cn } from "@/lib/utils"
 import { FEEDBACK_TYPES, statusLabel, type FeedbackStatus, type FeedbackType } from "@/lib/feedback"
@@ -38,20 +49,51 @@ import {
 
 const FILTERS: { value: DeskFilter; label: string }[] = [
   { value: "open", label: "Open" },
-  { value: "received", label: "Received" },
+  { value: "received", label: "New" },
   { value: "looking", label: "Looking into it" },
   { value: "done", label: "Done" },
   { value: "closed", label: "Closed" },
 ]
 
-const ago = (iso: string) => formatDistanceToNow(new Date(iso), { addSuffix: true })
+const MOVES: FeedbackStatus[] = ["looking", "done", "closed"]
+
+const ago = (iso: string) => formatDistanceToNowStrict(new Date(iso), { addSuffix: true })
+
+/** One row of pills that scrolls sideways instead of wrapping (thumb-friendly on phones). */
+function ChipRow({ children, label }: { children: React.ReactNode; label: string }) {
+  return (
+    <div role="group" aria-label={label} className="scrollbar-hide -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      {children}
+    </div>
+  )
+}
+
+function Chip({ active, onClick, children, disabled }: { active: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={active}
+      className={cn(
+        "inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors disabled:opacity-50",
+        active ? "border-transparent bg-up-orange font-bold text-[#0B1233]" : "border-border bg-card text-foreground hover:bg-up-fill",
+      )}
+    >
+      {children}
+    </button>
+  )
+}
 
 function ThreadDetail({ id, isAdmin, onChanged, onBack }: { id: string; isAdmin: boolean; onChanged: () => void; onBack: () => void }) {
   const [thread, setThread] = useState<DeskThread | null>(null)
   const [loading, setLoading] = useState(true)
   const [reply, setReply] = useState("")
+  const [markDone, setMarkDone] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [confirmHide, setConfirmHide] = useState(false)
+  const [showDetails, setShowDetails] = useState(false)
+  const boxRef = useRef<HTMLTextAreaElement>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -63,7 +105,7 @@ function ThreadDetail({ id, isAdmin, onChanged, onBack }: { id: string; isAdmin:
     } finally {
       setLoading(false)
     }
-    // onChanged is stable enough; re-running on it would loop.
+    // onChanged changes every render; re-running on it would loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
@@ -71,14 +113,23 @@ function ThreadDetail({ id, isAdmin, onChanged, onBack }: { id: string; isAdmin:
     void load()
   }, [load])
 
-  const send = async (status?: FeedbackStatus) => {
+  // The reply box grows with the text, up to ~5 lines, like a chat app.
+  useEffect(() => {
+    const el = boxRef.current
+    if (!el) return
+    el.style.height = "auto"
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`
+  }, [reply])
+
+  const send = async () => {
     const text = reply.trim()
     if (!text || busy) return
-    setBusy(status ? `reply-${status}` : "reply")
+    setBusy("reply")
     try {
-      setThread((await replyFromDesk(id, text, status)).thread)
+      setThread((await replyFromDesk(id, text, markDone ? "done" : null)).thread)
       setReply("")
-      toast.success(status ? `Replied and marked ${statusLabel(status).toLowerCase()}` : "Reply sent")
+      setMarkDone(false)
+      toast.success(markDone ? "Replied and marked done" : "Reply sent")
       onChanged()
     } catch (err) {
       toast.error((err as Error).message)
@@ -88,7 +139,7 @@ function ThreadDetail({ id, isAdmin, onChanged, onBack }: { id: string; isAdmin:
   }
 
   const move = async (status: FeedbackStatus) => {
-    if (busy) return
+    if (busy || thread?.status === status) return
     setBusy(`status-${status}`)
     try {
       setThread((await setDeskStatus(id, status)).thread)
@@ -105,7 +156,7 @@ function ThreadDetail({ id, isAdmin, onChanged, onBack }: { id: string; isAdmin:
     setBusy("hide")
     try {
       setThread((await hideReportedListing(id)).thread)
-      toast.success("Listing hidden. It's in Moderation → Hidden if you need it back.")
+      toast.success("Listing hidden. Restore it from Moderation → Hidden.")
       onChanged()
     } catch (err) {
       toast.error((err as Error).message)
@@ -115,105 +166,158 @@ function ThreadDetail({ id, isAdmin, onChanged, onBack }: { id: string; isAdmin:
     }
   }
 
-  if (loading && !thread) return <AdminSkeletonRows rows={4} />
-  if (!thread) return <AdminEmpty title="Conversation not found" />
+  const ctx = thread?.context || {}
+  const details = thread
+    ? ([
+        ["Email", thread.sender.email],
+        ["Page", ctx.page],
+        ["Device", ctx.device],
+        ["Screen", ctx.viewport],
+        ["Version", ctx.appVersion],
+      ].filter(([, v]) => v) as [string, string][])
+    : []
 
   return (
-    <div className="space-y-4">
-      <button type="button" onClick={onBack} className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground lg:hidden">
-        <RiArrowLeftLine className="mr-1 h-4 w-4" aria-hidden />
-        All conversations
-      </button>
+    <div className="flex min-h-[calc(100dvh-6rem)] flex-col lg:min-h-0">
+      {/* Sticky thread bar: under the admin top bar on phones, top of the column on desktop. */}
+      <div className="sticky top-14 z-10 -mx-4 flex min-h-12 items-center gap-2 border-b border-border bg-page/95 px-2 backdrop-blur-xl sm:-mx-6 sm:px-4 lg:static lg:mx-0 lg:rounded-t-xl lg:border lg:bg-card lg:px-4">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-muted lg:hidden"
+          aria-label="All conversations"
+        >
+          <RiArrowLeftLine className="h-5 w-5" aria-hidden />
+        </button>
+        <span className="min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {thread ? thread.typeLabel : "Loading…"}
+        </span>
+        {thread ? <FeedbackStatusPill status={thread.status} /> : null}
+      </div>
 
-      <AdminCard className="p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{thread.typeLabel}</span>
-          <FeedbackStatusPill status={thread.status} className="ml-auto" />
-        </div>
-        <h2 className="mt-1 text-lg font-semibold leading-snug text-foreground">{thread.subject}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          From <span className="font-medium text-foreground">{thread.sender.name}</span>
-          {thread.sender.email ? <> · {thread.sender.email}</> : null} · {ago(thread.createdAt)}
-        </p>
-        {thread.listing ? (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-muted/60 p-3 text-sm">
-            <span className="text-muted-foreground">Listing:</span>
-            <Link href={thread.listing.url} target="_blank" className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-2 hover:underline">
-              {thread.listing.title}
-              <RiExternalLinkLine className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-            {thread.listingHidden ? (
-              <span className="ml-auto text-xs font-medium text-muted-foreground">Hidden {ago(thread.listingHidden.at)}</span>
-            ) : isAdmin && thread.listing.contentType !== "resource" ? (
-              <Button type="button" variant="outline" size="sm" className="ml-auto h-9" onClick={() => setConfirmHide(true)} disabled={!!busy}>
-                <RiEyeOffLine className="mr-1.5 h-4 w-4" aria-hidden />
-                Hide listing
-              </Button>
+      {loading && !thread ? (
+        <div className="py-4"><AdminSkeletonRows rows={4} /></div>
+      ) : !thread ? (
+        <AdminEmpty title="Conversation not found" className="mt-4" />
+      ) : (
+        <>
+          <div className="flex-1 space-y-4 py-4 lg:rounded-b-xl lg:border lg:border-t-0 lg:bg-card lg:px-4">
+            <div>
+              <h2 className="text-[17px] font-semibold leading-snug text-foreground">{thread.subject}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">{thread.sender.name}</span> · {ago(thread.createdAt)}
+              </p>
+              {details.length ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowDetails((v) => !v)}
+                    aria-expanded={showDetails}
+                    className="mt-1 inline-flex min-h-9 items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    <RiInformationLine className="h-4 w-4" aria-hidden />
+                    {showDetails ? "Hide details" : "Details"}
+                  </button>
+                  {showDetails ? (
+                    <dl className="mt-1 space-y-1 rounded-lg bg-muted/60 p-3 text-xs">
+                      {details.map(([k, v]) => (
+                        <div key={k} className="flex gap-2">
+                          <dt className="w-14 shrink-0 font-medium text-muted-foreground">{k}</dt>
+                          <dd className="min-w-0 break-all text-foreground">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+
+            {thread.listing ? (
+              <div className="rounded-up-xl border border-border bg-card p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Reported listing</p>
+                <Link href={thread.listing.url} target="_blank" className="mt-0.5 flex min-h-10 items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <span className="min-w-0 flex-1 truncate">{thread.listing.title}</span>
+                  <RiExternalLinkLine className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                </Link>
+                {thread.listingHidden ? (
+                  <p className="text-xs font-medium text-muted-foreground">Hidden {ago(thread.listingHidden.at)}</p>
+                ) : isAdmin && thread.listing.contentType !== "resource" ? (
+                  <Button type="button" variant="outline" className="mt-1 h-11 w-full sm:w-auto" onClick={() => setConfirmHide(true)} disabled={!!busy}>
+                    <RiEyeOffLine className="mr-1.5 h-4 w-4" aria-hidden />
+                    Hide listing
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+
+            <ol className="space-y-2.5" aria-label="Messages">
+              {thread.messages.map((m) => (
+                <li key={m._id} className={cn("flex", m.from === "staff" ? "justify-end" : "justify-start")}>
+                  <div className={cn("max-w-[88%] rounded-2xl px-3.5 py-2.5", m.from === "staff" ? "rounded-br-md bg-up-solid text-up-on-solid" : "rounded-bl-md border border-border bg-card text-foreground")}>
+                    <p className={cn("text-[11px] font-semibold", m.from === "staff" ? "opacity-75" : "text-up-orange")}>
+                      {m.from === "staff" ? `UP team · ${m.staffName ?? "staff"}` : thread.sender.name}
+                    </p>
+                    <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{m.text}</p>
+                    <p className={cn("mt-0.5 text-[11px]", m.from === "staff" ? "opacity-60" : "text-muted-foreground")}>{ago(m.at)}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            {thread.screenshotUrl ? (
+              <a href={thread.screenshotUrl} target="_blank" rel="noopener noreferrer" className="block w-fit">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={thread.screenshotUrl} alt="Screenshot from the sender" className="max-h-48 rounded-lg border border-border object-cover" />
+              </a>
+            ) : null}
+
+            {thread.statusLog.length ? (
+              <p className="text-center text-[11px] text-muted-foreground">
+                {thread.statusLog.slice(-2).map((s) => `${statusLabel(s.status)} by ${s.by} ${ago(s.at)}`).join(" · ")}
+              </p>
             ) : null}
           </div>
-        ) : null}
-        {(thread.context.page || thread.context.device) && (
-          <dl className="mt-3 grid gap-x-4 gap-y-1 text-xs text-muted-foreground sm:grid-cols-[auto_1fr]">
-            {thread.context.page ? (<><dt className="font-medium">Page</dt><dd className="break-all">{thread.context.page}</dd></>) : null}
-            {thread.context.device ? (<><dt className="font-medium">Device</dt><dd className="break-all">{thread.context.device}</dd></>) : null}
-            {thread.context.viewport ? (<><dt className="font-medium">Screen</dt><dd>{thread.context.viewport}</dd></>) : null}
-            {thread.context.appVersion ? (<><dt className="font-medium">Version</dt><dd>{thread.context.appVersion}</dd></>) : null}
-          </dl>
-        )}
-      </AdminCard>
 
-      <ol className="space-y-3" aria-label="Messages">
-        {thread.messages.map((m) => (
-          <li key={m._id} className={cn("flex", m.from === "staff" ? "justify-end" : "justify-start")}>
-            <div className={cn("max-w-[85%] rounded-xl px-4 py-2.5", m.from === "staff" ? "bg-up-solid text-up-on-solid" : "border border-border bg-card text-foreground")}>
-              <p className={cn("text-xs font-semibold", m.from === "staff" ? "opacity-75" : "text-up-orange")}>
-                {m.from === "staff" ? `UP team · ${m.staffName ?? "staff"}` : thread.sender.name}
-              </p>
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.text}</p>
-              <p className={cn("mt-1 text-[11px]", m.from === "staff" ? "opacity-60" : "text-muted-foreground")}>{ago(m.at)}</p>
+          {/* Sticky composer: always in reach of the thumb. */}
+          <div className="sticky bottom-0 z-10 -mx-4 mt-auto border-t border-border bg-page/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:mx-0 lg:mt-3 lg:rounded-xl lg:border lg:px-4">
+            <ChipRow label="Move to">
+              {MOVES.map((s) => (
+                <Chip key={s} active={thread.status === s} onClick={() => void move(s)} disabled={!!busy}>
+                  {busy === `status-${s}` ? <RiLoader4Line className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
+                  {statusLabel(s)}
+                </Chip>
+              ))}
+            </ChipRow>
+            <div className="mt-2.5 flex items-end gap-2">
+              <textarea
+                ref={boxRef}
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void send()
+                }}
+                placeholder={`Reply to ${thread.sender.name.split(" ")[0]} as UP team`}
+                rows={1}
+                aria-label="Your reply"
+                className="min-h-11 flex-1 resize-none rounded-2xl border border-border bg-card px-3.5 py-2.5 text-[16px] leading-snug text-foreground outline-none placeholder:text-muted-foreground focus:border-up-orange"
+              />
+              <button
+                type="button"
+                onClick={() => void send()}
+                disabled={!reply.trim() || !!busy}
+                aria-label={markDone ? "Send and mark done" : "Send reply"}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-up-orange text-[#0B1233] transition-opacity hover:brightness-105 disabled:opacity-40"
+              >
+                {busy === "reply" ? <RiLoader4Line className="h-5 w-5 animate-spin" aria-hidden /> : <RiSendPlane2Fill className="h-5 w-5" aria-hidden />}
+              </button>
             </div>
-          </li>
-        ))}
-      </ol>
-      {thread.screenshotUrl ? (
-        <a href={thread.screenshotUrl} target="_blank" rel="noopener noreferrer" className="inline-block">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={thread.screenshotUrl} alt="Screenshot from the sender" className="h-40 rounded-lg border border-border object-cover" />
-        </a>
-      ) : null}
-
-      <AdminCard className="space-y-3 p-4">
-        <Textarea
-          value={reply}
-          onChange={(e) => setReply(e.target.value)}
-          placeholder={`Reply to ${thread.sender.name.split(" ")[0]} (they'll see it from "UP team")`}
-          rows={4}
-          aria-label="Your reply"
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={() => void send()} disabled={!reply.trim() || !!busy} className="h-10">
-            {busy === "reply" ? <RiLoader4Line className="mr-1.5 h-4 w-4 animate-spin" aria-hidden /> : null}
-            Reply
-          </Button>
-          <Button type="button" variant="outline" onClick={() => void send("done")} disabled={!reply.trim() || !!busy} className="h-10">
-            Reply and mark done
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3 text-sm">
-          <span className="text-muted-foreground">Move to:</span>
-          {(["looking", "done", "closed"] as FeedbackStatus[]).filter((s) => s !== thread.status).map((s) => (
-            <Button key={s} type="button" variant="ghost" size="sm" className="h-9" onClick={() => void move(s)} disabled={!!busy}>
-              {statusLabel(s)}
-            </Button>
-          ))}
-          <span className="ml-auto text-xs text-muted-foreground">Status changes notify them too.</span>
-        </div>
-        {thread.statusLog.length ? (
-          <p className="text-xs text-muted-foreground">
-            {thread.statusLog.slice(-3).map((s) => `${statusLabel(s.status)} by ${s.by} ${ago(s.at)}`).join(" · ")}
-          </p>
-        ) : null}
-      </AdminCard>
+            <label className="mt-1.5 flex min-h-9 w-fit cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" checked={markDone} onChange={(e) => setMarkDone(e.target.checked)} className="h-4 w-4 accent-[#FF6A00]" />
+              Mark done when sent
+            </label>
+          </div>
+        </>
+      )}
 
       <ConfirmDialog
         open={confirmHide}
@@ -239,8 +343,10 @@ function DeskInner() {
   const [threads, setThreads] = useState<DeskSummary[]>([])
   const [counts, setCounts] = useState<DeskCounts | null>(null)
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async () => {
+    setRefreshing(true)
     try {
       const data = await getDesk(filter, type)
       setThreads(data.threads)
@@ -249,6 +355,7 @@ function DeskInner() {
       toast.error((err as Error).message)
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }, [filter, type])
 
@@ -257,69 +364,94 @@ function DeskInner() {
     void load()
   }, [load])
 
-  const open = (id: string | null) => router.replace(id ? `${pathname}?thread=${id}` : pathname, { scroll: false })
+  // Phones swap screens, so each open/back starts at the top.
+  const open = (id: string | null) => {
+    router.replace(id ? `${pathname}?thread=${id}` : pathname, { scroll: false })
+    window.scrollTo({ top: 0 })
+  }
 
   return (
-    <AdminShell
-      allowMonitor
-      width="wide"
-      title="Talk to UP"
-      description="Feedback, suggestions, bug reports and listing reports. Replies show to the person as UP team."
-      onRefresh={() => void load()}
-    >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+    <AdminShell allowMonitor bare width="wide" title="Talk to UP" onRefresh={() => void load()} refreshing={refreshing}>
+      <div className="mb-5 hidden lg:block">
+        <h1 className="text-2xl font-semibold text-foreground">Talk to UP</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Feedback, suggestions, bug reports and listing reports. Replies show to the person as UP team.</p>
+      </div>
+
+      <div className="lg:grid lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start lg:gap-6">
         <div className={cn("space-y-3", openId && "hidden lg:block")}>
-          <AdminTabs
-            value={filter}
-            onChange={setFilter}
-            options={FILTERS.map((f) => ({ ...f, count: counts ? counts[f.value] : undefined }))}
-          />
-          <div className="flex flex-wrap gap-1.5">
-            {[{ type: null as FeedbackType | null, label: "All" }, ...FEEDBACK_TYPES.map((t) => ({ type: t.type as FeedbackType | null, label: `${t.emoji} ${t.label}` }))].map((t) => (
+          <ChipRow label="Status">
+            {FILTERS.map((f) => (
+              <Chip key={f.value} active={filter === f.value} onClick={() => setFilter(f.value)}>
+                {f.label}
+                {counts ? (
+                  <span className={cn("tabular-nums", filter === f.value ? "opacity-70" : "text-muted-foreground")}>{counts[f.value]}</span>
+                ) : null}
+              </Chip>
+            ))}
+          </ChipRow>
+          <ChipRow label="Type">
+            {[{ type: null as FeedbackType | null, label: "All types" }, ...FEEDBACK_TYPES.map((t) => ({ type: t.type as FeedbackType | null, label: t.short }))].map((t) => (
               <button
                 key={t.label}
                 type="button"
                 onClick={() => setType(t.type)}
+                aria-pressed={type === t.type}
                 className={cn(
-                  "min-h-8 rounded-full border px-3 text-xs font-medium",
-                  type === t.type ? "border-transparent bg-up-solid text-up-on-solid" : "border-border bg-card text-foreground hover:bg-muted",
+                  "min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors",
+                  type === t.type ? "bg-up-solid font-semibold text-up-on-solid" : "text-muted-foreground hover:bg-up-fill hover:text-foreground",
                 )}
               >
                 {t.label}
               </button>
             ))}
-          </div>
+          </ChipRow>
+
+          {counts && counts.unread > 0 ? (
+            <p className="text-xs font-medium text-up-orange">{counts.unread} waiting on a reply</p>
+          ) : null}
+
           {loading ? (
             <AdminSkeletonRows rows={6} />
           ) : threads.length === 0 ? (
             <AdminEmpty icon={RiChat3Line} title="Nothing here" description={filter === "open" ? "No open conversations. Nice." : "No conversations with this status."} />
           ) : (
-            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            <ul className="space-y-2">
               {threads.map((t) => (
                 <li key={t._id}>
                   <button
                     type="button"
                     onClick={() => open(t._id)}
-                    className={cn("block w-full px-4 py-3 text-left transition-colors hover:bg-muted/60", openId === t._id && "bg-muted", t.unread && "font-semibold")}
+                    className={cn(
+                      "block w-full rounded-up-xl border bg-card px-3.5 py-3 text-left transition-colors active:bg-up-fill lg:hover:bg-up-fill",
+                      openId === t._id ? "border-up-orange" : "border-border",
+                    )}
                   >
-                    <div className="flex items-center gap-2">
-                      {t.unread ? <span className="h-2 w-2 shrink-0 rounded-full bg-up-orange" aria-label="Needs a reply" /> : null}
-                      <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t.typeLabel}</span>
-                      <span className="ml-auto text-[11px] text-muted-foreground">{ago(t.lastMessageAt)}</span>
+                    <div className="flex gap-3">
+                      <span className="relative h-fit">
+                        <FeedbackTypeTile type={t.type} className="h-10 w-10" />
+                        {t.unread ? <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-card bg-up-orange" aria-label="Needs a reply" /> : null}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">{t.typeLabel}</span>
+                          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{ago(t.lastMessageAt)}</span>
+                        </div>
+                        <p className={cn("mt-0.5 line-clamp-2 text-[15px] leading-snug text-foreground", t.unread ? "font-bold" : "font-semibold")}>{t.subject}</p>
+                        {t.preview ? (
+                          <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">
+                            {t.preview.from === "staff" ? <span className="font-semibold text-up-orange-ink">UP team: </span> : null}{t.preview.text}
+                          </p>
+                        ) : null}
+                        <div className="mt-2"><FeedbackStatusPill status={t.status} /></div>
+                      </div>
                     </div>
-                    <p className="mt-0.5 line-clamp-1 text-sm text-foreground">{t.subject}</p>
-                    {t.preview ? (
-                      <p className="line-clamp-1 text-xs font-normal text-muted-foreground">
-                        {t.preview.from === "staff" ? "UP team: " : ""}{t.preview.text}
-                      </p>
-                    ) : null}
-                    <div className="mt-1.5"><FeedbackStatusPill status={t.status} /></div>
                   </button>
                 </li>
               ))}
             </ul>
           )}
         </div>
+
         <div className={cn(!openId && "hidden lg:block")}>
           {openId ? (
             <ThreadDetail key={openId} id={openId} isAdmin={isAdmin} onChanged={() => void load()} onBack={() => open(null)} />

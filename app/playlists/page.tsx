@@ -31,6 +31,7 @@ import { getCategory } from "@/lib/categories"
 import { pickedForYou, searchShelf, topCategoriesFor } from "@/lib/playlist-search"
 import { rankingProfileFrom } from "@/hooks/use-personalized-ranking"
 import { profileUser } from "@/lib/nlp/profile-text"
+import PlaylistInvitations from "@/components/playlists/playlist-invitations"
 
 type TabType = "my" | "shared" | "saved" | "public" | "subscriptions"
 
@@ -382,6 +383,7 @@ function PlaylistsPageInner() {
           ) : null}
 
           <main className="pt-4">
+            {isAuthenticated ? <PlaylistInvitations highlight={searchParams.get("invite")} /> : null}
             {activeTab !== "subscriptions" && !isLoading ? (
               narrowed ? (
                 <div className="mb-4">

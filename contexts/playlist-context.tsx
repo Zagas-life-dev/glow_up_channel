@@ -159,7 +159,8 @@ interface PlaylistContextType {
   removeFromPlaylist: (playlistId: string, itemId: string) => Promise<void>
   inviteCollaborator: (playlistId: string, email: string, role: 'editor' | 'viewer') => Promise<void>
   removeCollaborator: (playlistId: string, collaboratorId: string) => Promise<void>
-  acceptInvitation: (playlistId: string) => Promise<void>
+  /** Accepts, refreshes Mine/Saved, and says where the list landed: viewer → Saved, editor → Mine. */
+  acceptInvitation: (playlistId: string) => Promise<{ playlistId: string; role: 'editor' | 'viewer' }>
   declineInvitation: (playlistId: string) => Promise<void>
   savePlaylist: (playlistId: string) => Promise<void>
   unsavePlaylist: (playlistId: string) => Promise<void>
@@ -648,7 +649,7 @@ export function PlaylistProvider({ children }: { children: ReactNode }) {
   }, [getAuthHeaders, fetchPlaylists])
 
   // Accept invitation
-  const acceptInvitation = useCallback(async (playlistId: string): Promise<void> => {
+  const acceptInvitation = useCallback(async (playlistId: string): Promise<{ playlistId: string; role: 'editor' | 'viewer' }> => {
     const response = await fetch(`${API_BASE_URL}/api/playlists/${playlistId}/accept`, {
       method: 'POST',
       headers: getAuthHeaders()
@@ -662,10 +663,10 @@ export function PlaylistProvider({ children }: { children: ReactNode }) {
 
     trackInvitationRespond(playlistId)
 
-    // Refresh data
-    await fetchPlaylists()
-    await fetchInvitations()
-  }, [getAuthHeaders, fetchPlaylists, fetchInvitations])
+    // Refresh data: editors find it in Mine, viewers in Saved.
+    await Promise.all([fetchPlaylists(), fetchSavedPlaylists(), fetchInvitations()])
+    return { playlistId: result.data?.playlistId || playlistId, role: result.data?.role === 'viewer' ? 'viewer' : 'editor' }
+  }, [getAuthHeaders, fetchPlaylists, fetchSavedPlaylists, fetchInvitations])
 
   // Decline invitation
   const declineInvitation = useCallback(async (playlistId: string): Promise<void> => {

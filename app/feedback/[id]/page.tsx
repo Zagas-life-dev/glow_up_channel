@@ -5,11 +5,11 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { RiArrowLeftLine, RiLoader4Line, RiSendPlane2Line } from "react-icons/ri"
+import { RiArrowLeftLine, RiExternalLinkLine, RiLoader4Line, RiSendPlane2Fill } from "react-icons/ri"
 import { PageShell } from "@/components/layout/page-shell"
-import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
-import { FeedbackStatusBar, FeedbackStatusPill } from "@/components/feedback/status-bar"
+import { AuthRequiredCard } from "@/components/auth-required-card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { FeedbackStatusBar, FeedbackStatusPill, feedbackIcon } from "@/components/feedback/status-bar"
 import { useAuth } from "@/lib/auth-context"
 import { cn } from "@/lib/utils"
 import { getFeedbackThread, replyToFeedback, type FeedbackThread } from "@/lib/feedback"
@@ -59,6 +59,15 @@ export default function FeedbackThreadPage() {
     if (count > 1) endRef.current?.scrollIntoView({ block: "end" })
   }, [count])
 
+  const boxRef = useRef<HTMLTextAreaElement>(null)
+  // The reply box grows with the text, like a chat app.
+  useEffect(() => {
+    const el = boxRef.current
+    if (!el) return
+    el.style.height = "auto"
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`
+  }, [reply])
+
   const send = async () => {
     const text = reply.trim()
     if (!text || sending) return
@@ -74,52 +83,70 @@ export default function FeedbackThreadPage() {
     }
   }
 
+  if (!isAuthenticated && !authLoading) {
+    return <AuthRequiredCard description="Sign in to see this conversation." showSignUp />
+  }
+
+  const TypeIcon = thread ? feedbackIcon(thread.type) : null
+
   return (
     <PageShell className="font-sans">
-      <div className="mx-auto max-w-2xl py-6 sm:px-2">
-        <Link href="/feedback" className="mb-4 inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground">
-          <RiArrowLeftLine className="mr-1 h-4 w-4" aria-hidden />
-          Talk to UP
+      <div className="mx-auto max-w-2xl pb-6">
+        <Link
+          href="/feedback"
+          className="-ml-2 mb-1 mt-1 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-muted-foreground transition-colors hover:bg-up-fill hover:text-foreground"
+        >
+          <RiArrowLeftLine className="h-5 w-5" aria-hidden />
+          <span className="text-body-sm font-semibold">Talk to UP</span>
         </Link>
 
-        {!isAuthenticated && !authLoading ? (
-          <p className="text-sm text-muted-foreground">
-            <Link href={`/login?callbackUrl=/feedback/${id}`} className="font-semibold text-foreground underline">Sign in</Link> to see this conversation.
-          </p>
-        ) : loading ? (
-          <div className="flex justify-center py-16">
-            <RiLoader4Line className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Loading" />
+        {loading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-[188px] w-full rounded-up-2xl" />
+            <Skeleton className="h-16 w-3/4 rounded-up-xl" />
           </div>
         ) : error || !thread ? (
-          <p className="text-sm text-destructive">{error || "Conversation not found."}</p>
+          <div className="rounded-up-xl border border-border bg-card p-6 text-center text-sm text-foreground">{error || "Conversation not found."}</div>
         ) : (
           <>
-            <div className="rounded-up-lg border border-border bg-card p-4">
-              <div className="flex items-center gap-2">
-                <span className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{thread.typeLabel}</span>
-                <FeedbackStatusPill status={thread.status} className="ml-auto" />
+            <header className="relative overflow-hidden rounded-up-2xl bg-up-navy px-5 pb-5 pt-5 text-up-on-navy sm:px-7 sm:pt-6">
+              <div aria-hidden className="pointer-events-none absolute inset-0">
+                <div className="absolute -right-24 -top-28 h-64 w-64 rounded-full bg-up-orange opacity-20 blur-3xl" />
               </div>
-              <h1 className="mt-1 font-display text-xl font-bold leading-snug text-foreground">{thread.subject}</h1>
-              {thread.listing ? (
-                <Link href={thread.listing.url} className="mt-2 inline-block text-sm font-medium text-up-orange underline-offset-2 hover:underline">
-                  {thread.listing.title}
-                </Link>
-              ) : null}
-              <div className="mt-4">
-                <FeedbackStatusBar status={thread.status} showLabels />
+              <div className="relative">
+                <div className="flex items-center gap-2">
+                  <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-up-orange">
+                    {TypeIcon ? <TypeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden /> : null}
+                    <span className="truncate">{thread.typeLabel}</span>
+                  </p>
+                  <FeedbackStatusPill status={thread.status} onNavy />
+                </div>
+                <h1 className="mt-2 line-clamp-4 font-display text-[20px] font-bold leading-snug text-up-on-navy sm:text-[24px]">{thread.subject}</h1>
+                {thread.listing ? (
+                  <Link
+                    href={thread.listing.url}
+                    className="mt-3 flex min-h-11 items-center gap-2 rounded-up-lg bg-up-navy-subtle px-3 text-sm font-semibold text-up-on-navy transition-colors hover:ring-1 hover:ring-inset hover:ring-up-border-on-navy"
+                  >
+                    <span className="min-w-0 flex-1 truncate">{thread.listing.title}</span>
+                    <RiExternalLinkLine className="h-4 w-4 shrink-0 text-up-on-navy-muted" aria-hidden />
+                  </Link>
+                ) : null}
+                <div className="mt-5">
+                  <FeedbackStatusBar status={thread.status} showLabels onNavy />
+                </div>
               </div>
-            </div>
+            </header>
 
             <ol className="mt-5 space-y-3" aria-label="Messages">
               {thread.messages.map((m) => (
                 <li key={m._id} className={cn("flex", m.from === "user" ? "justify-end" : "justify-start")}>
                   <div
                     className={cn(
-                      "max-w-[85%] rounded-up-lg px-4 py-2.5",
-                      m.from === "user" ? "bg-up-solid text-up-on-solid" : "border border-border bg-card text-foreground",
+                      "max-w-[85%] rounded-up-xl px-4 py-2.5",
+                      m.from === "user" ? "rounded-br-md bg-up-solid text-up-on-solid" : "rounded-bl-md border border-border bg-card text-foreground",
                     )}
                   >
-                    <p className={cn("text-[12px] font-semibold", m.from === "user" ? "opacity-75" : "text-up-orange")}>{m.author}</p>
+                    <p className={cn("text-[12px] font-bold", m.from === "user" ? "opacity-70" : "text-up-orange-ink")}>{m.from === "user" ? "You" : m.author}</p>
                     <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{m.text}</p>
                     <p className={cn("mt-1 text-[11px] tabular-nums", m.from === "user" ? "opacity-60" : "text-muted-foreground")}>{stamp(m.at)}</p>
                   </div>
@@ -133,33 +160,41 @@ export default function FeedbackThreadPage() {
               </a>
             ) : null}
             {thread.lastMessageFrom === "user" && thread.status !== "closed" ? (
-              <p className="mt-3 text-center text-[13px] text-muted-foreground">We&apos;ll reply here and in your notifications.</p>
+              <p className="mt-4 text-center text-[13px] text-muted-foreground">We&apos;ll reply here and in your notifications.</p>
             ) : null}
             <div ref={endRef} />
 
             {thread.status === "closed" ? (
-              <p className="mt-6 rounded-up-lg bg-up-fill p-4 text-center text-sm text-muted-foreground">
-                This conversation is closed. <Link href="/feedback/new" className="font-semibold text-foreground underline">Start a new one</Link> if you need us.
-              </p>
+              <div className="mt-6 rounded-up-xl bg-up-fill p-4 text-center text-sm text-muted-foreground">
+                This conversation is closed.{" "}
+                <Link href="/feedback/new" className="font-semibold text-foreground underline underline-offset-2">Start a new one</Link> if you need us.
+              </div>
             ) : (
               <div className="mt-6">
-                <Textarea
-                  value={reply}
-                  onChange={(e) => setReply(e.target.value)}
-                  placeholder={thread.status === "done" ? "Still a problem? Reply to open it again" : "Write a reply"}
-                  rows={3}
-                  aria-label="Your reply"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send()
-                  }}
-                />
-                {sendError ? <p className="mt-2 text-sm text-destructive">{sendError}</p> : null}
-                <div className="mt-2 flex justify-end">
-                  <Button type="button" onClick={() => void send()} disabled={!reply.trim() || sending} className="h-10">
-                    {sending ? <RiLoader4Line className="mr-1.5 h-4 w-4 animate-spin" aria-hidden /> : <RiSendPlane2Line className="mr-1.5 h-4 w-4" aria-hidden />}
-                    Send
-                  </Button>
+                <div className="flex items-end gap-2">
+                  <textarea
+                    ref={boxRef}
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    placeholder={thread.status === "done" ? "Still a problem? Reply to open it again" : "Write a reply"}
+                    rows={1}
+                    aria-label="Your reply"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send()
+                    }}
+                    className="min-h-12 flex-1 resize-none rounded-up-xl border border-border bg-card px-4 py-3 text-[16px] leading-snug text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-up-orange"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void send()}
+                    disabled={!reply.trim() || sending}
+                    aria-label="Send reply"
+                    className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-up-orange text-[#0B1233] transition-opacity hover:brightness-105 disabled:opacity-40"
+                  >
+                    {sending ? <RiLoader4Line className="h-5 w-5 animate-spin" aria-hidden /> : <RiSendPlane2Fill className="h-5 w-5" aria-hidden />}
+                  </button>
                 </div>
+                {sendError ? <p className="mt-2 text-sm text-foreground">{sendError}</p> : null}
               </div>
             )}
           </>

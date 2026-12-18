@@ -51,7 +51,7 @@ const p = (id: string) => `/playlists/${encodeURIComponent(id)}`
 
 export const createInviteLink = (id: string) => request<{ inviteLink: { token: string; expiresAt: string } }>("POST", `${p(id)}/invite-link`)
 export const revokeInviteLink = (id: string) => request<object>("DELETE", `${p(id)}/invite-link`)
-export const joinGroup = (token: string) => request<{ playlistId: string; already: boolean }>("POST", `/playlists/join/${encodeURIComponent(token)}`)
+export const joinGroup = (token: string) => request<{ playlistId: string; already?: boolean; role?: "viewer" | "editor" }>("POST", `/playlists/join/${encodeURIComponent(token)}`)
 export const getGroupActivity = (id: string) => request<{ activity: GroupActivity[] }>("GET", `${p(id)}/activity`)
 export const getGroupTracking = (id: string) =>
   request<{ memberCount: number; myStatusVisible: boolean | null; items: GroupTrackingItem[] }>("GET", `${p(id)}/tracking`)

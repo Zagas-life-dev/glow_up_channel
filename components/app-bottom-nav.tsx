@@ -19,6 +19,8 @@ import {
   RiUserAddLine,
 } from "react-icons/ri"
 import { cn } from "@/lib/utils"
+import { useUnreadNotifications } from "@/lib/use-unread-notifications"
+import { UnreadBadge } from "@/components/notifications/notification-bell"
 import { useGoBack } from "@/hooks/use-go-back"
 import { useNavAudience } from "@/hooks/use-nav-audience"
 import { useIsKnownVisitor } from "@/lib/visitor-state"
@@ -70,6 +72,8 @@ export default function AppBottomNav() {
   const pathname = usePathname()
   const { isMember, userId } = useNavAudience()
   const goBack = useGoBack()
+  // Notifications live on the profile page, so their unread count sits on the Profile tab.
+  const unreadNotifications = useUnreadNotifications()
 
   const known = useIsKnownVisitor()
   const items: NavItem[] = isMember
@@ -143,6 +147,9 @@ export default function AppBottomNav() {
                 />
                 {/* Santa hat / bunny ears on the active tab, in season. */}
                 {wearsTopper && <SeasonalLogoTopper size="sm" />}
+                {item.kind === "link" && item.name === "Profile" && isMember ? (
+                  <UnreadBadge count={unreadNotifications} className="absolute -right-0.5 -top-1" />
+                ) : null}
               </span>
               <span
                 className={cn(

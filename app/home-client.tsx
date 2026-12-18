@@ -58,7 +58,6 @@ import { useViewingCountry, viewingCountryName, withViewingCountryParam } from "
 import LandingPage from "@/components/landing/landing-page"
 import { WeeklyGoalCard } from "@/components/progress/weekly-goal-card"
 import { CategoryPicker } from "@/components/categories/category-picker"
-import { NotificationBell } from "@/components/notifications/notification-bell"
 import { CategoryTour } from "@/components/categories/category-tour"
 import { ResourcesBrowser } from "@/components/resources/resources-browser"
 import { getCategory } from "@/lib/categories"
@@ -584,7 +583,6 @@ export default function Home() {
             compact
           />
           {/* Phones only: desktop has the Notifications row in the sidebar. */}
-          {isAuthenticated ? <NotificationBell className="-mr-1.5 lg:hidden" /> : null}
         </div>
       </div>
 

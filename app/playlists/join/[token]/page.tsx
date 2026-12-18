@@ -10,6 +10,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { RiGroupLine, RiLoader4Line } from "react-icons/ri"
+import { toast } from "sonner"
 import { PageShell } from "@/components/layout/page-shell"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/lib/auth-context"
@@ -27,7 +28,10 @@ function JoinGroupPageInner() {
     let live = true
     joinGroup(token)
       .then((d) => {
-        if (live) router.replace(`/playlists/${d.playlistId}`)
+        if (!live) return
+        // Viewers find it in Saved, editors in Mine (the backend files it on join).
+        if (!d.already) toast.success(d.role === "editor" ? "Joined. It's in your Mine playlists." : "Joined. It's in your Saved playlists.")
+        router.replace(`/playlists/${d.playlistId}`)
       })
       .catch((err) => live && setError((err as Error).message || "This invite link is not valid."))
     return () => {

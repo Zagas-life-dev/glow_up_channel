@@ -27,7 +27,6 @@ import {
   RiSettings3Line,
   RiMoonLine,
   RiSunLine,
-  RiNotification3Line,
   RiChat3Line,
 } from "react-icons/ri"
 import { useUnreadNotifications } from "@/lib/use-unread-notifications"
@@ -47,7 +46,6 @@ const mainNavItems = [
   { name: "Playlist", icon: RiPlayList2Fill, path: "/playlists" },
   { name: "Search", icon: RiSearchLine, path: "/search" },
   { name: "Tracker", icon: RiCheckboxCircleLine, path: "/tracker" },
-  { name: "Notifications", icon: RiNotification3Line, path: "/notifications" },
 ]
 
 /**
@@ -171,20 +169,15 @@ export default function AppSidebar({ isCollapsed, onToggleCollapse }: AppSidebar
           {(isMember ? mainNavItems : guestNavItems).map((item) => {
             const active = isActive(item.path)
             const Icon = item.icon
-            const badge = item.path === "/notifications" ? unreadNotifications : 0
             return (
               <Link
                 key={item.path}
                 href={item.path}
                 title={isCollapsed ? item.name : undefined}
-                aria-label={badge > 0 ? `${item.name}, ${badge > 99 ? "99+" : badge} unread` : undefined}
-                className={cn(navLinkClass({ isCollapsed, active }), "relative")}
+                className={navLinkClass({ isCollapsed, active })}
               >
                 <Icon className="h-5 w-5 shrink-0" aria-hidden />
-                {!isCollapsed && <span className="min-w-0 flex-1 truncate">{item.name}</span>}
-                {badge > 0 ? (
-                  <UnreadBadge count={badge} className={isCollapsed ? "absolute right-1 top-1" : "shrink-0"} />
-                ) : null}
+                {!isCollapsed && <span className="truncate">{item.name}</span>}
               </Link>
             )
           })}
@@ -239,13 +232,16 @@ export default function AppSidebar({ isCollapsed, onToggleCollapse }: AppSidebar
             <div>
               {!isCollapsed ? <p className={sectionLabel}>Library</p> : <div className="my-3 h-px bg-up-border-on-navy" aria-hidden />}
               <div className="space-y-[3px]">
+                {/* Notifications live on the profile page; its unread count shows here. */}
                 <Link
                   href={`/profile/${user._id}`}
                   title={isCollapsed ? "My Profile" : undefined}
-                  className={navLinkClass({ isCollapsed, active: profileActive })}
+                  aria-label={unreadNotifications > 0 ? `My profile, ${unreadNotifications > 99 ? "99+" : unreadNotifications} unread notifications` : undefined}
+                  className={cn(navLinkClass({ isCollapsed, active: profileActive }), "relative")}
                 >
                   <RiUserLine className="h-5 w-5 shrink-0" aria-hidden />
-                  {!isCollapsed && <span className="truncate">My profile</span>}
+                  {!isCollapsed && <span className="min-w-0 flex-1 truncate">My profile</span>}
+                  <UnreadBadge count={unreadNotifications} className={isCollapsed ? "absolute right-1 top-1" : "shrink-0"} />
                 </Link>
                 <Link
                   href="/feedback"

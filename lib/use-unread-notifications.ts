@@ -6,11 +6,17 @@
  * One poll for the whole app: every 60 s while the tab is visible, again when it
  * comes back into focus, and straight away after the notifications page marks
  * something read (refreshUnreadNotifications). Signed out = 0, no requests.
+ *
+ * When a poll finds the count went up, a new notification came in: play the
+ * chime (lib/notification-sound) and count it toward the next push ask
+ * (lib/prompt-cadence). The first count after start is the baseline, never new.
  */
 
 import { useEffect, useSyncExternalStore } from "react"
 import { useAuth } from "@/lib/auth-context"
 import { getUnreadCount } from "@/lib/subscriptions"
+import { bindNotificationSoundUnlock, playNotificationSound } from "@/lib/notification-sound"
+import { notePushNotifications } from "@/lib/prompt-cadence"
 
 const POLL_MS = 60_000
 
@@ -18,6 +24,8 @@ let unread = 0
 let subscribers = 0
 let timer: ReturnType<typeof setInterval> | null = null
 let inFlight = false
+/** A poll has set the baseline since start; only rises after it are new notifications. */
+let baselineSet = false
 const listeners = new Set<() => void>()
 
 function emit(next: number) {
@@ -31,7 +39,13 @@ async function fetchCount() {
   inFlight = true
   try {
     const data = await getUnreadCount()
-    emit(Math.max(0, Number(data.unread) || 0))
+    const next = Math.max(0, Number(data.unread) || 0)
+    if (baselineSet && next > unread) {
+      playNotificationSound()
+      notePushNotifications(next - unread)
+    }
+    baselineSet = true
+    emit(next)
   } catch {
     // Offline or signed out mid-session: keep the last number.
   } finally {
@@ -44,6 +58,8 @@ function onVisible() {
 }
 
 function start() {
+  baselineSet = false
+  bindNotificationSoundUnlock()
   void fetchCount()
   timer = setInterval(() => void fetchCount(), POLL_MS)
   document.addEventListener("visibilitychange", onVisible)

@@ -1,5 +1,8 @@
 "use client"
 
+import type { IconType } from "react-icons"
+import { RiBug2Line, RiChat3Line, RiFlag2Line, RiLightbulbFlashLine } from "react-icons/ri"
+
 /**
  * Talk to UP: feedback, suggestions, bug reports and listing reports, each a thread.
  * Backend: latest-glowup-channel/src/routes/feedback.js (feedbackService).
@@ -34,11 +37,12 @@ export type FeedbackThread = {
 
 export type FeedbackSummary = Omit<FeedbackThread, "messages"> & { preview: { author: string; text: string } | null }
 
-export const FEEDBACK_TYPES: { type: FeedbackType; label: string; desc: string; emoji: string }[] = [
-  { type: "suggestion", label: "Suggest something", desc: "An idea or a feature you'd like", emoji: "💡" },
-  { type: "bug", label: "Something's broken", desc: "A page, button or link isn't working", emoji: "🐞" },
-  { type: "listing_report", label: "Report a listing", desc: "Dead link, closed, wrong or a scam", emoji: "🚩" },
-  { type: "feedback", label: "General feedback", desc: "Anything else you want us to know", emoji: "💬" },
+/** Icons, never emojis: UP's interface uses react-icons only. `short` is for filter chips. */
+export const FEEDBACK_TYPES: { type: FeedbackType; label: string; short: string; desc: string; icon: IconType }[] = [
+  { type: "suggestion", label: "Suggest something", short: "Suggestions", desc: "An idea or a feature you'd like", icon: RiLightbulbFlashLine },
+  { type: "bug", label: "Something's broken", short: "Bugs", desc: "A page, button or link isn't working", icon: RiBug2Line },
+  { type: "listing_report", label: "Report a listing", short: "Listing reports", desc: "Dead link, closed, wrong or a scam", icon: RiFlag2Line },
+  { type: "feedback", label: "General feedback", short: "Feedback", desc: "Anything else you want us to know", icon: RiChat3Line },
 ]
 
 export const REPORT_REASONS: { reason: ReportReason; label: string }[] = [

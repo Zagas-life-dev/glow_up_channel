@@ -9,13 +9,14 @@
  */
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
-import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
-import { RiArrowLeftLine, RiImageAddLine, RiCloseLine, RiLoader4Line } from "react-icons/ri"
+import { RiArrowLeftLine, RiArrowRightSLine, RiImageAddLine, RiCloseLine, RiLoader4Line, RiShieldCheckLine } from "react-icons/ri"
 import { PageShell } from "@/components/layout/page-shell"
+import { AuthRequiredCard } from "@/components/auth-required-card"
+import { FeedbackTypeTile, SectionEyebrow } from "@/components/feedback/status-bar"
+import { useGoBack } from "@/lib/navigation/in-app-history"
 import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
 import { useAuth } from "@/lib/auth-context"
 import { cn } from "@/lib/utils"
 import {
@@ -94,52 +95,55 @@ function NewFeedbackInner() {
   }
 
   if (!isAuthenticated && !authLoading) {
-    const back = `/feedback/new?${params.toString()}`
-    return (
-      <p className="text-sm text-muted-foreground">
-        <Link href={`/login?callbackUrl=${encodeURIComponent(back)}`} className="font-semibold text-foreground underline">Sign in</Link> to talk to us.
-      </p>
-    )
+    return <AuthRequiredCard description="Send us ideas, problems and reports, and follow every reply." showSignUp />
   }
 
   // Step 1: what's it about? (Listing reports start from the listing itself.)
   if (!type) {
     return (
       <>
-        <h1 className="font-display text-[26px] font-bold text-foreground">What&apos;s this about?</h1>
-        <div className="mt-5 grid gap-3">
+        <SectionEyebrow>Talk to UP</SectionEyebrow>
+        <h1 className="mt-1 font-display text-[28px] font-bold leading-tight text-foreground">What&apos;s this about?</h1>
+        <div className="mt-5 grid gap-2.5">
           {FEEDBACK_TYPES.filter((t) => t.type !== "listing_report" || listing).map((t) => (
             <button
               key={t.type}
               type="button"
               onClick={() => setType(t.type)}
-              className="flex min-h-16 items-center gap-3 rounded-up-lg border border-border bg-card p-4 text-left transition-colors hover:bg-up-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-up-orange"
+              className="group flex min-h-[72px] items-center gap-3.5 rounded-up-xl border border-border bg-card p-3.5 text-left transition-colors hover:bg-up-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-up-orange"
             >
-              <span className="text-2xl" aria-hidden>{t.emoji}</span>
-              <span>
-                <span className="block font-semibold text-foreground">{t.label}</span>
-                <span className="block text-[13px] text-muted-foreground">{t.desc}</span>
+              <FeedbackTypeTile type={t.type} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold leading-snug text-foreground group-hover:text-up-orange-ink">{t.label}</span>
+                <span className="mt-0.5 block text-[13px] text-muted-foreground">{t.desc}</span>
               </span>
+              <RiArrowRightSLine className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
             </button>
           ))}
         </div>
         {!listing ? (
-          <p className="mt-4 text-[13px] text-muted-foreground">To report a listing, open it and tap <b>Report this listing</b> at the bottom.</p>
+          <p className="mt-4 text-[13px] text-muted-foreground">To report a listing, open it and tap <span className="font-semibold text-foreground">Report this listing</span> at the bottom.</p>
         ) : null}
       </>
     )
   }
 
   const prompt = PROMPT[type]
+  const typeInfo = FEEDBACK_TYPES.find((t) => t.type === type)!
   return (
     <>
-      {!initialType ? (
-        <button type="button" onClick={() => setType(null)} className="mb-3 inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground">
-          <RiArrowLeftLine className="mr-1 h-4 w-4" aria-hidden />
-          Change topic
-        </button>
-      ) : null}
-      <h1 className="font-display text-[24px] font-bold leading-tight text-foreground">{prompt.title}</h1>
+      <div className="flex items-center gap-3">
+        <FeedbackTypeTile type={type} />
+        <div className="min-w-0 flex-1">
+          <SectionEyebrow>{typeInfo.label}</SectionEyebrow>
+          {!initialType ? (
+            <button type="button" onClick={() => setType(null)} className="text-[13px] font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+              Change topic
+            </button>
+          ) : null}
+        </div>
+      </div>
+      <h1 className="mt-4 font-display text-[26px] font-bold leading-tight text-foreground">{prompt.title}</h1>
 
       {type === "listing_report" ? (
         <div className="mt-5 flex flex-wrap gap-2" role="radiogroup" aria-label="What's wrong">
@@ -152,7 +156,7 @@ function NewFeedbackInner() {
               onClick={() => setReason(r.reason)}
               className={cn(
                 "min-h-10 rounded-full border px-4 text-sm font-medium transition-colors",
-                reason === r.reason ? "border-transparent bg-up-solid text-up-on-solid" : "border-border bg-card text-foreground hover:bg-up-fill",
+                reason === r.reason ? "border-transparent bg-up-orange font-bold text-[#0B1233]" : "border-border bg-card text-foreground hover:bg-up-fill",
               )}
             >
               {r.label}
@@ -161,21 +165,25 @@ function NewFeedbackInner() {
         </div>
       ) : null}
 
-      <Textarea
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        placeholder={prompt.placeholder}
-        rows={type === "listing_report" ? 3 : 6}
-        maxLength={MAX_LEN + 200}
-        className="mt-5 text-[15px]"
-        aria-label={prompt.title}
-      />
-      <div className="mt-1 flex justify-end text-[12px] tabular-nums text-muted-foreground">
-        {trimmed.length > MAX_LEN - 300 ? `${trimmed.length.toLocaleString()} / ${MAX_LEN.toLocaleString()}` : null}
+      <div className="mt-5 rounded-up-xl border border-border bg-card p-1 transition-colors focus-within:border-up-orange">
+        <textarea
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder={prompt.placeholder}
+          rows={type === "listing_report" ? 3 : 6}
+          maxLength={MAX_LEN + 200}
+          className="block w-full resize-none rounded-up-lg bg-transparent px-3 py-2.5 text-[16px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
+          aria-label={prompt.title}
+        />
+        {trimmed.length > MAX_LEN - 300 ? (
+          <div className="px-3 pb-2 text-right text-[12px] tabular-nums text-muted-foreground">
+            {trimmed.length.toLocaleString()} / {MAX_LEN.toLocaleString()}
+          </div>
+        ) : null}
       </div>
 
       {type === "bug" || type === "suggestion" ? (
-        <div className="mt-2">
+        <div className="mt-3">
           <input
             ref={fileRef}
             type="file"
@@ -207,7 +215,7 @@ function NewFeedbackInner() {
               </button>
             </div>
           ) : (
-            <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} className="h-10">
+            <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} className="h-10 rounded-full">
               <RiImageAddLine className="mr-1.5 h-4 w-4" aria-hidden />
               Add a screenshot
             </Button>
@@ -217,21 +225,37 @@ function NewFeedbackInner() {
 
       {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
 
-      <Button type="button" onClick={() => void submit()} disabled={!canSend} className="mt-6 h-12 w-full text-base">
+      <Button
+        type="button"
+        onClick={() => void submit()}
+        disabled={!canSend}
+        className="mt-6 h-12 w-full rounded-full bg-up-orange text-base font-bold text-[#0B1233] hover:bg-up-orange hover:brightness-105 disabled:opacity-40"
+      >
         {sending ? <RiLoader4Line className="mr-2 h-5 w-5 animate-spin" aria-hidden /> : null}
         {type === "listing_report" ? "Send report" : "Send to UP"}
       </Button>
-      <p className="mt-3 text-center text-[12px] text-muted-foreground">
-        We add the page you were on and your device type so we can fix things faster.
+      <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[12px] text-muted-foreground">
+        <RiShieldCheckLine className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
+        We add the page you were on and your device type, so we can fix things faster.
       </p>
     </>
   )
 }
 
 export default function NewFeedbackPage() {
+  const goBack = useGoBack()
   return (
     <PageShell className="font-sans">
-      <div className="mx-auto max-w-xl py-6 sm:px-2">
+      <div className="mx-auto max-w-xl pb-6 sm:px-2">
+        <button
+          type="button"
+          onClick={goBack}
+          className="-ml-2 mb-2 mt-1 flex min-h-11 min-w-11 items-center gap-2 rounded-full px-2 text-muted-foreground transition-colors hover:bg-up-fill hover:text-foreground"
+          aria-label="Go back"
+        >
+          <RiArrowLeftLine className="h-5 w-5" aria-hidden />
+          <span className="text-body-sm font-semibold">Back</span>
+        </button>
         <Suspense fallback={<div className="min-h-[50vh]" aria-busy="true" />}>
           <NewFeedbackInner />
         </Suspense>

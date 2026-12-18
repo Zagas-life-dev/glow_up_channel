@@ -43,3 +43,63 @@ export function snoozePrompt(name: CadencedPrompt, now = Date.now()): void {
     /* storage blocked: the visit's own dismissal still applies */
   }
 }
+
+/* ── Push, by notifications (Kachi, 18 Dec 2026) ─────────────────────────────
+ * For signed-in readers the push ask waits for notifications, not days: after
+ * the 1st "Later" it asks again once 5 more in-app notifications have come in,
+ * after the 2nd once 7 more have, then 9, 11 ... (2 more each time). Guests get
+ * no in-app notifications, so they keep the day cadence above.
+ */
+
+const NOTES_SINCE_KEY = "up-prompt-push-notes-since-v1"
+export const PUSH_NOTES_EVENT = "up:push-notes-since"
+
+/** Notifications to wait for after the Nth "Later": 5, 7, 9 ... */
+export function pushNotesNeeded(laterCount: number): number {
+  return laterCount <= 0 ? 0 : 3 + 2 * laterCount
+}
+
+function readInt(key: string): number {
+  try {
+    return parseInt(localStorage.getItem(key) ?? "0", 10) || 0
+  } catch {
+    return 0
+  }
+}
+
+/** Times "Later" was tapped on the push ask (shared with the day cadence). */
+export function pushLaterCount(): number {
+  return readInt(COUNT_KEY("push"))
+}
+
+/** New in-app notifications seen since the last "Later". */
+export function pushNotesSince(): number {
+  return readInt(NOTES_SINCE_KEY)
+}
+
+/** Called by the bell's poll when the unread count goes up. */
+export function notePushNotifications(added: number): void {
+  if (!(added > 0)) return
+  try {
+    localStorage.setItem(NOTES_SINCE_KEY, String(pushNotesSince() + added))
+    window.dispatchEvent(new Event(PUSH_NOTES_EVENT))
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** Signed in: never said "Later", or enough notifications have come in since. */
+export function isPushAskDueByNotes(): boolean {
+  const later = pushLaterCount()
+  return later === 0 || pushNotesSince() >= pushNotesNeeded(later)
+}
+
+/** "Later" on the push ask, signed in: count up, and start counting notifications again. */
+export function snoozePushByNotes(): void {
+  snoozePrompt("push")
+  try {
+    localStorage.setItem(NOTES_SINCE_KEY, "0")
+  } catch {
+    /* storage blocked */
+  }
+}

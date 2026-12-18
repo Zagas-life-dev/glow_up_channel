@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useInterruption } from "@/lib/interruptions"
 import { PWA_DISMISSED_EVENT, PWA_SETTLED_EVENT, PWA_SETTLED_KEY } from "@/components/pwa-install-banner"
 import { trackPushEnable } from '@/lib/tracking'
-import { isPromptDue, snoozePrompt } from "@/lib/prompt-cadence"
+import { isPromptDue, isPushAskDueByNotes, PUSH_NOTES_EVENT, snoozePrompt, snoozePushByNotes } from "@/lib/prompt-cadence"
 import { countVisit, pushAskCopy, valueCount } from "@/lib/visits"
 
 /** Asks from the 2nd visit on (5 Dec 2026): visitors too, so guests can be won back by push. */
@@ -63,13 +63,24 @@ export default function PushPromptBanner() {
 
   // Members and visitors alike, from the 2nd visit (guests are saved as guest
   // devices: hooks/use-push-notifications).
+  // Signed in: after a "Later", wait for 5, then 7, 9 ... new notifications
+  // (lib/prompt-cadence), and re-check the moment one arrives mid-visit.
+  // Guests get no in-app notifications, so they keep the day cadence.
   const [saved, setSaved] = useState(0)
+  const [visit, setVisit] = useState(0)
   useEffect(() => {
     if (!mounted) return
-    const visit = countVisit()
+    setVisit(countVisit())
     setSaved(valueCount())
-    setDue(visit >= FROM_VISIT && isPromptDue("push"))
-  }, [mounted, user])
+  }, [mounted])
+  useEffect(() => {
+    if (!mounted || !visit) return
+    const check = () => setDue(visit >= FROM_VISIT && (user ? isPushAskDueByNotes() : isPromptDue("push")))
+    check()
+    if (!user) return
+    window.addEventListener(PUSH_NOTES_EVENT, check)
+    return () => window.removeEventListener(PUSH_NOTES_EVENT, check)
+  }, [mounted, visit, user])
 
   useEffect(() => {
     const t = setTimeout(() => setAllowAfterDelay(true), SETTLE_MS)
@@ -103,9 +114,10 @@ export default function PushPromptBanner() {
     !dismissed
   const shouldShow = useInterruption("push", wantsToShow)
 
-  /** "Later": next day, next day, then every other day. */
+  /** "Later": signed in, wait for 5, 7, 9 ... notifications; guests, next day, next day, then every other day. */
   const handleDismiss = () => {
-    snoozePrompt("push")
+    if (user) snoozePushByNotes()
+    else snoozePrompt("push")
     setDismissed(true)
   }
   const blocked = push.permission === "denied"
