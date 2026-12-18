@@ -62,6 +62,41 @@ export const setStatusVisible = (id: string, statusVisible: boolean) =>
   request<{ statusVisible: boolean }>("PATCH", `${p(id)}/members/me`, { statusVisible })
 export const leavePlaylist = (id: string) => request<object>("DELETE", `${p(id)}/members/me`)
 
+// Channel: owner + editors post, every member reads, reacts and votes.
+export type ReactionKey = "like" | "love" | "fire" | "laugh" | "clap"
+export const REACTION_KEYS: ReactionKey[] = ["like", "love", "fire", "laugh", "clap"]
+
+export type ChannelPost = {
+  _id: string
+  author: { _id: string; firstName: string | null; lastName: string | null; profileImage: string | null; role: "owner" | "editor" | "viewer" | null }
+  text: string
+  poll: { question: string; options: { id: string; text: string; votes: number }[]; totalVotes: number; myVote: string | null } | null
+  listing: { contentType: string; contentId: string; title: string | null } | null
+  reactions: Record<ReactionKey, number>
+  myReaction: ReactionKey | null
+  canDelete: boolean
+  createdAt: string
+}
+
+export type NewChannelPost = {
+  text?: string
+  poll?: { question: string; options: string[] }
+  listing?: { contentType: string; contentId: string }
+}
+
+export const getChannel = (id: string, before?: string) =>
+  request<{ posts: ChannelPost[]; canPost: boolean; hasMore: boolean }>(
+    "GET",
+    `${p(id)}/channel${before ? `?before=${encodeURIComponent(before)}` : ""}`,
+  )
+export const getChannelUnread = (id: string) => request<{ unread: number }>("GET", `${p(id)}/channel/unread`)
+export const createChannelPost = (id: string, body: NewChannelPost) => request<{ post: ChannelPost }>("POST", `${p(id)}/channel`, body)
+export const deleteChannelPost = (id: string, postId: string) => request<object>("DELETE", `${p(id)}/channel/${encodeURIComponent(postId)}`)
+export const reactToChannelPost = (id: string, postId: string, key: ReactionKey | null) =>
+  request<{ post: ChannelPost }>("PUT", `${p(id)}/channel/${encodeURIComponent(postId)}/reaction`, { key })
+export const voteInChannelPoll = (id: string, postId: string, optionId: string | null) =>
+  request<{ post: ChannelPost }>("PUT", `${p(id)}/channel/${encodeURIComponent(postId)}/vote`, { optionId })
+
 /** The viewer's own status as a badge on any playlist item. */
 export const MY_STATUS_LABEL: Record<string, string> = {
   pending: "Looking",

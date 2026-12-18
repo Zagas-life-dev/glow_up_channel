@@ -43,7 +43,9 @@ import {
 import { SubscribeCreatorButton } from "@/components/up/subscribe-creator-button"
 import { setPlaylistBell } from "@/lib/subscriptions"
 import { ItemStatusRow, GroupActivityFeed, InviteLinkBox } from "@/components/playlists/group-parts"
+import { GroupChannel } from "@/components/playlists/group-channel"
 import {
+  getChannelUnread,
   getGroupActivity,
   getGroupTracking,
   getMyStatuses,
@@ -96,6 +98,10 @@ const displayNameOf = (person: { firstName?: string; email?: string }) =>
  * list renders in the first HTML. Null for private, premium or missing lists and when the
  * server fetch timed out: then this page fetches on the client, as it always did.
  */
+type GroupTab = "listings" | "channel" | "activity"
+const GROUP_TABS: GroupTab[] = ["listings", "channel", "activity"]
+const GROUP_TAB_LABEL: Record<GroupTab, string> = { listings: "Listings", channel: "Channel", activity: "Activity" }
+
 export default function PlaylistDetailClient({ initialPlaylist = null }: { initialPlaylist?: Playlist | null }) {
   const params = useParams()
   const router = useRouter()
@@ -209,7 +215,20 @@ export default function PlaylistDetailClient({ initialPlaylist = null }: { initi
   const [groupTracking, setGroupTracking] = useState<Record<string, GroupTrackingItem>>({})
   const [myStatuses, setMyStatuses] = useState<Record<string, string>>({})
   const [activity, setActivity] = useState<GroupActivity[] | null>(null)
-  const [groupTab, setGroupTab] = useState<"listings" | "activity">("listings")
+  const [groupTab, setGroupTab] = useState<GroupTab>("listings")
+  const [channelUnread, setChannelUnread] = useState(0)
+
+  // Opened from a notification (?tab=channel / ?tab=activity): start on that tab.
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const wanted = new URL(window.location.href).searchParams.get("tab")
+    if (wanted === "channel" || wanted === "activity") setGroupTab(wanted)
+  }, [playlistId])
+
+  useEffect(() => {
+    if (!isGroup || !playlist?.myRole || groupTab === "channel") return
+    getChannelUnread(playlist._id).then((d) => setChannelUnread(d.unread)).catch(() => {})
+  }, [isGroup, groupTab, playlist?._id, playlist?.myRole])
 
   const loadTracking = useCallback(async () => {
     if (!playlist || !isAuthenticated) return
@@ -835,7 +854,7 @@ export default function PlaylistDetailClient({ initialPlaylist = null }: { initi
           <section className="pb-8 lg:py-8">
             {isGroup && playlist.myRole ? (
               <div className="mb-3 flex gap-1" role="tablist">
-                {(["listings", "activity"] as const).map((t) => (
+                {GROUP_TABS.map((t) => (
                   <button
                     key={t}
                     type="button"
@@ -843,16 +862,23 @@ export default function PlaylistDetailClient({ initialPlaylist = null }: { initi
                     aria-selected={groupTab === t}
                     onClick={() => setGroupTab(t)}
                     className={cn(
-                      "min-h-9 rounded-full px-4 text-sm font-medium transition-colors",
+                      "inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors",
                       groupTab === t ? "bg-foreground text-background" : "bg-up-fill text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {t === "listings" ? "Listings" : "Activity"}
+                    {GROUP_TAB_LABEL[t]}
+                    {t === "channel" && channelUnread > 0 && groupTab !== "channel" ? (
+                      <span className="min-w-5 rounded-full bg-up-orange px-1.5 text-[11px] font-bold leading-5 tabular-nums text-white">
+                        {channelUnread > 9 ? "9+" : channelUnread}
+                      </span>
+                    ) : null}
                   </button>
                 ))}
               </div>
             ) : null}
-            {isGroup && groupTab === "activity" ? (
+            {isGroup && playlist.myRole && groupTab === "channel" ? (
+              <GroupChannel key={playlist._id} playlistId={playlist._id} items={items} onSeen={() => setChannelUnread(0)} />
+            ) : isGroup && groupTab === "activity" ? (
               <GroupActivityFeed items={activity} />
             ) : (
             <>

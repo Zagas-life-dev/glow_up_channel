@@ -156,7 +156,8 @@ const SETTINGS_SECTIONS = [
  */
 const SUBSCRIPTION_TOPICS = [
   { key: 'playlistUpdates', label: 'Playlist updates', desc: 'New listings in playlists you saved with the bell on, at most every 2 hours' },
-  { key: 'creatorUpdates', label: 'Creators you subscribe to', desc: 'New public playlists from them, at most 3 a day' },
+  { key: 'creatorUpdates', label: 'Creators you subscribe to', desc: 'New public playlists from them' },
+  { key: 'groupChannelPosts', label: 'Group channel posts', desc: 'When an owner or editor posts in a group playlist you are in' },
   { key: 'newSubscribers', label: 'New subscribers', desc: 'When someone subscribes to you or to one of your playlists' },
   { key: 'listingAddedToPlaylist', label: 'Your listings in playlists', desc: 'When a listing you posted is added to a public playlist' },
 ]
@@ -399,6 +400,7 @@ export default function SettingsPage() {
     promotionPopups: true,
     playlistUpdates: true,
     creatorUpdates: true,
+    groupChannelPosts: true,
     newSubscribers: true,
     listingAddedToPlaylist: true
   })
@@ -466,6 +468,7 @@ export default function SettingsPage() {
           promotionPopups: ns.promotionPopups !== false,
           playlistUpdates: ns.playlistUpdates !== false,
           creatorUpdates: ns.creatorUpdates !== false,
+          groupChannelPosts: ns.groupChannelPosts !== false,
           newSubscribers: ns.newSubscribers !== false,
           listingAddedToPlaylist: ns.listingAddedToPlaylist !== false
         }))
