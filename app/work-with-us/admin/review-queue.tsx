@@ -6,7 +6,6 @@ import {
   RiCloseLine,
   RiExternalLinkLine,
   RiLoader4Line,
-  RiMailSendLine,
   RiQuestionLine,
   RiRefreshLine,
 } from "react-icons/ri"
@@ -21,7 +20,9 @@ import { isAdminOrSuperAdmin } from "@/lib/roles"
 
 import { LIST_PATH, naira, type ContentType } from "../config"
 import { STATUS_COPY } from "../copy"
-import { TEMPLATES, gmailComposeUrl, type MailContext } from "./mail"
+import { DeskPanel, type Desk } from "./desk"
+import { LeadsBoard } from "./leads"
+import { type MailContext } from "./mail"
 
 type Item = {
   ref: string
@@ -40,6 +41,8 @@ type Item = {
   order?: { amountNg: number; status: string; revenueShare: number | null } | null
   /** Seen (feed cards on screen 1s+) and clicks (listing opens) for live orders. */
   reach?: Reach | null
+  /** The desk: the skill's verdict, special flag, drafts and sends (backend work_with_us_desk). */
+  desk?: Desk | null
 }
 
 type Reach = {
@@ -75,11 +78,14 @@ const TABS = [
   { id: "all", label: "All" },
   { id: "pending_review", label: "To review" },
   { id: "needs_clarification", label: "Waiting on them" },
+  // Wants to work with UP, not list (e.g. a partnership). Flagged by the desk, any status.
+  { id: "special", label: "Special" },
   { id: "published", label: "Published" },
   { id: "running", label: "Running" },
   { id: "delivered", label: "Delivered" },
   { id: "rejected", label: "Rejected" },
   { id: "awaiting_payment", label: "Unpaid" },
+  { id: "leads", label: "Leads" },
 ] as const
 
 const TAB_LABEL: Record<string, string> = Object.fromEntries(
@@ -101,15 +107,9 @@ function token(): string {
   return localStorage.getItem("accessToken") ?? ""
 }
 
-/**
- * The customer conversation. Picking a template opens Gmail with the subject
- * and body already written, so the reviewer only edits the bracketed detail —
- * and the reply comes back to a real inbox rather than a no-reply address.
- */
-function MailMenu({ item }: { item: Item }) {
-  const [open, setOpen] = useState(false)
-
-  const ctx: MailContext = {
+/** What the reply templates need to know about an item. */
+function mailContext(item: Item): MailContext {
+  return {
     ref: item.ref,
     orderRef: item.orderRef,
     name: item.contact.name,
@@ -130,36 +130,6 @@ function MailMenu({ item }: { item: Item }) {
         : { seen: item.reach.seen, clicks: item.reach.clicks, since: null }
       : undefined,
   }
-
-  return (
-    <div className="relative">
-      <Button size="sm" variant="outline" onClick={() => setOpen((current) => !current)}>
-        <RiMailSendLine className="mr-2 h-4 w-4" aria-hidden />
-        Email them
-      </Button>
-
-      {open && (
-        <div className="absolute bottom-full left-0 z-20 mb-2 w-80 space-y-1 rounded-xl border border-border bg-popover p-2 shadow-lg">
-          <p className="px-2 py-1 text-xs text-muted-foreground">
-            Opens Gmail with the message ready to edit and send.
-          </p>
-          {TEMPLATES.map((template) => (
-            <a
-              key={template.id}
-              href={gmailComposeUrl(item.contact.email, template.subject(ctx), template.body(ctx))}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setOpen(false)}
-              className="block rounded-lg px-2 py-1.5 hover:bg-accent"
-            >
-              <span className="block text-sm font-medium">{template.label}</span>
-              <span className="block text-xs text-muted-foreground">{template.hint}</span>
-            </a>
-          ))}
-        </div>
-      )}
-    </div>
-  )
 }
 
 export default function ReviewQueue() {
@@ -184,16 +154,21 @@ export default function ReviewQueue() {
       setLoading(false)
       return
     }
+    if (tab === "leads") {
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch(`/work-with-us/api/admin/items?status=${tab}`, {
+      const response = await fetch(`/work-with-us/api/admin/items?status=${tab === "special" ? "all" : tab}`, {
         headers: { Authorization: `Bearer ${token()}` },
       })
       const json = await response.json().catch(() => null)
       if (!response.ok) throw new Error(json?.error || `Could not load submissions (HTTP ${response.status})`)
-      setRows(json.items ?? [])
-      setCounts(json.counts ?? {})
+      const items: Item[] = json.items ?? []
+      setRows(tab === "special" ? items.filter((item) => item.desk?.special) : items)
+      setCounts({ ...(json.counts ?? {}), ...(tab === "special" && { special: items.filter((item) => item.desk?.special).length }) })
       setTotal(typeof json.total === "number" ? json.total : null)
       setTruncated(Boolean(json.truncated))
     } catch (cause) {
@@ -283,7 +258,7 @@ export default function ReviewQueue() {
   return (
     <AdminShell
       title="Work with us"
-      description="Everything submitted through the public flow. Approving a listing publishes it."
+      description="Everything submitted through the public flow, with the UP desk's verdicts and replies. Approving a listing publishes it; each reply sends once."
       onRefresh={load}
       refreshing={loading}
       width="wide"
@@ -318,7 +293,9 @@ export default function ReviewQueue() {
           </p>
         )}
 
-        {loading ? (
+        {tab === "leads" ? (
+          <LeadsBoard />
+        ) : loading ? (
           <div className="space-y-3">
             {[0, 1, 2].map((key) => (
               <Skeleton key={key} className="h-32 w-full rounded-2xl" />
@@ -477,7 +454,6 @@ export default function ReviewQueue() {
                       Mark delivered
                     </Button>
                   )}
-                  <MailMenu item={item} />
 
                   {item.publishedId && item.contentType && (
                     <Button size="sm" variant="ghost" asChild>
@@ -492,6 +468,14 @@ export default function ReviewQueue() {
                     </Button>
                   )}
                 </footer>
+
+                <DeskPanel
+                  refId={item.ref}
+                  email={item.contact.email}
+                  desk={item.desk}
+                  mail={mailContext(item)}
+                  onChange={load}
+                />
               </article>
             ))}
           </div>

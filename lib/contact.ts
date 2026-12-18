@@ -25,19 +25,19 @@ function fromEnv(value: string | undefined, fallback: string): string {
 /** The address the public writes to: footer, contact page, legal pages. */
 export const CONTACT_EMAIL = fromEnv(
   process.env.NEXT_PUBLIC_CONTACT_EMAIL,
-  "glowupchannel.info@gmail.com",
+  "outsidee.exp@gmail.com",
 )
 
 /** Where paid customers and privacy requests go. Falls back to the public one. */
 export const SUPPORT_EMAIL = fromEnv(
   process.env.NEXT_PUBLIC_SUPPORT_EMAIL,
-  "support@mail.glowupchannel.com",
+  "outsidee.exp@gmail.com",
 )
 
 /** Internal inbox, used as the default in admin settings. */
 export const ADMIN_EMAIL = fromEnv(
   process.env.NEXT_PUBLIC_ADMIN_EMAIL,
-  "admin@glowupchannel.com",
+  "outsidee.exp@gmail.com",
 )
 
 /** The From: address on transactional mail. */

@@ -1248,10 +1248,10 @@ export default function LandingPage() {
               Contact
             </span>
             <a
-              href="mailto:glowupdiaries.info@gmail.com"
+              href="mailto:outsidee.exp@gmail.com"
               className="text-[14px] text-[var(--paper-75)] transition-opacity hover:opacity-85"
             >
-              glowupdiaries.info@gmail.com
+              outsidee.exp@gmail.com
             </a>
           </div>
         </div>
