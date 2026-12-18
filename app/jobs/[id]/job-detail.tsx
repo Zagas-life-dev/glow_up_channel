@@ -239,6 +239,7 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
 
   return (
     <ContentDetailShell
+      report={{ contentType: "job", contentId: id }}
       hero={
         <DetailHero
           eyebrow={eyebrow}

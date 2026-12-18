@@ -47,6 +47,7 @@ import {
   RiErrorWarningLine,
   RiToolsLine,
   RiSettingsLine,
+  RiChat3Line,
   RiTimeLine,
   RiBookmarkLine,
   RiGiftLine,
@@ -735,6 +736,19 @@ export default function ProfilePage() {
                   >
                     <RiSettingsLine className="mr-2 h-4 w-4" aria-hidden />
                     Edit profile
+                  </Button>
+                </Link>
+              )}
+              {isOwner && (
+                /* Phones have no sidebar: Talk to UP lives here for them. */
+                <Link href="/feedback" className="min-w-0 flex-1 lg:hidden">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 min-h-11 w-full border-up-border-on-navy bg-up-navy-subtle text-up-on-navy hover:border-up-border-on-navy hover:bg-white/[0.12] hover:text-up-on-navy"
+                  >
+                    <RiChat3Line className="mr-2 h-4 w-4" aria-hidden />
+                    Talk to UP
                   </Button>
                 </Link>
               )}

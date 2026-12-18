@@ -27,7 +27,11 @@ import {
   RiSettings3Line,
   RiMoonLine,
   RiSunLine,
+  RiNotification3Line,
+  RiChat3Line,
 } from "react-icons/ri"
+import { useUnreadNotifications } from "@/lib/use-unread-notifications"
+import { UnreadBadge } from "@/components/notifications/notification-bell"
 import { useTheme } from "next-themes"
 import { canAccessMonitorPortal, canPublishContent, isAdminOrSuperAdmin } from '@/lib/roles'
 import { isInCreatorProgram, useCreatorProgramStatus } from '@/lib/creator-preview'
@@ -43,6 +47,7 @@ const mainNavItems = [
   { name: "Playlist", icon: RiPlayList2Fill, path: "/playlists" },
   { name: "Search", icon: RiSearchLine, path: "/search" },
   { name: "Tracker", icon: RiCheckboxCircleLine, path: "/tracker" },
+  { name: "Notifications", icon: RiNotification3Line, path: "/notifications" },
 ]
 
 /**
@@ -108,6 +113,7 @@ export default function AppSidebar({ isCollapsed, onToggleCollapse }: AppSidebar
   // they render real profile data that genuinely is not available yet.
   const { isMember } = useNavAudience()
   const knownVisitor = useIsKnownVisitor()
+  const unreadNotifications = useUnreadNotifications()
   const { resolvedTheme, setTheme } = useTheme()
   const [themeReady, setThemeReady] = useState(false)
   useEffect(() => setThemeReady(true), [])
@@ -165,15 +171,20 @@ export default function AppSidebar({ isCollapsed, onToggleCollapse }: AppSidebar
           {(isMember ? mainNavItems : guestNavItems).map((item) => {
             const active = isActive(item.path)
             const Icon = item.icon
+            const badge = item.path === "/notifications" ? unreadNotifications : 0
             return (
               <Link
                 key={item.path}
                 href={item.path}
                 title={isCollapsed ? item.name : undefined}
-                className={navLinkClass({ isCollapsed, active })}
+                aria-label={badge > 0 ? `${item.name}, ${badge > 99 ? "99+" : badge} unread` : undefined}
+                className={cn(navLinkClass({ isCollapsed, active }), "relative")}
               >
                 <Icon className="h-5 w-5 shrink-0" aria-hidden />
-                {!isCollapsed && <span className="truncate">{item.name}</span>}
+                {!isCollapsed && <span className="min-w-0 flex-1 truncate">{item.name}</span>}
+                {badge > 0 ? (
+                  <UnreadBadge count={badge} className={isCollapsed ? "absolute right-1 top-1" : "shrink-0"} />
+                ) : null}
               </Link>
             )
           })}
@@ -235,6 +246,14 @@ export default function AppSidebar({ isCollapsed, onToggleCollapse }: AppSidebar
                 >
                   <RiUserLine className="h-5 w-5 shrink-0" aria-hidden />
                   {!isCollapsed && <span className="truncate">My profile</span>}
+                </Link>
+                <Link
+                  href="/feedback"
+                  title={isCollapsed ? "Talk to UP" : undefined}
+                  className={navLinkClass({ isCollapsed, active: isActive("/feedback") })}
+                >
+                  <RiChat3Line className="h-5 w-5 shrink-0" aria-hidden />
+                  {!isCollapsed && <span className="truncate">Talk to UP</span>}
                 </Link>
                 {canPublishContent(user.role) && (
                   <Link

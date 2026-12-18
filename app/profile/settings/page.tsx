@@ -156,6 +156,8 @@ const SETTINGS_SECTIONS = [
 const SUBSCRIPTION_TOPICS = [
   { key: 'playlistUpdates', label: 'Playlist updates', desc: 'New listings in playlists you saved with the bell on, at most every 2 hours' },
   { key: 'creatorUpdates', label: 'Creators you subscribe to', desc: 'New public playlists from them, at most 3 a day' },
+  { key: 'newSubscribers', label: 'New subscribers', desc: 'When someone subscribes to you or to one of your playlists' },
+  { key: 'listingAddedToPlaylist', label: 'Your listings in playlists', desc: 'When a listing you posted is added to a public playlist' },
 ]
 
 const PUSH_TOPICS = [
@@ -395,7 +397,9 @@ export default function SettingsPage() {
     pushPromotions: true,
     promotionPopups: true,
     playlistUpdates: true,
-    creatorUpdates: true
+    creatorUpdates: true,
+    newSubscribers: true,
+    listingAddedToPlaylist: true
   })
   const [preferencesLoaded, setPreferencesLoaded] = useState(false)
   const [savingPushPref, setSavingPushPref] = useState(false)
@@ -457,7 +461,9 @@ export default function SettingsPage() {
           pushPromotions: ns.pushPromotions !== false,
           promotionPopups: ns.promotionPopups !== false,
           playlistUpdates: ns.playlistUpdates !== false,
-          creatorUpdates: ns.creatorUpdates !== false
+          creatorUpdates: ns.creatorUpdates !== false,
+          newSubscribers: ns.newSubscribers !== false,
+          listingAddedToPlaylist: ns.listingAddedToPlaylist !== false
         }))
         setPreferencesLoaded(true)
       })

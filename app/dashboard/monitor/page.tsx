@@ -15,6 +15,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
+import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { usePage } from "@/contexts/page-context"
 import { useAuth } from "@/lib/auth-context"
@@ -171,7 +172,15 @@ function MonitorListingsContent() {
       assignedCount={counts.total}
       onRefresh={load}
       refreshing={loading}
-      actions={isAdmin ? <MonitorPicker value={selected} onChange={chooseMonitor} /> : null}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Talk to UP desk: monitors read and reply to feedback and listing reports. */}
+          <Link href="/dashboard/admin/feedback" className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">
+            Talk to UP desk
+          </Link>
+          {isAdmin ? <MonitorPicker value={selected} onChange={chooseMonitor} /> : null}
+        </div>
+      }
       viewingAsLabel={viewingAs?.displayName ?? null}
     >
       {error ? <ErrorBanner message={error} onRetry={load} /> : null}

@@ -89,3 +89,8 @@ export function getInbox(before?: string) {
 export function markInboxRead(ids?: string[]) {
   return request<{ marked: number }>("POST", "/inbox/read", ids ? { ids } : {})
 }
+
+/** Unread notifications, for the bell's badge (capped at 100 by the backend). */
+export function getUnreadCount() {
+  return request<{ unread: number }>("GET", "/inbox/unread")
+}

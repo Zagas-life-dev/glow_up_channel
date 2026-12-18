@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UP: in-platform feedback + notifications, build plan</title>
+<style>
+  :root { --navy:#0B1233; --orange:#FF6A00; --cream:#FFF8F1; --ink:#1c2340; --mute:#5b6280; --line:#e6e2dc; --lime:#d9f99d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--cream); }
+  header { background:var(--navy); color:#fff; padding:36px 24px 28px; }
+  header h1 { margin:0 0 6px; font-size:28px; }
+  header p { margin:0; opacity:.8; }
+  main { max-width:880px; margin:0 auto; padding:24px; }
+  h2 { font-size:20px; margin:36px 0 10px; color:var(--navy); border-bottom:2px solid var(--orange); padding-bottom:4px; }
+  h3 { font-size:16px; margin:20px 0 6px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:12px 0; }
+  .tag { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:99px; background:var(--navy); color:#fff; margin-right:6px; }
+  .tag.o { background:var(--orange); }
+  .tag.l { background:var(--lime); color:var(--navy); }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; border:1px solid var(--line); }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14px; }
+  th { background:#f6f2ec; font-size:13px; color:var(--mute); }
+  code { background:#f1ede7; padding:1px 5px; border-radius:5px; font-size:13px; }
+  .phase { display:flex; gap:14px; }
+  .phase .n { flex:0 0 38px; height:38px; border-radius:10px; background:var(--orange); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .mute { color:var(--mute); }
+  ul { margin:6px 0; padding-left:20px; }
+  .mock { display:flex; gap:16px; flex-wrap:wrap; }
+  .phone { width:260px; background:#fff; border:1px solid var(--line); border-radius:22px; padding:14px; }
+  .row { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .dot { flex:0 0 8px; height:8px; border-radius:50%; background:var(--orange); margin-top:6px; }
+  .dot.r { background:transparent; }
+  .bell { position:relative; display:inline-block; font-size:20px; }
+  .bell b { position:absolute; top:-6px; right:-10px; background:var(--orange); color:#fff; font-size:11px; border-radius:99px; padding:0 5px; }
+  .status { display:flex; gap:4px; margin:6px 0; }
+  .status span { flex:1; height:6px; border-radius:3px; background:var(--line); }
+  .status span.on { background:var(--orange); }
+</style>
+</head>
+<body>
+<header>
+  <h1>In-platform feedback + notifications</h1>
+  <p>Build plan · 18 Dec 2026 · Users talk to UP on the platform, and UP talks back on the platform.</p>
+</header>
+<main>
+
+<h2>What's decided</h2>
+<table>
+  <tr><th>Question</th><th>Answer</th></tr>
+  <tr><td>Who gets playlist notifications?</td><td><b>Both.</b> The playlist owner when someone subscribes, and the listing owner when their listing is added to a list.</td></tr>
+  <tr><td>Push too?</td><td><b>Yes.</b> Every notice goes to the bell inbox <i>and</i> push.</td></tr>
+  <tr><td>Push daily cap</td><td><b>Removed.</b> <code>DAILY_CAP = 8</code> in <code>notificationDispatcher.js</code> goes. Quiet hours (22:00 to 07:00 local) stay.</td></tr>
+  <tr><td>How fast?</td><td><b>Real time.</b> The inbox row is written the moment the action happens. Push goes out on the worker's next 5-minute tick. No 2-hour batching for these.</td></tr>
+  <tr><td>Who replies to feedback?</td><td><b>Admins, super admins and monitors.</b> Monitors can read every thread, reply and set status. They still can't hide listings, post or promote: that stays admin only. Gated by the existing <code>MONITOR_CAPABLE_ROLES</code>, so <code>PUBLISHER_ROLES</code> is never touched.</td></tr>
+</table>
+
+<h2>What already exists (we build on it)</h2>
+<div class="card">
+  <ul>
+    <li><code>user_inbox</code> collection plus <code>GET /api/inbox</code> and <code>POST /api/inbox/read</code>: <code>latest-glowup-channel/src/routes/creators.js</code>, <code>subscriptionService.js</code>.</li>
+    <li><code>app/inbox/page.tsx</code>: a working inbox page, hidden behind the staff preview gate and linked from nowhere.</li>
+    <li>Push dispatcher with per-kind rules, quiet hours and the Cloudflare worker on a 5-minute cron.</li>
+    <li>Playlist subscribe (save = bell on) with a dated ledger in <code>subscription_events</code>. Today that only tells <i>subscribers</i> about changes. The <b>owner</b> hears nothing.</li>
+    <li>Listings show a scam-report count, but there's no report button and no place where reports land.</li>
+    <li>No feedback, suggestion or bug-report system exists. <code>/contact</code> only shows email and phone.</li>
+  </ul>
+</div>
+
+<h2>What users see</h2>
+<div class="mock">
+  <div class="phone">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <b>Notifications</b><span class="bell">🔔<b>3</b></span>
+    </div>
+    <div class="row"><div class="dot"></div><div><b>Ada subscribed</b> to your list "Remote internships"<br><span class="mute">2m ago</span></div></div>
+    <div class="row"><div class="dot"></div><div>Your listing <b>Shell Graduate Scheme</b> was added to "Top energy jobs"<br><span class="mute">1h ago</span></div></div>
+    <div class="row"><div class="dot"></div><div><b>UP replied</b> to your report: "Fixed, thanks!"<br><span class="mute">3h ago</span></div></div>
+    <div class="row"><div class="dot r"></div><div class="mute">3 new items in "Scholarships 2027"<br>yesterday</div></div>
+  </div>
+  <div class="phone">
+    <b>Talk to UP</b>
+    <p class="mute" style="font-size:13px;margin:4px 0 10px">What's this about?</p>
+    <div class="card" style="margin:6px 0;padding:10px">💡 Suggest something</div>
+    <div class="card" style="margin:6px 0;padding:10px">🐞 Something's broken</div>
+    <div class="card" style="margin:6px 0;padding:10px">🚩 Report a listing</div>
+    <div class="card" style="margin:6px 0;padding:10px">💬 General feedback</div>
+  </div>
+  <div class="phone">
+    <b>Your report</b> <span class="tag o">Looking into it</span>
+    <div class="status"><span class="on"></span><span class="on"></span><span></span></div>
+    <div class="mute" style="font-size:12px">Received · Looking into it · Done</div>
+    <div class="row"><div><b>You</b> · The apply link on "NNPC trainee" is dead.</div></div>
+    <div class="row"><div><b>UP</b> · Thanks, checking with the organiser now.</div></div>
+    <div class="row"><div class="mute">Write a reply…</div></div>
+  </div>
+</div>
+
+<h2>Build order</h2>
+
+<div class="card phase"><div class="n">1</div><div>
+  <h3>Notifications page + bell <span class="tag">~1 day</span></h3>
+  <ul>
+    <li>Move <code>app/inbox</code> to <code>/notifications</code> and redirect <code>/inbox</code>. Drop the staff preview gate.</li>
+    <li>Bell with unread count in the navy desktop sidebar and the mobile top bar. Poll <code>/api/inbox?limit=1</code> on focus plus every 60s. That's light, and it doesn't need sockets.</li>
+    <li>Every row deep-links to the playlist, listing or thread. Opening a row marks it read.</li>
+    <li>Push taps open the same deep link.</li>
+  </ul>
+</div></div>
+
+<div class="card phase"><div class="n">2</div><div>
+  <h3>Owner notices + remove cap <span class="tag">~1 day</span></h3>
+  <ul>
+    <li>New kinds <code>playlist_subscribed</code> (to the owner) and <code>listing_added</code> (to the listing owner). Both go inbox first, then push, <code>capped:false</code>.</li>
+    <li>Hook them where saves/bells and item adds already happen in <code>subscriptionService.js</code>. Skip self-actions: no notice when you add your own listing or subscribe to your own list.</li>
+    <li>Real time: one row per event. Fold repeats into one row ("Ada and 4 others subscribed") through the existing <code>dedupeKey</code>, which is updated in place, so a viral list doesn't fill the inbox.</li>
+    <li>Settings switches: <code>newSubscribers</code>, <code>listingAddedToPlaylist</code>, on by default.</li>
+    <li>Delete <code>DAILY_CAP</code> and the per-kind ceilings from the dispatcher. Update its tests. Keep quiet hours and the per-kind opt-outs.</li>
+  </ul>
+</div></div>
+
+<div class="card phase"><div class="n">3</div><div>
+  <h3>Talk to UP: feedback, suggestions, bugs, reports <span class="tag">~2 days</span></h3>
+  <ul>
+    <li>New collection <code>feedback_threads</code> { userId, type: suggestion|bug|listing_report|feedback, listingRef?, status: received|looking|done|closed, messages[], createdAt, updatedAt }.</li>
+    <li>Routes: <code>POST /api/feedback</code>, <code>GET /api/feedback/mine</code>, <code>GET /api/feedback/:id</code>, <code>POST /api/feedback/:id/messages</code>. Signed-in users only. Rate limit 10 new threads a day per user.</li>
+    <li>Optional screenshot through the existing Cloudinary upload. The bug form records page URL, device and app version on its own.</li>
+    <li>Entry points: a "Talk to UP" item in the sidebar/profile menu, and a 🚩 Report button on every listing (reason picker: dead link, closed, scam, wrong info, other). It opens a thread with the listing attached.</li>
+    <li>A page at <code>/feedback</code> listing your threads with status bars.</li>
+  </ul>
+</div></div>
+
+<div class="card phase"><div class="n">4</div><div>
+  <h3>Admin desk + reply notices <span class="tag">~1.5 days</span></h3>
+  <ul>
+    <li><code>/dashboard/admin/feedback</code> (also linked from the monitor portal): tabs by type, filter by status, reply box, status buttons. Listing reports show the listing with a one-click Hide (through <code>moveListing</code>). Only admins see Hide.</li>
+    <li>Each reply shows who answered as "UP team", never the staff member's name. The staff member is logged inside the thread for admins.</li>
+    <li>An admin reply or status change writes kind <code>feedback_reply</code> to the user's inbox plus push, so they see it in the bell in real time.</li>
+    <li>A new thread pings staff: inbox row plus push for admin and monitor accounts (kind <code>feedback_new</code>).</li>
+    <li>Listing reports feed the scam/report count already shown on listings.</li>
+  </ul>
+</div></div>
+
+<div class="card phase"><div class="n">5</div><div>
+  <h3>Test + ship <span class="tag">~0.5 day</span></h3>
+  <ul>
+    <li>Backend unit tests for each new kind, self-action skip, fold-up and the rate limit. Run <code>next build</code> (not tsc alone).</li>
+    <li>Browser pass on my own port: subscribe → owner bell ticks, report → admin reply → bell ticks.</li>
+    <li>Deploy: backend push to main, cron-worker unchanged (it only sends what's queued).</li>
+  </ul>
+</div></div>
+
+<h2>Total</h2>
+<p><b>About 6 working days</b> for one person, in the order above. Phases 1 and 2 ship on their own and give the bell plus playlist notices first.</p>
+
+<h2>Open, nice-to-have later</h2>
+<ul class="mute">
+  <li>Email copies of admin replies (Resend budget is tight until the 9 Jan reset).</li>
+  <li>Upvotes on public suggestions.</li>
+</ul>
+
+</main>
+</body>
+</html>

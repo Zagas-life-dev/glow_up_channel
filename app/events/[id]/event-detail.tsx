@@ -256,6 +256,7 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
 
   return (
     <ContentDetailShell
+      report={{ contentType: "event", contentId: id }}
       hero={
         <DetailHero
           eyebrow={eyebrow}

@@ -11,7 +11,12 @@
  */
 
 import type { ReactNode } from "react"
+import Link from "next/link"
+import { RiFlag2Line } from "react-icons/ri"
+import { reportListingHref, type ListingKind } from "@/lib/feedback"
 
+
+const LISTING_PATH: Record<ListingKind, string> = { opportunity: "/opportunities/", job: "/jobs/", event: "/events/", resource: "/resources/" }
 
 export interface ContentDetailShellProps {
   /** A `<DetailHero />`. */
@@ -43,6 +48,8 @@ export interface ContentDetailShellProps {
   rail?: ReactNode
   /** Modals and overlays, rendered outside the layout flow. */
   overlays?: ReactNode
+  /** The listing, for the "Report this listing" link at the end of the read. */
+  report?: { contentType: ListingKind; contentId: string }
 }
 
 export function ContentDetailShell({
@@ -54,6 +61,7 @@ export function ContentDetailShell({
   actionNote,
   rail,
   overlays,
+  report,
   showInlineAction = true,
 }: ContentDetailShellProps) {
   const hasActionBar = Boolean(action || secondaryAction)
@@ -94,6 +102,19 @@ export function ContentDetailShell({
               <div className="hidden space-y-2 lg:block lg:max-w-sm">
                 {action}
                 {actionNote && <p className="text-[13px] text-muted-foreground">{actionNote}</p>}
+              </div>
+            )}
+
+            {/* Talk to UP: a quiet way to flag a dead link, a closed listing or a scam. */}
+            {report && (
+              <div className="border-t border-border pt-4">
+                <Link
+                  href={reportListingHref(report.contentType, report.contentId, `${LISTING_PATH[report.contentType]}${report.contentId}`)}
+                  className="inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+                >
+                  <RiFlag2Line className="h-4 w-4" aria-hidden />
+                  Report this listing
+                </Link>
               </div>
             )}
           </main>

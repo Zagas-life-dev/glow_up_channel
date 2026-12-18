@@ -1,5 +1,6 @@
 import type { IconType } from "react-icons"
 import {
+  RiChat3Line,
   RiDashboardLine,
   RiFileTextLine,
   RiAddCircleLine,
@@ -116,6 +117,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "Create content", href: "/dashboard/admin/create-content", icon: RiAddCircleLine },
       { label: "Tagging", href: "/dashboard/admin/tagging", icon: RiPriceTag3Line, matches: groupPages("tagging") },
       { label: "Campaigns", href: "/dashboard/admin/gifts", icon: RiGiftLine, matches: groupPages("campaigns") },
+      { label: "Talk to UP", href: "/dashboard/admin/feedback", icon: RiChat3Line },
       { label: "Work with us", href: "/dashboard/admin/work-with-us", icon: RiInboxUnarchiveLine },
       { label: "Listing requests", href: "/dashboard/admin/listing-requests", icon: RiLinkM },
       { label: "Creators Program", href: "/dashboard/admin/creators-program", icon: RiTrophyLine },

@@ -10,6 +10,8 @@ import {
   RiShieldCheckLine,
   RiHomeLine,
   RiLogoutBoxRLine,
+  RiChat3Line,
+  RiEyeLine,
 } from "react-icons/ri"
 import { useAuth } from "@/lib/auth-context"
 import { usePage } from "@/contexts/page-context"
@@ -44,7 +46,23 @@ interface AdminShellProps {
   width?: "default" | "wide" | "narrow"
   /** Render without the standard page header (for screens that draw their own). */
   bare?: boolean
+  /**
+   * Let monitors in too (read-only accounts; e.g. the Talk to UP desk). They get a
+   * short nav of the pages open to them, never the admin one.
+   */
+  allowMonitor?: boolean
 }
+
+/** What a monitor can reach from an `allowMonitor` page. */
+const MONITOR_NAV: AdminNavGroup[] = [
+  {
+    label: "Monitor",
+    items: [
+      { label: "Talk to UP", href: "/dashboard/admin/feedback", icon: RiChat3Line },
+      { label: "Monitor portal", href: "/dashboard/monitor", icon: RiEyeLine },
+    ],
+  },
+]
 
 const WIDTH_CLASS = {
   narrow: "max-w-3xl",
@@ -107,6 +125,7 @@ export function AdminShell({
   requireSuperAdmin = false,
   width = "default",
   bare = false,
+  allowMonitor = false,
 }: AdminShellProps) {
   const { user, isAuthenticated, isLoading } = useAuth()
   const { setHideNavbar, setHideFooter } = usePage()
@@ -125,6 +144,7 @@ export function AdminShell({
 
   const isSuperAdmin = user?.role === "super_admin"
   const isAdmin = user?.role === "admin" || isSuperAdmin
+  const isMonitorGuest = !isAdmin && allowMonitor && !requireSuperAdmin && user?.role === "monitor"
   const resolvedTitle = title ?? adminTitleFor(pathname) ?? "Admin"
 
   if (isLoading) {
@@ -149,7 +169,7 @@ export function AdminShell({
     )
   }
 
-  if (!isAdmin || (requireSuperAdmin && !isSuperAdmin)) {
+  if (!(isAdmin || isMonitorGuest) || (requireSuperAdmin && !isSuperAdmin)) {
     return (
       <AuthRequiredCard
         title="Access denied"
@@ -166,7 +186,7 @@ export function AdminShell({
     )
   }
 
-  const groups = adminNavFor(isSuperAdmin)
+  const groups = isMonitorGuest ? MONITOR_NAV : adminNavFor(isSuperAdmin)
   const activeHref = activeAdminHref(pathname)
   const pageGroup = adminPageGroupFor(pathname, isSuperAdmin)
   // Merged screens (Moderation, Providers, Tagging, Campaigns) share one sidebar

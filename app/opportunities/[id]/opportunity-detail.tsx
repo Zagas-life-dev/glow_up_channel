@@ -254,6 +254,7 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
 
   return (
     <ContentDetailShell
+      report={{ contentType: "opportunity", contentId: id }}
       hero={
         <DetailHero
           eyebrow={eyebrow}
