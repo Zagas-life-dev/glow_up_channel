@@ -178,10 +178,7 @@ export default function FeedbackThreadPage() {
               </div>
             ) : (
               <div className="mt-6">
-                <div className="mb-2">
-                  <AttachBar value={attachments} onChange={setAttachments} />
-                </div>
-                <div className="flex items-end gap-2">
+                <AttachBar value={attachments} onChange={setAttachments}>
                   <textarea
                     ref={boxRef}
                     value={reply}
@@ -192,7 +189,7 @@ export default function FeedbackThreadPage() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void send()
                     }}
-                    className="min-h-12 flex-1 resize-none rounded-up-xl border border-border bg-card px-4 py-3 text-[16px] leading-snug text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-up-orange"
+                    className="min-h-12 min-w-0 flex-1 resize-none rounded-up-xl border border-border bg-card px-4 py-3 text-[16px] leading-snug text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-up-orange"
                   />
                   <button
                     type="button"
@@ -203,7 +200,7 @@ export default function FeedbackThreadPage() {
                   >
                     {sending ? <RiLoader4Line className="h-5 w-5 animate-spin" aria-hidden /> : <RiSendPlane2Fill className="h-5 w-5" aria-hidden />}
                   </button>
-                </div>
+                </AttachBar>
                 {sendError ? <p className="mt-2 text-sm text-foreground">{sendError}</p> : null}
               </div>
             )}

@@ -29,7 +29,7 @@ export const MAX_ATTACHMENTS = 6
 export const MAX_IMAGES = 4
 
 /** Adds what was attached to a request: items as refs, pictures as files. */
-function withAttachments(fields: Record<string, unknown>, drafts: DraftAttachment[]): unknown {
+export function withAttachments(fields: Record<string, unknown>, drafts: DraftAttachment[]): unknown {
   const refs = drafts.flatMap((d): Record<string, string>[] =>
     d.kind === "image" ? [] : d.kind === "link" ? [{ kind: d.kind, path: d.path }] : [{ kind: d.kind, id: d.id }],
   )

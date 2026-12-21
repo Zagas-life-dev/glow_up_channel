@@ -2,7 +2,7 @@
 
 /** Staff desk for Talk to UP. Backend: latest-glowup-channel/src/routes/adminFeedback.js */
 
-import type { FeedbackStatus, FeedbackType, FeedbackThread } from "@/lib/feedback"
+import { withAttachments, type DraftAttachment, type FeedbackStatus, type FeedbackType, type FeedbackThread } from "@/lib/feedback"
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080"
 
@@ -34,8 +34,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   } catch {
     // storage blocked
   }
-  if (body !== undefined) headers["Content-Type"] = "application/json"
-  const res = await fetch(`${API_BASE_URL}/api/admin/feedback${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+  const isForm = body instanceof FormData
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json"
+  const res = await fetch(`${API_BASE_URL}/api/admin/feedback${path}`, { method, headers, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body) })
   const json = await res.json().catch(() => null)
   if (!res.ok || !json?.success) throw Object.assign(new Error(json?.message || "Request failed"), { status: res.status })
   return json.data as T
@@ -52,8 +53,9 @@ export function getDeskThread(id: string) {
   return request<{ thread: DeskThread }>("GET", `/${encodeURIComponent(id)}`)
 }
 
-export function replyFromDesk(id: string, text: string, status?: FeedbackStatus | null) {
-  return request<{ thread: DeskThread }>("POST", `/${encodeURIComponent(id)}/messages`, { text, status: status || undefined })
+export function replyFromDesk(id: string, text: string, status?: FeedbackStatus | null, attachments: DraftAttachment[] = []) {
+  const body = withAttachments({ text, status: status || undefined }, attachments)
+  return request<{ thread: DeskThread; imagesFailed?: boolean }>("POST", `/${encodeURIComponent(id)}/messages`, body)
 }
 
 export function setDeskStatus(id: string, status: FeedbackStatus) {

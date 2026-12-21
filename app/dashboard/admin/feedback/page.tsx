@@ -33,12 +33,12 @@ import {
 import { AdminShell } from "@/components/admin/admin-shell"
 import { AdminEmpty, AdminSkeletonRows } from "@/components/admin/ui"
 import { ConfirmDialog } from "@/components/up/confirm-dialog"
-import { AttachmentList } from "@/components/feedback/attach"
+import { AttachBar, AttachmentList } from "@/components/feedback/attach"
 import { FeedbackStatusPill, FeedbackTypeTile } from "@/components/feedback/status-bar"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/lib/auth-context"
 import { cn } from "@/lib/utils"
-import { FEEDBACK_TYPES, statusLabel, type FeedbackStatus, type FeedbackType } from "@/lib/feedback"
+import { FEEDBACK_TYPES, statusLabel, type DraftAttachment, type FeedbackStatus, type FeedbackType } from "@/lib/feedback"
 import {
   deleteDeskThreads,
   getDesk,
@@ -95,6 +95,7 @@ function ThreadDetail({ id, isAdmin, onChanged, onBack }: { id: string; isAdmin:
   const [loading, setLoading] = useState(true)
   const [reply, setReply] = useState("")
   const [markDone, setMarkDone] = useState(false)
+  const [attachments, setAttachments] = useState<DraftAttachment[]>([])
   const [busy, setBusy] = useState<string | null>(null)
   const [confirmHide, setConfirmHide] = useState(false)
   const [showDetails, setShowDetails] = useState(false)
@@ -128,11 +129,14 @@ function ThreadDetail({ id, isAdmin, onChanged, onBack }: { id: string; isAdmin:
 
   const send = async () => {
     const text = reply.trim()
-    if (!text || busy) return
+    if ((!text && !attachments.length) || busy) return
     setBusy("reply")
     try {
-      setThread((await replyFromDesk(id, text, markDone ? "done" : null)).thread)
+      const res = await replyFromDesk(id, text, markDone ? "done" : null, attachments)
+      if (res.imagesFailed) toast.warning("Sent, but a picture didn't upload. Try adding it again.")
+      setThread(res.thread)
       setReply("")
+      setAttachments([])
       setMarkDone(false)
       toast.success(markDone ? "Replied and marked done" : "Reply sent")
       onChanged()
@@ -294,7 +298,8 @@ function ThreadDetail({ id, isAdmin, onChanged, onBack }: { id: string; isAdmin:
                 </Chip>
               ))}
             </ChipRow>
-            <div className="mt-2.5 flex items-end gap-2">
+            <div className="mt-2.5">
+            <AttachBar value={attachments} onChange={setAttachments}>
               <textarea
                 ref={boxRef}
                 value={reply}
@@ -305,17 +310,18 @@ function ThreadDetail({ id, isAdmin, onChanged, onBack }: { id: string; isAdmin:
                 placeholder={`Reply to ${thread.sender.name.split(" ")[0]} as UP team`}
                 rows={1}
                 aria-label="Your reply"
-                className="min-h-11 flex-1 resize-none rounded-2xl border border-border bg-card px-3.5 py-2.5 text-[16px] leading-snug text-foreground outline-none placeholder:text-muted-foreground focus:border-up-orange"
+                className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-border bg-card px-3.5 py-2.5 text-[16px] leading-snug text-foreground outline-none placeholder:text-muted-foreground focus:border-up-orange"
               />
               <button
                 type="button"
                 onClick={() => void send()}
-                disabled={!reply.trim() || !!busy}
+                disabled={(!reply.trim() && !attachments.length) || !!busy}
                 aria-label={markDone ? "Send and mark done" : "Send reply"}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-up-orange text-[#0B1233] transition-opacity hover:brightness-105 disabled:opacity-40"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-up-orange text-[#0B1233] transition-opacity hover:brightness-105 disabled:opacity-40"
               >
                 {busy === "reply" ? <RiLoader4Line className="h-5 w-5 animate-spin" aria-hidden /> : <RiSendPlane2Fill className="h-5 w-5" aria-hidden />}
               </button>
+            </AttachBar>
             </div>
             <label className="mt-1.5 flex min-h-9 w-fit cursor-pointer items-center gap-2 text-xs text-muted-foreground">
               <input type="checkbox" checked={markDone} onChange={(e) => setMarkDone(e.target.checked)} className="h-4 w-4 accent-[#FF6A00]" />

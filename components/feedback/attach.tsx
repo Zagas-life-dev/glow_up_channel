@@ -7,7 +7,7 @@
  */
 
 import Link from "next/link"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import type { IconType } from "react-icons"
 import {
   RiAttachment2,
@@ -228,7 +228,19 @@ function Thumb({ file }: { file: File }) {
   return <img src={url} alt="" className="h-8 w-8 shrink-0 rounded-md object-cover" />
 }
 
-export function AttachBar({ value, onChange }: { value: DraftAttachment[]; onChange: (next: DraftAttachment[]) => void }) {
+/**
+ * With `children` (a chat composer) the button is a paperclip on the same row as
+ * them; alone, it is a labelled button.
+ */
+export function AttachBar({
+  value,
+  onChange,
+  children,
+}: {
+  value: DraftAttachment[]
+  onChange: (next: DraftAttachment[]) => void
+  children?: ReactNode
+}) {
   const [open, setOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const picked = useMemo(() => new Set(value.map(keyOf)), [value])
@@ -284,10 +296,25 @@ export function AttachBar({ value, onChange }: { value: DraftAttachment[]; onCha
       ) : null}
 
       <input ref={fileRef} type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => addFiles(e.target.files)} />
-      <Button type="button" variant="outline" onClick={() => setOpen(true)} disabled={full} className="h-10 rounded-full">
-        <RiAttachment2 className="mr-1.5 h-4 w-4" aria-hidden />
-        Attach
-      </Button>
+      {children ? (
+        <div className="flex items-end gap-2">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            disabled={full}
+            aria-label="Attach"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-up-fill disabled:opacity-40"
+          >
+            <RiAttachment2 className="h-5 w-5" aria-hidden />
+          </button>
+          {children}
+        </div>
+      ) : (
+        <Button type="button" variant="outline" onClick={() => setOpen(true)} disabled={full} className="h-10 rounded-full">
+          <RiAttachment2 className="mr-1.5 h-4 w-4" aria-hidden />
+          Attach
+        </Button>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md font-sans">
