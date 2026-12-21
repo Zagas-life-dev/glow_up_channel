@@ -8,12 +8,13 @@
  * ?from=/path                                     where they came from (sent as context)
  */
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { Suspense, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
-import { RiArrowLeftLine, RiArrowRightSLine, RiImageAddLine, RiCloseLine, RiLoader4Line, RiShieldCheckLine } from "react-icons/ri"
+import { RiArrowLeftLine, RiArrowRightSLine, RiLoader4Line, RiShieldCheckLine } from "react-icons/ri"
 import { PageShell } from "@/components/layout/page-shell"
 import { AuthRequiredCard } from "@/components/auth-required-card"
+import { AttachBar } from "@/components/feedback/attach"
 import { FeedbackTypeTile, SectionEyebrow } from "@/components/feedback/status-bar"
 import { useGoBack } from "@/lib/navigation/in-app-history"
 import { Button } from "@/components/ui/button"
@@ -23,6 +24,7 @@ import {
   FEEDBACK_TYPES,
   REPORT_REASONS,
   sendFeedback,
+  type DraftAttachment,
   type FeedbackType,
   type ListingKind,
   type ReportReason,
@@ -56,36 +58,24 @@ function NewFeedbackInner() {
   const [type, setType] = useState<FeedbackType | null>(initialType === "listing_report" && !listing ? null : initialType)
   const [reason, setReason] = useState<ReportReason | null>(null)
   const [message, setMessage] = useState("")
-  const [screenshot, setScreenshot] = useState<File | null>(null)
-  const [preview, setPreview] = useState<string | null>(null)
+  const [attachments, setAttachments] = useState<DraftAttachment[]>([])
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    if (!screenshot) {
-      setPreview(null)
-      return
-    }
-    const url = URL.createObjectURL(screenshot)
-    setPreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [screenshot])
 
   const trimmed = message.trim()
   const canSend =
     !!type &&
     !sending &&
     trimmed.length <= MAX_LEN &&
-    (type === "listing_report" ? !!reason && !!listing : trimmed.length >= 3)
+    (type === "listing_report" ? !!reason && !!listing : trimmed.length >= 3 || attachments.length > 0)
 
   const submit = async () => {
     if (!type || !canSend) return
     setSending(true)
     setError(null)
     try {
-      const res = await sendFeedback({ type, message: trimmed, reason, listing: type === "listing_report" ? listing : null, page: from, screenshot })
-      if (res.screenshotFailed) toast.warning("Sent, but the screenshot didn't upload. You can describe it in a reply.")
+      const res = await sendFeedback({ type, message: trimmed, reason, listing: type === "listing_report" ? listing : null, page: from, attachments })
+      if (res.imagesFailed) toast.warning("Sent, but a picture didn't upload. You can add it in a reply.")
       else toast.success(type === "listing_report" ? "Thanks, we'll check this listing." : "Sent. We'll reply here.")
       router.replace(`/feedback/${res.thread._id}`)
     } catch (err) {
@@ -182,46 +172,9 @@ function NewFeedbackInner() {
         ) : null}
       </div>
 
-      {type === "bug" || type === "suggestion" ? (
-        <div className="mt-3">
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0] || null
-              if (f && f.size > 10 * 1024 * 1024) {
-                toast.error("That picture is over 10 MB.")
-                return
-              }
-              setScreenshot(f)
-            }}
-          />
-          {preview ? (
-            <div className="relative inline-block">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={preview} alt="Your screenshot" className="h-28 rounded-up-md border border-border object-cover" />
-              <button
-                type="button"
-                onClick={() => {
-                  setScreenshot(null)
-                  if (fileRef.current) fileRef.current.value = ""
-                }}
-                aria-label="Remove screenshot"
-                className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-up-solid text-up-on-solid"
-              >
-                <RiCloseLine className="h-4 w-4" aria-hidden />
-              </button>
-            </div>
-          ) : (
-            <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} className="h-10 rounded-full">
-              <RiImageAddLine className="mr-1.5 h-4 w-4" aria-hidden />
-              Add a screenshot
-            </Button>
-          )}
-        </div>
-      ) : null}
+      <div className="mt-3">
+        <AttachBar value={attachments} onChange={setAttachments} />
+      </div>
 
       {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
 

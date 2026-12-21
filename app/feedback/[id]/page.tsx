@@ -8,11 +8,13 @@ import { useParams } from "next/navigation"
 import { RiArrowLeftLine, RiExternalLinkLine, RiLoader4Line, RiSendPlane2Fill } from "react-icons/ri"
 import { PageShell } from "@/components/layout/page-shell"
 import { AuthRequiredCard } from "@/components/auth-required-card"
+import { AttachBar, AttachmentList } from "@/components/feedback/attach"
+import { toast } from "sonner"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FeedbackStatusBar, FeedbackStatusPill, feedbackIcon } from "@/components/feedback/status-bar"
 import { useAuth } from "@/lib/auth-context"
 import { cn } from "@/lib/utils"
-import { getFeedbackThread, replyToFeedback, type FeedbackThread } from "@/lib/feedback"
+import { getFeedbackThread, replyToFeedback, type DraftAttachment, type FeedbackThread } from "@/lib/feedback"
 
 function stamp(iso: string) {
   return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
@@ -25,6 +27,7 @@ export default function FeedbackThreadPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [reply, setReply] = useState("")
+  const [attachments, setAttachments] = useState<DraftAttachment[]>([])
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
@@ -70,12 +73,15 @@ export default function FeedbackThreadPage() {
 
   const send = async () => {
     const text = reply.trim()
-    if (!text || sending) return
+    if ((!text && !attachments.length) || sending) return
     setSending(true)
     setSendError(null)
     try {
-      setThread((await replyToFeedback(id, text)).thread)
+      const res = await replyToFeedback(id, text, attachments)
+      if (res.imagesFailed) toast.warning("Sent, but a picture didn't upload. Try adding it again.")
+      setThread(res.thread)
       setReply("")
+      setAttachments([])
     } catch (err) {
       setSendError((err as Error).message)
     } finally {
@@ -147,7 +153,8 @@ export default function FeedbackThreadPage() {
                     )}
                   >
                     <p className={cn("text-[12px] font-bold", m.from === "user" ? "opacity-70" : "text-up-orange-ink")}>{m.from === "user" ? "You" : m.author}</p>
-                    <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{m.text}</p>
+                    {m.text ? <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{m.text}</p> : null}
+                    <AttachmentList items={m.attachments} />
                     <p className={cn("mt-1 text-[11px] tabular-nums", m.from === "user" ? "opacity-60" : "text-muted-foreground")}>{stamp(m.at)}</p>
                   </div>
                 </li>
@@ -171,6 +178,9 @@ export default function FeedbackThreadPage() {
               </div>
             ) : (
               <div className="mt-6">
+                <div className="mb-2">
+                  <AttachBar value={attachments} onChange={setAttachments} />
+                </div>
                 <div className="flex items-end gap-2">
                   <textarea
                     ref={boxRef}
@@ -187,7 +197,7 @@ export default function FeedbackThreadPage() {
                   <button
                     type="button"
                     onClick={() => void send()}
-                    disabled={!reply.trim() || sending}
+                    disabled={(!reply.trim() && !attachments.length) || sending}
                     aria-label="Send reply"
                     className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-up-orange text-[#0B1233] transition-opacity hover:brightness-105 disabled:opacity-40"
                   >

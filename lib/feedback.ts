@@ -15,7 +15,34 @@ export type FeedbackStatus = "received" | "looking" | "done" | "closed"
 export type ReportReason = "dead_link" | "closed" | "scam" | "wrong_info" | "duplicate" | "other"
 export type ListingKind = "opportunity" | "job" | "event" | "resource"
 
-export type FeedbackMessage = { _id: string; from: "user" | "staff"; author: string; text: string; at: string }
+export type AttachmentKind = ListingKind | "playlist" | "link" | "image"
+export type FeedbackAttachment = { kind: AttachmentKind; id?: string; title: string; url: string }
+export type FeedbackMessage = { _id: string; from: "user" | "staff"; author: string; text: string; at: string; attachments?: FeedbackAttachment[] }
+
+/** Something picked but not sent yet. */
+export type DraftAttachment =
+  | { kind: ListingKind | "playlist"; id: string; title: string }
+  | { kind: "link"; path: string; title: string }
+  | { kind: "image"; file: File; title: string }
+
+export const MAX_ATTACHMENTS = 6
+export const MAX_IMAGES = 4
+
+/** Adds what was attached to a request: items as refs, pictures as files. */
+function withAttachments(fields: Record<string, unknown>, drafts: DraftAttachment[]): unknown {
+  const refs = drafts.flatMap((d): Record<string, string>[] =>
+    d.kind === "image" ? [] : d.kind === "link" ? [{ kind: d.kind, path: d.path }] : [{ kind: d.kind, id: d.id }],
+  )
+  const images = drafts.flatMap((d) => (d.kind === "image" ? [d.file] : []))
+  const all = refs.length ? { ...fields, attachments: refs } : fields
+  if (!images.length) return all
+  const form = new FormData()
+  for (const [key, value] of Object.entries(all)) {
+    if (value !== undefined) form.set(key, typeof value === "string" ? value : JSON.stringify(value))
+  }
+  for (const file of images) form.append("images", file)
+  return form
+}
 
 export type FeedbackThread = {
   _id: string
@@ -112,26 +139,16 @@ export function sendFeedback(input: {
   reason?: ReportReason | null
   listing?: { contentType: ListingKind; contentId: string } | null
   page?: string | null
-  screenshot?: File | null
+  attachments?: DraftAttachment[]
 }) {
-  const context = feedbackContext(input.page)
-  if (input.screenshot) {
-    const form = new FormData()
-    form.set("type", input.type)
-    form.set("message", input.message)
-    if (input.reason) form.set("reason", input.reason)
-    if (input.listing) form.set("listing", JSON.stringify(input.listing))
-    form.set("context", JSON.stringify(context))
-    form.set("screenshot", input.screenshot)
-    return request<{ thread: FeedbackThread; screenshotFailed?: boolean }>("POST", "/feedback", form)
-  }
-  return request<{ thread: FeedbackThread; screenshotFailed?: boolean }>("POST", "/feedback", {
+  const fields = {
     type: input.type,
     message: input.message,
     reason: input.reason || undefined,
     listing: input.listing || undefined,
-    context,
-  })
+    context: feedbackContext(input.page),
+  }
+  return request<{ thread: FeedbackThread; imagesFailed?: boolean }>("POST", "/feedback", withAttachments(fields, input.attachments ?? []))
 }
 
 export function getMyFeedback() {
@@ -142,8 +159,9 @@ export function getFeedbackThread(id: string) {
   return request<{ thread: FeedbackThread }>("GET", `/feedback/${encodeURIComponent(id)}`)
 }
 
-export function replyToFeedback(id: string, text: string) {
-  return request<{ thread: FeedbackThread }>("POST", `/feedback/${encodeURIComponent(id)}/messages`, { text })
+export function replyToFeedback(id: string, text: string, attachments: DraftAttachment[] = []) {
+  const path = `/feedback/${encodeURIComponent(id)}/messages`
+  return request<{ thread: FeedbackThread; imagesFailed?: boolean }>("POST", path, withAttachments({ text }, attachments))
 }
 
 /** Link to the report form for a listing, coming back to where the person was. */

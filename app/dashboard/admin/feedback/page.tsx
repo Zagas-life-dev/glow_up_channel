@@ -21,6 +21,9 @@ import { toast } from "sonner"
 import {
   RiArrowLeftLine,
   RiChat3Line,
+  RiCheckboxBlankCircleLine,
+  RiCheckboxCircleFill,
+  RiDeleteBinLine,
   RiEyeOffLine,
   RiExternalLinkLine,
   RiLoader4Line,
@@ -30,12 +33,14 @@ import {
 import { AdminShell } from "@/components/admin/admin-shell"
 import { AdminEmpty, AdminSkeletonRows } from "@/components/admin/ui"
 import { ConfirmDialog } from "@/components/up/confirm-dialog"
+import { AttachmentList } from "@/components/feedback/attach"
 import { FeedbackStatusPill, FeedbackTypeTile } from "@/components/feedback/status-bar"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/lib/auth-context"
 import { cn } from "@/lib/utils"
 import { FEEDBACK_TYPES, statusLabel, type FeedbackStatus, type FeedbackType } from "@/lib/feedback"
 import {
+  deleteDeskThreads,
   getDesk,
   getDeskThread,
   hideReportedListing,
@@ -257,7 +262,8 @@ function ThreadDetail({ id, isAdmin, onChanged, onBack }: { id: string; isAdmin:
                     <p className={cn("text-[11px] font-semibold", m.from === "staff" ? "opacity-75" : "text-up-orange")}>
                       {m.from === "staff" ? `UP team · ${m.staffName ?? "staff"}` : thread.sender.name}
                     </p>
-                    <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{m.text}</p>
+                    {m.text ? <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{m.text}</p> : null}
+                    <AttachmentList items={m.attachments} />
                     <p className={cn("mt-0.5 text-[11px]", m.from === "staff" ? "opacity-60" : "text-muted-foreground")}>{ago(m.at)}</p>
                   </div>
                 </li>
@@ -344,6 +350,9 @@ function DeskInner() {
   const [counts, setCounts] = useState<DeskCounts | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  // Admin-only select and delete. Null means not selecting.
+  const [picked, setPicked] = useState<Set<string> | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const load = useCallback(async () => {
     setRefreshing(true)
@@ -368,6 +377,30 @@ function DeskInner() {
   const open = (id: string | null) => {
     router.replace(id ? `${pathname}?thread=${id}` : pathname, { scroll: false })
     window.scrollTo({ top: 0 })
+  }
+
+  const toggle = (id: string) =>
+    setPicked((cur) => {
+      const next = new Set(cur)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+
+  // Only what is on screen can be deleted, so a filter change never hides a pick.
+  const chosen = threads.filter((t) => picked?.has(t._id)).map((t) => t._id)
+
+  const remove = async () => {
+    try {
+      const { deleted } = await deleteDeskThreads(chosen)
+      toast.success(`Deleted ${deleted}`)
+      if (openId && chosen.includes(openId)) open(null)
+      setPicked(null)
+      await load()
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setConfirmDelete(false)
+    }
   }
 
   return (
@@ -410,6 +443,29 @@ function DeskInner() {
             <p className="text-xs font-medium text-up-orange">{counts.unread} waiting on a reply</p>
           ) : null}
 
+          {isAdmin && threads.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {picked ? (
+                <>
+                  <Button type="button" variant="outline" className="h-10 rounded-full" onClick={() => setPicked(new Set(threads.map((t) => t._id)))}>
+                    Select all
+                  </Button>
+                  <Button type="button" variant="destructive" className="h-10 rounded-full" disabled={!chosen.length} onClick={() => setConfirmDelete(true)}>
+                    <RiDeleteBinLine className="mr-1.5 h-4 w-4" aria-hidden />
+                    Delete{chosen.length ? ` (${chosen.length})` : ""}
+                  </Button>
+                  <Button type="button" variant="ghost" className="h-10 rounded-full" onClick={() => setPicked(null)}>
+                    Cancel
+                  </Button>
+                </>
+              ) : (
+                <Button type="button" variant="ghost" className="h-10 rounded-full" onClick={() => setPicked(new Set())}>
+                  Select
+                </Button>
+              )}
+            </div>
+          ) : null}
+
           {loading ? (
             <AdminSkeletonRows rows={6} />
           ) : threads.length === 0 ? (
@@ -420,13 +476,21 @@ function DeskInner() {
                 <li key={t._id}>
                   <button
                     type="button"
-                    onClick={() => open(t._id)}
+                    onClick={() => (picked ? toggle(t._id) : open(t._id))}
+                    aria-pressed={picked ? picked.has(t._id) : undefined}
                     className={cn(
                       "block w-full rounded-up-xl border bg-card px-3.5 py-3 text-left transition-colors active:bg-up-fill lg:hover:bg-up-fill",
-                      openId === t._id ? "border-up-orange" : "border-border",
+                      (picked ? picked.has(t._id) : openId === t._id) ? "border-up-orange" : "border-border",
                     )}
                   >
                     <div className="flex gap-3">
+                      {picked ? (
+                        picked.has(t._id) ? (
+                          <RiCheckboxCircleFill className="mt-2.5 h-5 w-5 shrink-0 text-up-orange" aria-hidden />
+                        ) : (
+                          <RiCheckboxBlankCircleLine className="mt-2.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                        )
+                      ) : null}
                       <span className="relative h-fit">
                         <FeedbackTypeTile type={t.type} className="h-10 w-10" />
                         {t.unread ? <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full border-2 border-card bg-up-orange" aria-label="Needs a reply" /> : null}
@@ -460,6 +524,15 @@ function DeskInner() {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={chosen.length === 1 ? "Delete this conversation?" : `Delete ${chosen.length} conversations?`}
+        description="It leaves this desk and the sender's Talk to UP list."
+        confirmLabel="Delete"
+        onConfirm={() => void remove()}
+      />
     </AdminShell>
   )
 }

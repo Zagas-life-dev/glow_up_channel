@@ -63,3 +63,8 @@ export function setDeskStatus(id: string, status: FeedbackStatus) {
 export function hideReportedListing(id: string) {
   return request<{ thread: DeskThread }>("POST", `/${encodeURIComponent(id)}/hide-listing`)
 }
+
+/** Admins and super admins only. */
+export function deleteDeskThreads(ids: string[]) {
+  return request<{ deleted: number }>("POST", "/delete", { ids })
+}
