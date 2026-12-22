@@ -926,11 +926,14 @@ export default function PlaylistDetailClient({ initialPlaylist = null }: { initi
                 <p className="mx-auto mt-1.5 max-w-xs text-sm text-muted-foreground">
                   Add opportunities, jobs, events, or resources to build this playlist out.
                 </p>
-                <Link href="/">
-                  <Button type="button" className="mt-6 h-11 px-6">
-                    Browse content
+                <div className="mt-6 flex flex-wrap justify-center gap-2">
+                  <Button asChild className="h-11 px-6">
+                    <Link href="/">Browse content</Link>
                   </Button>
-                </Link>
+                  <Button asChild variant="outline" className="h-11 px-6">
+                    <Link href="/resources">Browse resources</Link>
+                  </Button>
+                </div>
               </div>
             ) : (
               <ul className="overflow-hidden rounded-up-xl border border-border bg-card divide-y divide-up-hairline">

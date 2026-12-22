@@ -13,7 +13,7 @@
 import Link from "next/link"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowLeft } from "lucide-react"
-import { RiArrowRightUpLine, RiBookLine, RiLoader4Line } from "react-icons/ri"
+import { RiAddLine, RiBookLine, RiLoader4Line } from "react-icons/ri"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth-context"
 import { useCategoryData } from "@/hooks/use-category-data"
@@ -33,6 +33,10 @@ import {
 } from "@/lib/resources/browse"
 import { PlaylistHero } from "@/components/playlists/playlist-browse"
 import { CategoryIcon } from "@/components/categories/category-picker"
+import AddToPlaylistModal from "@/components/add-to-playlist-modal"
+import { promptGuestSignUp } from "@/components/sign-up-better-experience-popup"
+import ApiClient from "@/lib/api-client"
+import { useReadOnly } from "@/hooks/use-online-status"
 
 const EXAMPLES = ["excel course", "pitch deck template", "free python course", "cv guide", "personal finance"]
 
@@ -138,9 +142,21 @@ function fieldFor(item: ResourceLike): Category | null {
 
 /**
  * One resource, as a tight feed card: picture, what it is, price, title, a
- * two-line description and where it lives. The whole card opens it.
+ * two-line description and where it lives. The whole card opens it; the button
+ * in the corner adds it to a playlist.
  */
-function ResourceCard({ item, index, field }: { item: HomeListItem; index: number; field: Category | null }) {
+function ResourceCard({
+  item,
+  index,
+  field,
+  onAdd,
+}: {
+  item: HomeListItem
+  index: number
+  field: Category | null
+  /** Left out when offline: adding writes to the API. */
+  onAdd?: (item: HomeListItem) => void
+}) {
   const resource = item as unknown as ResourceLike
   const [failed, setFailed] = useState(false)
   const picked = coverFor(resource, field?.id)
@@ -216,7 +232,18 @@ function ResourceCard({ item, index, field }: { item: HomeListItem; index: numbe
         ) : null}
         <div className="mt-auto flex items-center justify-between gap-2 pt-1.5 text-[12px] text-muted-foreground">
           <span className="truncate">{source ? `on ${source}` : ""}</span>
-          <RiArrowRightUpLine className="h-4 w-4 shrink-0 transition-colors group-hover:text-up-orange-ink" aria-hidden />
+          {onAdd ? (
+            // Above the title link, which covers the whole card.
+            <button
+              type="button"
+              onClick={() => onAdd(item)}
+              aria-label={`Add ${typeof item.title === "string" && item.title ? item.title : "this resource"} to a playlist`}
+              className="relative z-10 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-bold text-foreground shadow-[inset_0_0_0_1.5px_var(--up-border-hover)] transition-colors hover:bg-up-fill"
+            >
+              <RiAddLine className="h-4 w-4" aria-hidden />
+              Playlist
+            </button>
+          ) : null}
         </div>
       </div>
     </li>
@@ -322,6 +349,16 @@ export function ResourcesBrowser({
       live = false
     }
   }, [backendUrl, shelves])
+
+  const readOnly = useReadOnly()
+  const [adding, setAdding] = useState<HomeListItem | null>(null)
+  const addToPlaylist = (item: HomeListItem) => {
+    if (!isAuthenticated) {
+      promptGuestSignUp({ action: "playlist", kind: "resource", id: item._id }, "Sign up to add this to a playlist")
+      return
+    }
+    setAdding(item)
+  }
 
   const listing = Boolean(search) || Boolean(open)
   const list = useResourceList(open?.id ?? null, search, listing)
@@ -449,7 +486,7 @@ export function ResourcesBrowser({
           ) : (
             <ul className="grid gap-3 lg:grid-cols-2">
               {list.items.map((item, i) => (
-                <ResourceCard key={item._id} item={item} index={i} field={open} />
+                <ResourceCard key={item._id} item={item} index={i} field={open} onAdd={readOnly ? undefined : addToPlaylist} />
               ))}
             </ul>
           )}
@@ -490,6 +527,20 @@ export function ResourcesBrowser({
           )}
         </section>
       )}
+
+      {adding ? (
+        <AddToPlaylistModal
+          isOpen
+          onClose={() => setAdding(null)}
+          item={{
+            _id: adding._id,
+            title: typeof adding.title === "string" && adding.title ? adding.title : "Untitled resource",
+            type: "resource",
+            description: typeof adding.description === "string" ? adding.description : undefined,
+          }}
+          onItemAddedToPlaylist={() => void ApiClient.recordFeedPlaylistAdd("resource", adding._id)}
+        />
+      ) : null}
     </div>
   )
 }
