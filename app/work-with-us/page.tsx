@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { RiCheckboxCircleFill, RiLoader4Line, RiWhatsappLine } from "react-icons/ri"
+import { RiArrowRightUpLine, RiCheckboxCircleFill, RiLoader4Line, RiWhatsappLine } from "react-icons/ri"
 
 import { PageShell } from "@/components/layout/page-shell"
 import { Button } from "@/components/ui/button"
@@ -454,6 +454,27 @@ function Flow() {
   )
 }
 
+/** The UP Business Spotlight call, under the flow. The form lives on Tally. */
+function SpotlightCard() {
+  return (
+    <aside className="mx-auto mt-10 w-full max-w-xl rounded-up-2xl bg-up-navy p-6 text-center text-up-on-navy shadow-up-pop ring-2 ring-up-orange dark:bg-up-lead sm:p-8">
+      <span className="inline-flex items-center rounded-full bg-up-lime px-3 py-1 text-xs font-bold text-up-navy">
+        UP Business Spotlight
+      </span>
+      <h2 className="mt-3 font-display text-2xl font-bold leading-tight">
+        Spotlight your business for 2027
+      </h2>
+      <p className="mt-2 text-sm text-up-on-navy-muted">Three businesses. Three stories. One spotlight.</p>
+      <Button asChild size="lg" className="mt-5 h-14 w-full rounded-full text-[15px] font-bold">
+        <a href="https://tally.so/r/2jrrvM" target="_blank" rel="noopener noreferrer">
+          Apply for the Spotlight
+          <RiArrowRightUpLine className="h-4 w-4" aria-hidden />
+        </a>
+      </Button>
+    </aside>
+  )
+}
+
 export default function WorkWithUsPage() {
   return (
     <PageShell className="font-sans">
@@ -461,6 +482,7 @@ export default function WorkWithUsPage() {
         <Suspense fallback={null}>
           <Flow />
         </Suspense>
+        <SpotlightCard />
       </div>
     </PageShell>
   )
