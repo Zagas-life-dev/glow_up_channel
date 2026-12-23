@@ -1,37 +1,32 @@
 "use client"
 
-/** Admin: UP Founders Batch 2027 applications. Selecting one opens its payment. */
+/** Admin: UP Founders Batch 2027 applications and payments. Nothing to approve. */
 
 import { useCallback, useEffect, useState } from "react"
 import { formatDistanceToNow } from "date-fns"
-import { RiCheckLine, RiCloseLine, RiInboxLine } from "react-icons/ri"
+import { RiInboxLine } from "react-icons/ri"
 import { toast } from "sonner"
 
 import { AdminShell } from "@/components/admin/admin-shell"
 import { AdminCard, AdminEmpty, AdminSkeletonRows, AdminTabs } from "@/components/admin/ui"
-import { Button } from "@/components/ui/button"
 import {
   BUSINESS_CATEGORIES,
   getFoundersApplications,
   PROGRAMME_AREAS,
-  reviewFoundersApplication,
   type AdminApplication,
   type ApplicationStatus,
 } from "@/lib/founders-batch"
 
 const TABS: { value: ApplicationStatus; label: string }[] = [
-  { value: "applied", label: "Waiting" },
-  { value: "selected", label: "Selected, not paid" },
   { value: "paid", label: "Paid" },
-  { value: "declined", label: "Declined" },
+  { value: "applied", label: "Applied, not paid" },
 ]
 
 export default function AdminFoundersBatchPage() {
-  const [status, setStatus] = useState<ApplicationStatus>("applied")
+  const [status, setStatus] = useState<ApplicationStatus>("paid")
   const [rows, setRows] = useState<AdminApplication[]>([])
   const [counts, setCounts] = useState<Record<ApplicationStatus, number> | null>(null)
   const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -50,24 +45,9 @@ export default function AdminFoundersBatchPage() {
     void load()
   }, [load])
 
-  const decide = async (id: string, decision: "selected" | "declined") => {
-    setBusy(id)
-    try {
-      await reviewFoundersApplication(id, decision)
-      toast.success(decision === "selected" ? "Selected. They have been told, and payment is open." : "Declined. Their dashboard now says so.")
-    } catch (err) {
-      toast.error((err as Error).message)
-    } finally {
-      setBusy(null)
-      void load()
-    }
-  }
-
-  const held = counts ? counts.selected + counts.paid : 0
-
   return (
     <AdminShell
-      description={`UP Founders Batch 2027. ${held} of 50 spaces held, ${counts?.paid ?? 0} paid. Selecting a business opens its ₦300,000 payment.`}
+      description={`UP Founders Batch 2027. ${counts?.paid ?? 0} of 50 spaces paid. Businesses apply and pay ₦322,500 (VAT included) themselves.`}
       onRefresh={load}
       refreshing={loading}
     >
@@ -99,20 +79,6 @@ export default function AdminFoundersBatchPage() {
               {r.reference ? <p className="mt-2 text-[13px] font-medium">Paid ₦{(r.amountNgn ?? 0).toLocaleString()} · {r.reference}</p> : null}
               {r.extraPayments.length ? (
                 <p className="mt-1 text-[13px] font-semibold text-destructive">Charged twice, refund: {r.extraPayments.join(", ")}</p>
-              ) : null}
-              {r.status !== "paid" ? (
-                <div className="mt-3 flex gap-2">
-                  {r.status !== "selected" ? (
-                    <Button type="button" disabled={busy === r._id} onClick={() => decide(r._id, "selected")} className="h-10">
-                      <RiCheckLine className="mr-1.5 h-4 w-4" aria-hidden /> Select
-                    </Button>
-                  ) : null}
-                  {r.status !== "declined" ? (
-                    <Button type="button" variant="outline" disabled={busy === r._id} onClick={() => decide(r._id, "declined")} className="h-10">
-                      <RiCloseLine className="mr-1.5 h-4 w-4" aria-hidden /> Decline
-                    </Button>
-                  ) : null}
-                </div>
               ) : null}
             </AdminCard>
           ))

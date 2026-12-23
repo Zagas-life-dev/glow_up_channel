@@ -2,7 +2,7 @@
 
 /**
  * UP Founders Batch 2027: the offer, then the business profile that is the
- * application. Sending it opens /business/dashboard, and so does coming back.
+ * application. Sending it goes to Paystack, which returns to /business/dashboard.
  */
 
 import { useEffect, useState } from "react"
@@ -23,6 +23,7 @@ import {
   getMyApplication,
   getOffer,
   PROGRAMME_AREAS,
+  startFoundersPayment,
   type BusinessProfile,
 } from "@/lib/founders-batch"
 import { authHref, savePendingIntent } from "@/lib/pending-intent"
@@ -33,8 +34,7 @@ const EMPTY: BusinessProfile = { name: "", category: "", about: "", website: "",
 const STEPS = [
   "Create your business account.",
   "Complete your business profile below. That is your application.",
-  "We review every application and tell you when you are selected.",
-  "Once selected, complete your one-time payment of ₦300,000.",
+  "Complete your one-time payment of ₦300,000 plus 7.5% VAT (₦322,500 in total).",
 ]
 
 const chip = (on: boolean) =>
@@ -87,7 +87,10 @@ export default function BusinessPage() {
     setSending(true)
     try {
       await applyToFounders(form)
-      router.push("/business/dashboard")
+      // Straight on to Paystack. If it cannot open, the dashboard has the same button.
+      const url = await startFoundersPayment().then((p) => p.authorizationUrl).catch(() => null)
+      if (url) window.location.assign(url)
+      else router.push("/business/dashboard")
     } catch (err) {
       toast.error((err as Error).message)
       setSending(false)
@@ -108,7 +111,7 @@ export default function BusinessPage() {
             throughout the year.
           </p>
           <p className="mt-5 text-2xl font-bold">
-            ₦300,000 <span className="text-sm font-medium text-up-on-navy-muted">one-time payment, only if you are selected</span>
+            ₦300,000 <span className="text-sm font-medium text-up-on-navy-muted">+ 7.5% VAT. One-time payment.</span>
           </p>
         </header>
 
@@ -161,7 +164,7 @@ export default function BusinessPage() {
             <form onSubmit={submit} className="space-y-5">
               <div>
                 <h2 className="font-display text-xl font-bold">Your business profile</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Applying as {user?.email}. No payment is taken now.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Applying as {user?.email}. Payment is the next step.</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="name">Business name</Label>
@@ -219,8 +222,11 @@ export default function BusinessPage() {
                 </div>
               </fieldset>
               <Button type="submit" size="lg" disabled={sending} className="h-14 w-full rounded-full text-[15px] font-bold">
-                {sending ? "Sending your application" : "Apply for the Founders Batch"}
+                {sending ? "Opening Paystack" : "Apply and pay ₦322,500"}
               </Button>
+              <p className="text-center text-xs text-muted-foreground">
+                ₦300,000 + ₦22,500 VAT (7.5%). Full refund within 7 days if no promotion has run.
+              </p>
             </form>
           )}
         </section>

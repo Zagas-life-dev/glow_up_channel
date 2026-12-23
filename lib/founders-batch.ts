@@ -33,7 +33,7 @@ export type BusinessProfile = {
   goals: string[]
 }
 
-export type ApplicationStatus = "applied" | "selected" | "paid" | "declined"
+export type ApplicationStatus = "applied" | "paid"
 
 export type FoundersApplication = {
   _id: string
@@ -47,7 +47,7 @@ export type FoundersApplication = {
 
 export type AdminApplication = FoundersApplication & { email: string | null; extraPayments: string[] }
 
-export type FoundersOffer = { slots: number; priceNgn: number; closesAt: string; opensAt: string; open: boolean; full: boolean }
+export type FoundersOffer = { slots: number; priceNgn: number; vatNgn: number; totalNgn: number; closesAt: string; opensAt: string; open: boolean; full: boolean }
 
 async function read<T>(res: Response): Promise<T> {
   const json = await res.json().catch(() => null)
@@ -72,5 +72,3 @@ export const startFoundersPayment = () => authed<{ authorizationUrl: string }>("
 export const confirmFoundersPayment = async (reference: string) => (await authed<{ paid: boolean }>("/confirm", "POST", { reference })).paid
 export const getFoundersApplications = (status: ApplicationStatus) =>
   authed<{ slots: number; counts: Record<ApplicationStatus, number>; applications: AdminApplication[] }>(`/admin?status=${status}`)
-export const reviewFoundersApplication = (id: string, status: "selected" | "declined") =>
-  authed(`/admin/${encodeURIComponent(id)}`, "PATCH", { status })
