@@ -119,6 +119,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { label: "Campaigns", href: "/dashboard/admin/gifts", icon: RiGiftLine, matches: groupPages("campaigns") },
       { label: "Talk to UP", href: "/dashboard/admin/feedback", icon: RiChat3Line },
       { label: "Work with us", href: "/dashboard/admin/work-with-us", icon: RiInboxUnarchiveLine },
+      { label: "Founders Batch", href: "/dashboard/admin/founders-batch", icon: RiBuilding2Line },
       { label: "Listing requests", href: "/dashboard/admin/listing-requests", icon: RiLinkM },
       { label: "Creators Program", href: "/dashboard/admin/creators-program", icon: RiTrophyLine },
     ],

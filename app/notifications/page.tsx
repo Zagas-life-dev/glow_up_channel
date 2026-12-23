@@ -53,6 +53,7 @@ const KIND_ICON: Record<string, IconType> = {
   group_deadline: RiTimerLine,
   listing_request: RiLinkM,
   program_available: RiTrophyLine,
+  founders_batch: RiTrophyLine,
 }
 
 function timeAgo(iso: string) {

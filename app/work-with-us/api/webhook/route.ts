@@ -28,6 +28,15 @@ export async function POST(request: Request) {
   try {
     const event = JSON.parse(body)
     const reference = event?.data?.reference
+    // Founders Batch 2027 payments belong to the backend, which asks Paystack itself.
+    if (event?.event === "charge.success" && typeof reference === "string" && reference.startsWith("UFB-")) {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/business/founders/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference }),
+      })
+      if (!res.ok) console.error(`founders-2027 webhook ${reference}: HTTP ${res.status}`)
+    }
     // Only our own references start with GU- ; the rest belong to other flows.
     if (event?.event === "charge.success" && typeof reference === "string" && reference.startsWith("GU-")) {
       const result = await confirmPayment(reference)

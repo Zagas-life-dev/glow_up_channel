@@ -1,12 +1,12 @@
 # Door 12: Put Somebody On
 
-Opens 25 December 2026, 00:00 Lagos. Anything in [square brackets] still needs a decision.
-Dates, age rule and payment rule are proposals until Kachi confirms them.
+Opens 25 December 2026, 00:00 Lagos. 
+Kachi confirmed the closing date (17 January 2027) and the start (when door 12 opens). The winner date, age rule and payment rule are still proposals.
 
 ## 1. Gift fields (admin > Gifts > new gift)
 
 - **Type:** Link
-- **Link:** [entry form link]
+- **Link:** https://tally.so/r/dbPPJy
 - **Advent door:** 12
 - **Category:** Other
 - **Title:** Put Somebody On: win a share of ₦300,000
@@ -25,7 +25,7 @@ HOW TO ENTER
 1. Make a post on your social media platform of choice telling someone about UP.
 2. Tell us how UP has helped you, or how you think it could help someone else.
 3. Show us your favourite feature on UP and why you love it.
-4. Tag UP ([UP handle]) and use #PutSomebodyOn.
+4. Tag UP (@glowup.channel on Instagram) and use #PutSomebodyOn.
 5. Submit your post link through the entry form on this page.
 
 Make a video, write a post, create a carousel or tell your story in whatever format feels natural to you.
@@ -36,7 +36,7 @@ THE GIFTS
 HOW WE JUDGE
 Creativity, storytelling, how clearly you communicate UP's value and the overall quality of your entry. It won't simply be a popularity contest.
 
-Entries close 10 January 2027, 11:59pm Lagos time. Winners are announced 20 January 2027. Please read the official rules in the entry form before you enter.
+Entries close 17 January 2027, 11:59pm Lagos time. Winners are announced 20 January 2027. Please read the official rules in the entry form before you enter.
 
 This Christmas, help us put somebody on. Merry Christmas from everyone at UP. Thank you for being part of this journey.
 
@@ -48,7 +48,7 @@ The only way is UP. 🧡
 
 **Form title:** Put Somebody On: entry form
 
-**Intro text:** You put someone on. We'll put you on. Post about UP first, then submit your link here. Entries close 10 January 2027, 11:59pm Lagos time.
+**Intro text:** You put someone on. We'll put you on. Post about UP first, then submit your link here. Entries close 17 January 2027, 11:59pm Lagos time.
 
 | # | Question | Field type | Required | Options / help text |
 |---|---|---|---|---|
@@ -71,7 +71,7 @@ Do not ask for bank details here. Collect them privately from winners only.
 
 1. The competition is run by UP (Outsidee Solutions Ltd). It is free to enter; no purchase is needed.
 2. You need a UP account. If you are under 18, a parent or guardian must agree before you can receive a prize.
-3. Entries open 25 December 2026 and close 10 January 2027 at 11:59pm Lagos time.
+3. Entries open 25 December 2026 and close 17 January 2027 at 11:59pm Lagos time.
 4. To enter, publish a public post about UP that covers how UP has helped you or could help someone else, and your favourite feature. Tag UP, use #PutSomebodyOn, and submit the link in this form.
 5. One entry per person. Your entry must be your own work and your genuine experience. Keep it public until winners are announced.
 6. The total prize is ₦300,000, paid as ₦100,000 each to 3 people or ₦50,000 each to 6 people. Entrants vote for the split in this form, and the option with more votes is used. If it is a tie, 6 people win.

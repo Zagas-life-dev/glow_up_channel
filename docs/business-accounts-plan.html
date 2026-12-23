@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UP Business Accounts: Phase 0 audit and plan</title>
+<style>
+  :root { --navy:#0B1233; --orange:#FF6A00; --cream:#FFF8F1; --ink:#1c2340; --mute:#5b6280; --line:#e6e2dc; --lime:#d9f99d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--cream); }
+  header { background:var(--navy); color:#fff; padding:36px 24px 28px; }
+  header div { max-width:880px; margin:0 auto; }
+  header h1 { margin:0 0 6px; font-size:28px; line-height:1.2; }
+  header p { margin:0; opacity:.85; }
+  main { max-width:880px; margin:0 auto; padding:24px 16px 60px; }
+  h2 { font-size:20px; margin:36px 0 10px; color:var(--navy); border-bottom:2px solid var(--orange); padding-bottom:4px; }
+  h3 { font-size:16px; margin:20px 0 6px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 18px; margin:12px 0; }
+  .wrap { overflow-x:auto; }
+  table { width:100%; min-width:560px; border-collapse:collapse; background:#fff; border:1px solid var(--line); }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14px; }
+  th { background:#f6f2ec; font-size:13px; color:var(--mute); }
+  code { background:#f1ede7; padding:1px 5px; border-radius:5px; font-size:13px; overflow-wrap:anywhere; }
+  ul, ol { margin:6px 0; padding-left:22px; }
+  li { margin:4px 0; }
+  .rec { color:#8a3a00; font-weight:600; }
+</style>
+</head>
+<body>
+<header><div>
+  <h1>UP Business Accounts (UP Partner)</h1>
+  <p>Phase 0 audit and plan. 23 Dec 2026. No code has been written. Nothing starts until you approve this.</p>
+</div></header>
+<main>
+
+<h2>The short version</h2>
+<div class="card">
+  <p>The programme fits the codebase. Listings, promotions, payments, email, admin and tracking can all be extended. Two rules are fixed, and two findings change the work:</p>
+  <ol>
+    <li><b>Rule: partners cannot post resources.</b> Not directly, and not by request. They can post jobs, events and opportunities.</li>
+    <li><b>Rule: partners cannot use extreme promotions.</b> Not included, not for sale to them, not discounted.</li>
+    <li><b>Partners cannot be normal publisher accounts.</b> A publisher can post resources, and can start free standard promotions on its own listings for up to 365 days. Partners need their own access rules.</li>
+    <li><b>Promotion views do not measure feed exposure.</b> They count opens by signed-in people. Fair rotation needs a per-promotion "seen" count first.</li>
+  </ol>
+</div>
+
+<h2>Decisions I need from you</h2>
+<p>If you agree with every recommendation, reply "all recommended", plus the values asked for in 1 and 9.</p>
+<div class="wrap"><table>
+  <tr><th>#</th><th>Question</th><th>Recommendation</th></tr>
+  <tr><td>1</td><td><b>VAT.</b> Work with us adds 7.5% at checkout. Is 300,000 the full price, or is it 322,500 with VAT?</td><td class="rec">No default, because this is money. Your brief says 300,000, so the sales page must say which one it is.</td></tr>
+  <tr><td>2</td><td><b>Start date.</b> The 12 months start on the 1st of the month after payment. Listings and badge unlock at once.</td><td class="rec">Yes. Someone paying on 10 January runs from 1 February 2027 to 31 January 2028, with payment two due by 31 July.</td></tr>
+  <tr><td>3</td><td><b>Pauses, holds and expiry</b> (your other three defaults).</td><td class="rec">Yes to all three: a pause does not extend the term; holds last 30 minutes for card and 48 hours for transfer; new listings return to normal rules after expiry.</td></tr>
+  <tr><td>4</td><td><b>Bank transfer.</b> Does Paystack's own transfer option cover this, or do you also want transfers straight to the Wema account?</td><td class="rec">Both. Paystack transfers confirm themselves. Direct transfers need an admin to confirm them.</td></tr>
+  <tr><td>5</td><td><b>Listing review.</b> Do partner listings still wait for approval?</td><td class="rec">Yes. "Unlimited" means no count limit, not no review.</td></tr>
+  <tr><td>6</td><td><b>The word "Partner"</b> is already used. Work with us sells a "Partner" package from 250,000, and old copy offers a "founding partner programme" at 100,000.</td><td class="rec">Rename the 250,000 package to "Campaign" and remove the 100,000 offer.</td></tr>
+  <tr><td>7</td><td><b>Label.</b> Paid cards say "Sponsored" today. Your brief says "Promoted".</td><td class="rec">Use "Promoted" for partner and regular promotions alike, so both look equal.</td></tr>
+  <tr><td>8</td><td><b>Categories.</b> Which five?</td><td class="rec">Jobs and careers; Education and scholarships; Tech and digital skills; Business and finance; Events, media and lifestyle.</td></tr>
+  <tr><td>9</td><td><b>Dates.</b> Launch date and sales deadline?</td><td class="rec">Your call. Selling in January means first promotions run in February.</td></tr>
+  <tr><td>10</td><td><b>Launch cut.</b> Your checklist moves some items to the first month. The brief builds everything in order.</td><td class="rec">Use the checklist cut below, but keep the second-payment pause ready well before the first July due date.</td></tr>
+</table></div>
+<p><b>Already settled:</b> no resources and no extreme promotions for partners, which replaces the resource requests, 10% commission and extreme discount in the original brief; full refund within 7 days if no promotion has run, reviewed by an admin; and regular promotions share the same rotating placement on equal terms.</p>
+
+<h2>How it works today</h2>
+<div class="wrap"><table>
+  <tr><th>Area</th><th>Today</th><th>For partners</th></tr>
+  <tr><td>Accounts</td><td>One role per user. <code>PUBLISHER_ROLES</code> is Founder Batch, admin and super admin. Founder Batch is a 12-month paid role at 80,000, with its sales page switched off.</td><td>Reuse its month maths and payment checks. Do not reuse the role approach.</td></tr>
+  <tr><td>Listings</td><td>Publishers post directly, and non-admin posts wait for approval. Anyone can already submit a listing free through Work with us.</td><td>The partner benefit is direct posting from a dashboard, so the copy should not suggest others pay to list.</td></tr>
+  <tr><td>Onboarding</td><td>Posting needs a complete provider profile, including an ID, registration number or document.</td><td>Extend this profile with logo, category, goals, links and offers. Avoid a second form.</td></tr>
+  <tr><td>Resources</td><td>Publishers can create them. Commission is shown as 15%, and sales happen off UP.</td><td>Closed to partners, on the server as well as in the screens.</td></tr>
+  <tr><td>Promotions</td><td>A <code>promotions</code> row with start and end dates, drawn by weight. One pending or active promotion per listing.</td><td>Partner turns become normal rows with a partner source, so they compete equally.</td></tr>
+  <tr><td>Payments</td><td>Paystack through Work with us. The webhook is in the Next app and accepts only <code>GU-</code> references. The backend webhook is switched off.</td><td>Keep the public address. Forward <code>UPB-</code> references, with the raw signed body, for the backend to verify.</td></tr>
+  <tr><td>Email</td><td>Unsubscribe, suppression, a daily budget and at most 3 marketing emails a week per person (2 when delivery is unhealthy).</td><td>Partner digests go through the same channel and count inside that cap.</td></tr>
+  <tr><td>Playlists</td><td>Public lists with covers, and an existing playlist skill.</td><td>One UP-managed list per partner, plus a suggestion queue.</td></tr>
+  <tr><td>Analytics</td><td>Seen, clicks and saves per listing. Seen by day is kept for 120 days.</td><td>Save a monthly summary per partner, so a 12-month history survives.</td></tr>
+  <tr><td>Jobs</td><td>The Cloudflare Worker triggers most jobs. Some timers run inside every backend instance.</td><td>Use the Worker, with every job safe to run twice.</td></tr>
+</table></div>
+
+<h3>Prices found in the code</h3>
+<div class="wrap"><table>
+  <tr><th>Item</th><th>Price before VAT</th></tr>
+  <tr><td>Distribute, 7 days</td><td>25,000, plus 10,000 for community</td></tr>
+  <tr><td>Distribute, 30 days</td><td>75,000, plus 30,000 for community</td></tr>
+  <tr><td>Extreme promotion</td><td>None. Admin grant only. Not available to partners.</td></tr>
+  <tr><td>Old Spotlight, Feature and Launch</td><td>9,990, 24,990 and 99,990. Still in <code>paymentConfig.js</code>, not in the current price list.</td></tr>
+</table></div>
+<p>Your headline matches the 7-day price. The 30-day package works out cheaper per week (17,500), so the page should say "our 7-day promotion is 25,000" and not "every week costs 25,000".</p>
+
+<h2>Risks</h2>
+<ul>
+  <li><b>Email volume.</b> Fifty partners with two mentions each, four to a digest, is at least 25 digests a month. After the 3,000 reserve, the 50,000 plan leaves 47,000 emails for everything UP sends. That is at most 1,880 people per digest even if nothing else went out. Digests need tight targeting or a bigger plan.</li>
+  <li><b>Feed space.</b> The rail asks for 20 promoted items per load and shows one at most every four posts. With about 25 partners live plus regular promotions, no one sees them all. The terms must say placement rotates.</li>
+  <li><b>Same listing, two promotions.</b> A listing with a scheduled partner turn cannot also take a paid promotion, because only one is allowed. Paid promotion will need to pause or move the partner turn.</li>
+  <li><b>Fallback listing.</b> "Latest active" must also mean open for the whole turn, or a closed listing could be promoted.</li>
+  <li><b>Stale access.</b> User data is cached for 30 seconds on each instance. Money and benefit checks will read the database directly.</li>
+  <li><b>Backend deploys itself.</b> Pushing backend <code>main</code> goes to production. Work stays on a branch, behind an off switch.</li>
+</ul>
+
+<h2>Proposed design</h2>
+<h3>Access</h3>
+<p>Membership is its own record, not a user role. One server check, <code>partnerAccess</code>, answers what an account may do. It opens listing routes for jobs, events and opportunities only. Creating or editing resources, extreme promotions and free self-promotion are refused by the server. These blocks win over any other role, so a Founder Batch member who becomes a partner cannot post resources while the membership runs. Admin accounts cannot join as partners.</p>
+
+<h3>Data</h3>
+<div class="wrap"><table>
+  <tr><th>Collection</th><th>Holds</th></tr>
+  <tr><td><code>partner_batches</code></td><td>Name, price in kobo, slot count, sales deadline, open or closed</td></tr>
+  <tr><td><code>partner_slots</code></td><td>One numbered row per slot: free, held until a time, or taken. Claiming is one atomic update, so the last slot cannot sell twice, and expired holds free themselves.</td></tr>
+  <tr><td><code>partner_memberships</code></td><td>Account, batch, locked price, payment option, state, dates, category, group, terms version and time accepted</td></tr>
+  <tr><td><code>partner_payments</code></td><td>Instalment, kobo amount, currency, unique reference, method, status and who confirmed it</td></tr>
+  <tr><td><code>partner_allowances</code></td><td>One row per partner per month: in-app, email and community used, content chosen, make-up credits</td></tr>
+  <tr><td><code>partner_deliveries</code></td><td>Each planned turn, digest or community mention, and when it was delivered</td></tr>
+  <tr><td><code>partner_audit</code></td><td>Who changed a payment, state, credit or refund, when and why</td></tr>
+</table></div>
+
+<h3>Endpoints</h3>
+<div class="wrap"><table>
+  <tr><th>Area</th><th>Routes</th></tr>
+  <tr><td>Public</td><td><code>GET /api/partners/offer</code>: price and real slots left</td></tr>
+  <tr><td>Partner</td><td><code>/api/partners/checkout</code>, <code>/verify</code>, <code>/me</code>, <code>/profile</code>, <code>/content</code>, <code>/report</code></td></tr>
+  <tr><td>Admin</td><td><code>/api/admin/partners</code>: list, confirm transfer, pause, restore, refund record, credits, calendar, deliveries, batches</td></tr>
+  <tr><td>Paystack</td><td><code>POST /api/partners/webhook</code>: signature, amount, currency and reference checked. A repeat does nothing.</td></tr>
+</table></div>
+
+<h3>Rotation</h3>
+<ul>
+  <li>A new partner joins the smaller group in their category. Ties go to the smaller group overall.</li>
+  <li>Group A runs days 1 to 7 and 15 to 21. Group B runs days 8 to 14 and 22 to 28. All times are Lagos midnight to midnight.</li>
+  <li>Turns use the same tier and weight as paid Distribute. The weight then leans towards promotions seen less, using the new seen count.</li>
+  <li>No rollover needs no reset job. Each month has its own allowance row, and an old row cannot be spent.</li>
+</ul>
+
+<h3>Scheduled jobs (all safe to repeat)</h3>
+<ul>
+  <li><b>Daily:</b> move membership states, pause late second payments, send reminders at 14, 7 and 1 days.</li>
+  <li><b>On the 25th:</b> flag missing content to admin.</li>
+  <li><b>Last day of the month:</b> pick fallback listings and create next month's turns.</li>
+  <li><b>On the 1st:</b> save last month's report and prepare digest and community drafts.</li>
+</ul>
+
+<h3>Screens</h3>
+<ul>
+  <li><b>Public:</b> <code>/partners</code> sales page, then checkout and onboarding.</li>
+  <li><b>Partner:</b> <code>/dashboard/partner</code> for status, dates, content and results.</li>
+  <li><b>Admin:</b> <code>/dashboard/admin/partners</code> for partners, payments, calendar and delivery checklist.</li>
+</ul>
+
+<h2>Build order</h2>
+<div class="wrap"><table>
+  <tr><th>Step</th><th>What you can try at the end</th></tr>
+  <tr><td><b>1. Membership and payments</b></td><td>Join with either option using Paystack test keys, fill in onboarding, and see the slot count drop</td></tr>
+  <tr><td><b>2. Listings and badge</b></td><td>Post a job, event and opportunity as a partner, and see a resource refused. Per-promotion seen tracking starts here.</td></tr>
+  <tr><td><b>3. Promotions</b></td><td>See a full month of Group A and B turns, and tick off digest and community work</td></tr>
+  <tr><td><b>4. Admin view</b></td><td>See every partner, payment and promotion used without opening the database</td></tr>
+  <tr><td><b>5. Sales page</b></td><td>Read the offer, accept the terms and pay</td></tr>
+  <tr><td><b>Pilot</b></td><td>3 to 5 businesses go through everything before the push for 50</td></tr>
+  <tr><td><b>First month after launch</b></td><td>Partner dashboard charts, automatic 20% discount on regular promotions, payment reminders and pause, playlist suggestions</td></tr>
+</table></div>
+<p>Two notes on the first-month items. There is no promo code feature today, so until the automatic discount is built an admin must apply the 20% by hand. The monthly no-rollover rule comes free with step 3, so it moves into launch.</p>
+
+<h2>Testing and safety</h2>
+<ul>
+  <li>Every test in your brief that still applies is covered, plus partners being refused resources and extreme promotions, including two buyers racing for the last slot against a real test database.</li>
+  <li>Work happens on a <code>business-accounts</code> branch in both repositories, with a separate development database, Paystack test keys and email sending off.</li>
+  <li>Changes only add collections and fields. Setup scripts get a dry run and can be repeated.</li>
+  <li>An off switch hides the programme. Turning it off leaves existing listings and paid promotions as they were.</li>
+</ul>
+
+<h2>Outside the code</h2>
+<div class="wrap"><table>
+  <tr><th>Only you or your team</th><th>I can draft for your review</th></tr>
+  <tr><td>Legal review of the terms, launch date, owners for each area, confirming the Paystack webhook address</td><td>Terms, sales page copy and FAQ, DM, email and call scripts, objection answers, target business list, digest and community templates, the sample playlist</td></tr>
+</table></div>
+
+</main>
+</body>
+</html>
