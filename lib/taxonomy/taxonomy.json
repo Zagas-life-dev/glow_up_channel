@@ -4478,7 +4478,8 @@
           "legal and regulatory",
           "solicitor",
           "barrister",
-          "legal officer"
+          "legal officer",
+          "legal counsel"
         ],
         "fr": [
           "droit et juridique",
@@ -6309,28 +6310,42 @@
           "teaching",
           "tutoring",
           "lesson planning",
-          "tutor"
+          "tutor",
+          "teacher",
+          "teachers",
+          "lecturer"
         ],
         "fr": [
           "enseignement et tutorat",
           "enseigner",
           "tutorat",
-          "cours particuliers"
+          "cours particuliers",
+          "enseignant",
+          "enseignante",
+          "professeur"
         ],
         "es": [
           "docencia y tutoría",
           "enseñar",
-          "tutoría"
+          "tutoría",
+          "profesor",
+          "profesora",
+          "maestro",
+          "maestra"
         ],
         "pt": [
           "ensino e tutoria",
           "ensinar",
-          "tutoria"
+          "tutoria",
+          "professor",
+          "professora"
         ],
         "sw": [
           "ufundishaji na ukufunzi",
           "kufundisha",
-          "ukufunzi"
+          "ukufunzi",
+          "mwalimu",
+          "walimu"
         ],
         "am": [
           "ማስተማር እና ማጠናከሪያ",
@@ -6672,7 +6687,8 @@
           "inventory",
           "warehousing",
           "stock control",
-          "storekeeper"
+          "storekeeper",
+          "store keeper"
         ],
         "fr": [
           "stocks et entreposage",
