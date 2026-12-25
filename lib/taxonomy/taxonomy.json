@@ -1776,7 +1776,8 @@
           "fondateur",
           "start-up",
           "porteur de projet",
-          "pme"
+          "pme",
+          "entrepreneurs"
         ],
         "es": [
           "fundadores y emprendedores",
@@ -1784,7 +1785,9 @@
           "emprendimiento",
           "fundador",
           "startup",
-          "pyme"
+          "pyme",
+          "emprendedores",
+          "emprendedoras"
         ],
         "pt": [
           "fundadores e empreendedores",
@@ -1792,14 +1795,17 @@
           "empreendedorismo",
           "fundador",
           "startup",
-          "pme"
+          "pme",
+          "empreendedores",
+          "empreendedoras"
         ],
         "sw": [
           "waanzilishi na wajasiriamali",
           "mjasiriamali",
           "ujasiriamali",
           "mwanzilishi",
-          "biashara ndogo"
+          "biashara ndogo",
+          "wajasiriamali"
         ],
         "am": [
           "መሥራቾች እና ሥራ ፈጣሪዎች",
@@ -2622,7 +2628,12 @@
           "financialliteracy",
           "crypto",
           "digital payments",
-          "banking and finance"
+          "banking and finance",
+          "cashier",
+          "bank teller",
+          "bookkeeper",
+          "loan officer",
+          "credit officer"
         ],
         "fr": [
           "finance, banque et comptabilité",
@@ -2632,7 +2643,9 @@
           "assurance",
           "audit",
           "fiscalité",
-          "microfinance"
+          "microfinance",
+          "caissier",
+          "caissière"
         ],
         "es": [
           "finanzas, banca y contabilidad",
@@ -2640,7 +2653,9 @@
           "banca",
           "contabilidad",
           "seguros",
-          "auditoría"
+          "auditoría",
+          "cajero",
+          "cajera"
         ],
         "pt": [
           "finanças, banca e contabilidade",
@@ -2648,7 +2663,8 @@
           "banco",
           "contabilidade",
           "seguros",
-          "auditoria"
+          "auditoria",
+          "caixa bancário"
         ],
         "sw": [
           "fedha, benki na uhasibu",
@@ -2656,7 +2672,8 @@
           "benki",
           "uhasibu",
           "bima",
-          "ukaguzi"
+          "ukaguzi",
+          "mtunza fedha"
         ],
         "am": [
           "ፋይናንስ፣ ባንክ እና ሂሳብ",
@@ -2793,7 +2810,11 @@
           "salespeople",
           "digital growth",
           "customer experience",
-          "marketingstrategy"
+          "marketingstrategy",
+          "salesperson",
+          "salesman",
+          "saleswoman",
+          "sales representative"
         ],
         "fr": [
           "vente et marketing",
@@ -2801,27 +2822,32 @@
           "ventes",
           "marketing",
           "commercial",
-          "publicité"
+          "publicité",
+          "vendeur",
+          "vendeuse"
         ],
         "es": [
           "ventas y marketing",
           "ventas",
           "marketing",
           "publicidad",
-          "comercial"
+          "comercial",
+          "vendedor"
         ],
         "pt": [
           "vendas e marketing",
           "vendas",
           "marketing",
           "publicidade",
-          "comercial"
+          "comercial",
+          "vendedor"
         ],
         "sw": [
           "mauzo na masoko",
           "mauzo",
           "masoko",
-          "matangazo"
+          "matangazo",
+          "muuzaji"
         ],
         "am": [
           "ሽያጭ እና ማርኬቲንግ",
@@ -3051,7 +3077,16 @@
           "healthy people",
           "healthcare & sciences",
           "veterinary",
-          "community health workers"
+          "community health workers",
+          "doctor",
+          "medical doctor",
+          "physician",
+          "midwife",
+          "pharmacist",
+          "dentist",
+          "caregiver",
+          "laboratory technician",
+          "physiotherapist"
         ],
         "fr": [
           "santé et sciences de la vie",
@@ -3060,7 +3095,12 @@
           "médical",
           "soins infirmiers",
           "pharmacie",
-          "santé publique"
+          "santé publique",
+          "médecin",
+          "sage-femme",
+          "pharmacien",
+          "infirmier",
+          "infirmière"
         ],
         "es": [
           "salud y ciencias de la vida",
@@ -3068,7 +3108,11 @@
           "medicina",
           "médico",
           "enfermería",
-          "farmacia"
+          "farmacia",
+          "enfermera",
+          "enfermero",
+          "partera",
+          "farmacéutico"
         ],
         "pt": [
           "saúde e ciências da vida",
@@ -3076,7 +3120,11 @@
           "medicina",
           "médico",
           "enfermagem",
-          "farmácia"
+          "farmácia",
+          "enfermeira",
+          "enfermeiro",
+          "parteira",
+          "farmacêutico"
         ],
         "sw": [
           "afya na sayansi ya maisha",
@@ -3084,7 +3132,11 @@
           "tiba",
           "uuguzi",
           "famasia",
-          "afya ya jamii"
+          "afya ya jamii",
+          "daktari",
+          "muuguzi",
+          "mkunga",
+          "mfamasia"
         ],
         "am": [
           "ጤና እና የሕይወት ሳይንስ",
@@ -3288,7 +3340,14 @@
           "confectionery",
           "catering",
           "marine and fisheries",
-          "agricultural economics"
+          "agricultural economics",
+          "farm",
+          "farm manager",
+          "farmer",
+          "poultry",
+          "agronomist",
+          "livestock",
+          "fish farm"
         ],
         "fr": [
           "agriculture et alimentation",
@@ -3297,21 +3356,29 @@
           "agroalimentaire",
           "alimentation",
           "élevage",
-          "café"
+          "café",
+          "agriculteur",
+          "agronome"
         ],
         "es": [
           "agricultura y alimentación",
           "agricultura",
           "agrícola",
           "agroindustria",
-          "alimentos"
+          "alimentos",
+          "agricultor",
+          "agrónomo",
+          "ganadería"
         ],
         "pt": [
           "agricultura e alimentação",
           "agricultura",
           "agrícola",
           "agronegócio",
-          "alimentos"
+          "alimentos",
+          "agricultor",
+          "agrônomo",
+          "pecuária"
         ],
         "sw": [
           "kilimo na chakula",
@@ -3362,7 +3429,14 @@
           "dispatch",
           "sourcing",
           "customs duties",
-          "maritime"
+          "maritime",
+          "dispatch rider",
+          "delivery rider",
+          "delivery driver",
+          "truck driver",
+          "courier",
+          "warehouse",
+          "storekeeper"
         ],
         "fr": [
           "logistique et chaîne d'approvisionnement",
@@ -3370,28 +3444,37 @@
           "approvisionnement",
           "achats",
           "transport",
-          "entrepôt"
+          "entrepôt",
+          "chauffeur",
+          "livreur",
+          "coursier",
+          "magasinier"
         ],
         "es": [
           "logística y cadena de suministro",
           "logística",
           "compras",
           "transporte",
-          "almacén"
+          "almacén",
+          "conductor",
+          "repartidor"
         ],
         "pt": [
           "logística e cadeia de suprimentos",
           "logística",
           "compras",
           "transporte",
-          "armazém"
+          "armazém",
+          "motorista",
+          "entregador"
         ],
         "sw": [
           "usafirishaji na ugavi",
           "usafirishaji",
           "ugavi",
           "ununuzi",
-          "ghala"
+          "ghala",
+          "dereva"
         ],
         "am": [
           "ሎጂስቲክስ እና አቅርቦት",
@@ -3550,31 +3633,53 @@
           "hotel management",
           "hotel operations",
           "tourism",
-          "travel"
+          "travel",
+          "chef",
+          "waiter",
+          "waitress",
+          "bartender",
+          "barista",
+          "housekeeper",
+          "housekeeping",
+          "restaurant"
         ],
         "fr": [
           "hôtellerie et tourisme",
           "hôtellerie",
           "hôtel",
           "tourisme",
-          "restauration"
+          "restauration",
+          "cuisinier",
+          "serveur",
+          "serveuse",
+          "restaurant"
         ],
         "es": [
           "hostelería y turismo",
           "hotelería",
           "hotel",
-          "turismo"
+          "turismo",
+          "cocinero",
+          "camarero",
+          "camarera",
+          "restaurante"
         ],
         "pt": [
           "hotelaria e turismo",
           "hotelaria",
           "hotel",
-          "turismo"
+          "turismo",
+          "cozinheiro",
+          "garçom",
+          "garçonete",
+          "restaurante"
         ],
         "sw": [
           "ukarimu na utalii",
           "hoteli",
-          "utalii"
+          "utalii",
+          "mpishi",
+          "mgahawa"
         ],
         "am": [
           "መስተንግዶ እና ቱሪዝም",
@@ -3829,11 +3934,13 @@
         "pt": [
           "atendimento ao cliente e suporte",
           "atendimento ao cliente",
-          "call center"
+          "call center",
+          "central de atendimento"
         ],
         "sw": [
           "huduma kwa wateja",
-          "kituo cha simu"
+          "kituo cha simu",
+          "mhudumu wa wateja"
         ],
         "am": [
           "የደንበኞች አገልግሎት",
@@ -3861,18 +3968,22 @@
           "private security",
           "occupational safety",
           "patrols",
-          "emergency response"
+          "emergency response",
+          "security guard",
+          "security officer"
         ],
         "fr": [
           "sécurité et sûreté",
           "sécurité",
           "gardiennage",
-          "vidéosurveillance"
+          "vidéosurveillance",
+          "agent de sécurité"
         ],
         "es": [
           "seguridad",
           "vigilancia",
-          "seguridad privada"
+          "seguridad privada",
+          "guardia de seguridad"
         ],
         "pt": [
           "segurança",
@@ -3915,7 +4026,9 @@
           "beautyinthemotherland",
           "shoe",
           "textiles and garments",
-          "africa fashion arts awards"
+          "africa fashion arts awards",
+          "hairdresser",
+          "barber"
         ],
         "fr": [
           "beauté et mode",
@@ -3924,19 +4037,23 @@
           "mode et beauté",
           "défilé de mode",
           "créateur de mode",
-          "industrie de la mode"
+          "industrie de la mode",
+          "coiffeur",
+          "coiffeuse"
         ],
         "es": [
           "belleza y moda",
           "belleza",
           "moda",
-          "cosmética"
+          "cosmética",
+          "peluquero"
         ],
         "pt": [
           "beleza e moda",
           "beleza",
           "moda",
-          "cosmética"
+          "cosmética",
+          "cabeleireiro"
         ],
         "sw": [
           "urembo na mitindo",
@@ -4049,32 +4166,54 @@
           "cleanliness",
           "surface preparation",
           "finishing",
-          "electricity"
+          "electricity",
+          "plumber",
+          "carpenter",
+          "welder",
+          "electrician",
+          "bricklayer",
+          "painter and decorator"
         ],
         "fr": [
           "métiers et formation professionnelle",
           "métiers",
           "artisan",
           "artisanat",
-          "formation professionnelle"
+          "formation professionnelle",
+          "plombier",
+          "menuisier",
+          "soudeur",
+          "maçon"
         ],
         "es": [
           "oficios y formación profesional",
           "oficios",
           "artesano",
-          "formación profesional"
+          "formación profesional",
+          "fontanero",
+          "carpintero",
+          "soldador",
+          "albañil"
         ],
         "pt": [
           "ofícios e formação profissional",
           "ofícios",
           "artesão",
-          "ensino técnico"
+          "ensino técnico",
+          "encanador",
+          "canalizador",
+          "carpinteiro",
+          "soldador",
+          "pedreiro"
         ],
         "sw": [
           "ufundi na stadi za kazi",
           "ufundi",
           "fundi",
-          "mafunzo ya ufundi"
+          "mafunzo ya ufundi",
+          "fundi bomba",
+          "seremala",
+          "fundi umeme"
         ],
         "am": [
           "የሙያ ሥራዎች",
@@ -4336,7 +4475,10 @@
           "legaladvice",
           "legalassociate",
           "paralegal",
-          "legal and regulatory"
+          "legal and regulatory",
+          "solicitor",
+          "barrister",
+          "legal officer"
         ],
         "fr": [
           "droit et juridique",
@@ -4630,23 +4772,29 @@
           "software testing",
           "github",
           "android",
-          "google play developers"
+          "google play developers",
+          "software developer",
+          "backend developer",
+          "programmer"
         ],
         "fr": [
           "développement logiciel",
           "programmation",
           "développeur",
-          "génie logiciel"
+          "génie logiciel",
+          "développeur logiciel"
         ],
         "es": [
           "desarrollo de software",
           "programación",
-          "desarrollador"
+          "desarrollador",
+          "programador"
         ],
         "pt": [
           "desenvolvimento de software",
           "programação",
-          "desenvolvedor"
+          "desenvolvedor",
+          "programador"
         ],
         "sw": [
           "uundaji wa programu",
@@ -5282,7 +5430,8 @@
           "financial records",
           "import accounting",
           "cpa",
-          "accounting standards"
+          "accounting standards",
+          "bookkeeper"
         ],
         "fr": [
           "comptabilité",
@@ -5329,28 +5478,33 @@
           "risk management",
           "aml",
           "kyc",
-          "internal control"
+          "internal control",
+          "auditor"
         ],
         "fr": [
           "audit et risques",
           "audit",
           "gestion des risques",
-          "lbc/ft"
+          "lbc/ft",
+          "auditeur"
         ],
         "es": [
           "auditoría y riesgos",
           "auditoría",
-          "gestión de riesgos"
+          "gestión de riesgos",
+          "auditor"
         ],
         "pt": [
           "auditoria e riscos",
           "auditoria",
-          "gestão de riscos"
+          "gestão de riscos",
+          "auditor"
         ],
         "sw": [
           "ukaguzi na hatari",
           "ukaguzi",
-          "usimamizi wa hatari"
+          "usimamizi wa hatari",
+          "mkaguzi wa hesabu"
         ],
         "am": [
           "ኦዲት እና ስጋት",
@@ -5660,28 +5814,40 @@
           "business development",
           "sales management",
           "account management",
-          "solar sales"
+          "solar sales",
+          "salesperson",
+          "salesman",
+          "saleswoman",
+          "sales representative",
+          "sales assistant"
         ],
         "fr": [
           "vente et développement commercial",
           "prospection",
           "négociation",
-          "force de vente"
+          "force de vente",
+          "vendeur",
+          "vendeuse"
         ],
         "es": [
           "ventas y desarrollo comercial",
           "prospección",
-          "negociación"
+          "negociación",
+          "vendedor",
+          "vendedora"
         ],
         "pt": [
           "vendas e desenvolvimento comercial",
           "prospecção",
-          "negociação"
+          "negociação",
+          "vendedor",
+          "vendedora"
         ],
         "sw": [
           "mauzo na ukuzaji wa biashara",
           "majadiliano",
-          "kutafuta wateja"
+          "kutafuta wateja",
+          "muuzaji"
         ],
         "am": [
           "ሽያጭ እና የንግድ ልማት",
@@ -5806,19 +5972,22 @@
           "storytelling",
           "stroytelling",
           "editorial",
-          "contentassistant"
+          "contentassistant",
+          "content writer"
         ],
         "fr": [
           "rédaction et contenu",
           "rédaction",
           "rédacteur",
-          "écriture"
+          "écriture",
+          "rédacteur web"
         ],
         "es": [
           "redacción y contenidos",
           "redacción",
           "redactor",
-          "escritura"
+          "escritura",
+          "redactor de contenidos"
         ],
         "pt": [
           "redação e conteúdo",
@@ -6000,7 +6169,8 @@
       "aliases": {
         "en": [
           "photography",
-          "photo editing"
+          "photo editing",
+          "photographer"
         ],
         "fr": [
           "photographie",
@@ -6088,7 +6258,10 @@
           "journalism",
           "mobilejournalism",
           "broadcasting",
-          "reporting"
+          "reporting",
+          "journalist",
+          "reporter",
+          "news editor"
         ],
         "fr": [
           "journalisme et radiodiffusion",
@@ -6135,7 +6308,8 @@
         "en": [
           "teaching",
           "tutoring",
-          "lesson planning"
+          "lesson planning",
+          "tutor"
         ],
         "fr": [
           "enseignement et tutorat",
@@ -6284,28 +6458,40 @@
           "administrative tasks",
           "administrativeassistant",
           "administrative assistant",
-          "office management"
+          "office management",
+          "receptionist",
+          "front desk",
+          "office assistant",
+          "office administrator",
+          "secretary"
         ],
         "fr": [
           "administration de bureau",
           "secrétariat",
           "assistant administratif",
-          "gestion de bureau"
+          "gestion de bureau",
+          "réceptionniste",
+          "secrétaire",
+          "assistante administrative"
         ],
         "es": [
           "administración de oficina",
           "asistente administrativo",
-          "secretariado"
+          "secretariado",
+          "recepcionista"
         ],
         "pt": [
           "administração de escritório",
           "assistente administrativo",
-          "secretariado"
+          "secretariado",
+          "recepcionista"
         ],
         "sw": [
           "utawala wa ofisi",
           "msaidizi wa utawala",
-          "katibu"
+          "katibu",
+          "mapokezi",
+          "katibu muhtasi"
         ],
         "am": [
           "የቢሮ አስተዳደር",
@@ -6586,20 +6772,24 @@
           "crocheting",
           "knitting",
           "gele",
-          "textiles"
+          "textiles",
+          "tailor",
+          "seamstress"
         ],
         "fr": [
           "stylisme et couture",
           "couture",
           "couturier",
           "tailleur",
-          "stylisme"
+          "stylisme",
+          "couturière"
         ],
         "es": [
           "diseño de moda y costura",
           "costura",
           "sastre",
-          "modista"
+          "modista",
+          "costurera"
         ],
         "pt": [
           "design de moda e costura",
@@ -6642,27 +6832,33 @@
           "make up",
           "nail tech",
           "barbing",
-          "skincare"
+          "skincare",
+          "hairdresser",
+          "barber",
+          "makeup artist"
         ],
         "fr": [
           "coiffure, maquillage et soins de beauté",
           "coiffure",
           "coiffeur",
           "maquillage",
-          "esthétique"
+          "esthétique",
+          "coiffeuse"
         ],
         "es": [
           "peluquería, maquillaje y belleza",
           "peluquería",
           "peluquero",
           "maquillaje",
-          "estética"
+          "estética",
+          "peluquera"
         ],
         "pt": [
           "cabelo, maquiagem e beleza",
           "cabeleireiro",
           "maquiagem",
-          "estética"
+          "estética",
+          "barbeiro"
         ],
         "sw": [
           "ususi, vipodozi na urembo",
@@ -6758,7 +6954,11 @@
           "tiling",
           "plumbing",
           "welding",
-          "painting"
+          "painting",
+          "plumber",
+          "carpenter",
+          "welder",
+          "bricklayer"
         ],
         "fr": [
           "métiers du bâtiment",
@@ -6766,28 +6966,41 @@
           "maçonnerie",
           "carrelage",
           "plomberie",
-          "soudure"
+          "soudure",
+          "plombier",
+          "menuisier",
+          "soudeur",
+          "maçon"
         ],
         "es": [
           "oficios de la construcción",
           "carpintería",
           "albañilería",
           "plomería",
-          "soldadura"
+          "soldadura",
+          "fontanero",
+          "carpintero",
+          "soldador",
+          "albañil"
         ],
         "pt": [
           "ofícios da construção",
           "carpintaria",
           "alvenaria",
           "encanamento",
-          "solda"
+          "solda",
+          "encanador",
+          "carpinteiro",
+          "soldador",
+          "pedreiro"
         ],
         "sw": [
           "ufundi wa ujenzi",
           "useremala",
           "uashi",
           "ufundi bomba",
-          "uchomeleaji"
+          "uchomeleaji",
+          "seremala"
         ],
         "am": [
           "የግንባታ ሙያዎች",
@@ -7013,22 +7226,29 @@
           "event hostess",
           "mc",
           "compere",
-          "hosting"
+          "hosting",
+          "events coordinator",
+          "event coordinator",
+          "event manager",
+          "event planner"
         ],
         "fr": [
           "organisation et animation d'événements",
           "événementiel",
-          "maître de cérémonie"
+          "maître de cérémonie",
+          "organisateur d'événements"
         ],
         "es": [
           "organización y presentación de eventos",
           "organización de eventos",
-          "maestro de ceremonias"
+          "maestro de ceremonias",
+          "organizador de eventos"
         ],
         "pt": [
           "organização e apresentação de eventos",
           "produção de eventos",
-          "mestre de cerimônias"
+          "mestre de cerimônias",
+          "organizador de eventos"
         ],
         "sw": [
           "upangaji na uendeshaji wa matukio",
