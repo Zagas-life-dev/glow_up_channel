@@ -222,6 +222,25 @@ function enqueue(e: TrafficEvent) {
   else if (!timer) timer = setTimeout(flushTraffic, 3000)
 }
 
+/**
+ * Landed from a UP email: its links carry ?en=<send id>. Report the click once,
+ * then take the id off the address so a copied link does not count for someone else.
+ */
+export function reportEmailClick(): void {
+  const url = new URL(window.location.href)
+  const n = url.searchParams.get("en")
+  if (!n) return
+  url.searchParams.delete("en")
+  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash)
+  if (!API || !/^[a-f0-9]{24}$/i.test(n) || !statsAllowed()) return
+  fetch(`${API}/api/email/clicked`, {
+    method: "POST",
+    keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ n }),
+  }).catch(() => undefined)
+}
+
 let firstView = true
 let lastViewId = ""
 let lastTracked: { path: string; at: number } | null = null

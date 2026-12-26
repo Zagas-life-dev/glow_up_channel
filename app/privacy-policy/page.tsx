@@ -373,7 +373,8 @@ export default function PrivacyPolicyPage() {
             <li>
               <Term>Updates and recommendations:</Term> emails about new opportunities, saved
               items about to close, and similar. Every one has an unsubscribe link, and you can
-              change your preferences in Settings.
+              change your preferences in Settings. We record whether these emails are opened and
+              whether their links to UP are used, to see which emails are useful.
             </li>
             <li>
               <Term>Push notifications:</Term> only if you allow them in your browser. We limit

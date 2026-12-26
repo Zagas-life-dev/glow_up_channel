@@ -18,6 +18,7 @@ import {
   noteReturn,
   observePageLcp,
   recordWebVital,
+  reportEmailClick,
   reportPage,
   resumePage,
   sendPerf,
@@ -35,6 +36,9 @@ export function TrafficBeacon() {
   useEffect(() => {
     if (pathname) trackPageView(pathname)
   }, [pathname])
+
+  // After trackPageView, which reads where the visitor came from off the same address.
+  useEffect(() => reportEmailClick(), [])
 
   useEffect(() => {
     const report = () => {
