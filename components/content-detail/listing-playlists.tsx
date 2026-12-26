@@ -110,7 +110,7 @@ function PlaylistGroup({ title, rows, listingId }: { title: string; rows: Contai
   const shown = expanded ? rows : rows.slice(0, COLLAPSED_ROWS)
 
   return (
-    <section className="mt-4">
+    <section className="mt-4 first:mt-0">
       <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
         {title} <span className="tabular-nums">· {rows.length}</span>
       </p>

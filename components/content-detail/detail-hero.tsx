@@ -51,6 +51,12 @@ export interface DetailHeroProps {
   onShare?: () => void
   /** The organiser's flyer (`image`) and where it came from, for the credit. */
   flyer?: { url: string; site?: string | null } | null
+  /**
+   * The quieter header of the listing pages: a smaller title, no eyebrow, muted
+   * subtitle, and the tile motif tucked further into the corner. The deadline is
+   * said once, under the action, instead of here.
+   */
+  compact?: boolean
 }
 
 export function DetailHero({
@@ -61,6 +67,7 @@ export function DetailHero({
   accent = "orange",
   onShare,
   flyer,
+  compact = false,
 }: DetailHeroProps) {
   const goBack = useGoBack()
   const [flyerFailed, setFlyerFailed] = useState(false)
@@ -72,8 +79,14 @@ export function DetailHero({
   return (
     <header className="relative overflow-hidden bg-up-lead text-up-on-navy lg:rounded-[28px] dark:lg:shadow-[0_0_0_1px_rgba(255,255,255,0.08)]">
       {/* Card-stack motif */}
-      <span aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-[130px] w-[180px] -rotate-[8deg] rounded-up-xl bg-up-orange lg:-right-[30px] lg:-top-10 lg:h-[170px] lg:w-[240px] lg:rounded-[24px]" />
-      <span aria-hidden className="pointer-events-none absolute -top-8 right-10 z-[1] h-[70px] w-[90px] rotate-[7deg] rounded-up-lg bg-up-lime lg:right-20 lg:h-[90px] lg:w-[120px] lg:rounded-up-xl" />
+      <span aria-hidden className={cn(
+          "pointer-events-none absolute h-[130px] w-[180px] -rotate-[8deg] rounded-up-xl bg-up-orange lg:h-[170px] lg:w-[240px] lg:rounded-[24px]",
+          compact ? "-right-[84px] -top-[84px] lg:-right-[70px] lg:-top-[90px]" : "-right-12 -top-12 lg:-right-[30px] lg:-top-10",
+        )} />
+      <span aria-hidden className={cn(
+          "pointer-events-none absolute z-[1] h-[70px] w-[90px] rotate-[7deg] rounded-up-lg bg-up-lime lg:h-[90px] lg:w-[120px] lg:rounded-up-xl",
+          compact ? "-right-1 -top-[52px] lg:right-10 lg:-top-[58px]" : "-top-8 right-10 lg:right-20",
+        )} />
 
       {/* Christmas / Halloween / Easter dressing, in season only. */}
       <SeasonalHeroDecor />
@@ -146,8 +159,8 @@ export function DetailHero({
           </Dialog>
         ) : null}
 
-        <div className="mt-6 lg:mt-[26px] lg:max-w-3xl">
-          {eyebrow && (
+        <div className={cn("lg:mt-[26px] lg:max-w-3xl", compact ? "mt-5" : "mt-6")}>
+          {eyebrow && !compact && (
             <p
               className={cn(
                 "text-xs font-bold uppercase tracking-[0.1em]",
@@ -157,10 +170,19 @@ export function DetailHero({
               {eyebrow}
             </p>
           )}
-          <h1 className="mt-2.5 font-display text-[26px] font-bold leading-[1.15] lg:text-[36px]">
+          <h1
+            className={cn(
+              "font-display font-bold",
+              compact
+                ? "text-[21px] leading-[1.25] lg:text-[32px] lg:leading-[1.2]"
+                : "mt-2.5 text-[26px] leading-[1.15] lg:text-[36px]",
+            )}
+          >
             {title}
           </h1>
-          {subtitle && <p className="mt-2.5 text-[15px] text-up-orange">{subtitle}</p>}
+          {subtitle && (
+            <p className={cn("mt-2.5 text-[15px]", compact ? "text-up-on-navy-muted" : "text-up-orange")}>{subtitle}</p>
+          )}
         </div>
 
         {tiles.length > 0 && (

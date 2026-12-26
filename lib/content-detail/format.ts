@@ -86,6 +86,82 @@ export function daysUntil(value?: string): number | null {
   return Math.ceil(diff / 86_400_000)
 }
 
+/** "2026-12-31": the calendar day a moment falls on in the listing's zone. */
+function calendarDay(value: string | number, timeZone?: string | null): string {
+  return new Date(value).toLocaleDateString("en-CA", { timeZone: listingZone(timeZone) })
+}
+
+/**
+ * The one line under the action: "Closes in 5 days, on Dec 31, 2026".
+ *
+ * Counts calendar days, not hours: most deadlines are stored as midnight at the
+ * start of their day, and a listing that closes today must not read "Closed".
+ * The count is dropped for dates more than two months out, where it says less
+ * than the date does. Null when there is no usable date.
+ */
+export function closingLine(
+  value: string | null | undefined,
+  { open = "Closes", closed = "Closed", timeZone }: { open?: string; closed?: string; timeZone?: string | null } = {},
+): { text: string; urgent: boolean } | null {
+  if (!value || Number.isNaN(new Date(value).getTime())) return null
+  const date = formatDate(value, timeZone)
+  const left = Math.round(
+    (Date.parse(calendarDay(value, timeZone)) - Date.parse(calendarDay(Date.now(), timeZone))) / 86_400_000,
+  )
+  if (left < 0) return { text: `${closed} ${date}`, urgent: false }
+  if (left > 60) return { text: `${open} ${date}`, urgent: false }
+  const when = left === 0 ? "today" : left === 1 ? "tomorrow" : `in ${left} days`
+  return { text: `${open} ${when}, ${left > 1 ? "on " : ""}${date}`, urgent: left <= 3 }
+}
+
+/** One line of a check card, e.g. { label: "Age", text: "16-25" }. */
+export type CheckPoint = { label?: string; text: string }
+
+/**
+ * Free text as a short list, or null when it does not read as one.
+ *
+ * Only splits on marks that are already list separators (line breaks, bullets,
+ * " | "), and gives up unless that yields two to six short lines: a paragraph cut
+ * into fragments would misstate the rules.
+ */
+export function splitPoints(text: unknown): string[] | null {
+  if (typeof text !== "string") return null
+  const lines = text
+    .split(/\r?\n|[•●▪]|\s\|\s/)
+    .map((line) => line.replace(/^\s*(?:[-*–]|\d+[.)])\s+/, "").trim())
+    .filter(Boolean)
+  if (lines.length < 2 || lines.length > 6) return null
+  return lines.every((line) => line.length <= 160) ? lines : null
+}
+
+/**
+ * Who an opportunity is for, from its structured requirements; when it has none,
+ * from its eligibility text if that is already a list. Empty when neither exists,
+ * so the page never shows a guessed rule.
+ */
+export function whoCanApply(opportunity: any): CheckPoint[] {
+  const r = opportunity?.requirements ?? {}
+  const points: CheckPoint[] = []
+  const add = (label: string, value: unknown) => {
+    const text = Array.isArray(value)
+      ? value.filter((v) => typeof v === "string" && v.trim()).join(", ")
+      : typeof value === "string"
+        ? value.trim()
+        : typeof value === "number"
+          ? String(value)
+          : ""
+    if (text) points.push({ label, text: text.charAt(0).toUpperCase() + text.slice(1) })
+  }
+  add("Education", r.educationLevel)
+  add("Career stage", r.careerStage)
+  add("Age", r.ageRange)
+  add("Citizenship", r.citizenship)
+  add("Experience", r.experience)
+  add("Skills", r.skills)
+  if (points.length > 0) return points
+  return (splitPoints(opportunity?.eligibility || r.other) ?? []).map((text) => ({ text }))
+}
+
 /** The host the outbound button actually sends them to, e.g. "vitalimpacts.org". */
 export function applyHost(url?: string): string | null {
   if (!url) return null

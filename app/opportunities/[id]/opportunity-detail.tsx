@@ -1,20 +1,13 @@
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import {
   RiExternalLinkLine,
   RiCalendarLine,
   RiMapPinLine,
   RiTimeLine,
-  RiBookLine,
-  RiBriefcaseLine,
-  RiCheckboxCircleLine,
-  RiGroupLine,
-  RiAddLine,
 } from 'react-icons/ri'
-import { toast } from 'sonner'
 import EngagementActions from '@/components/engagement-actions'
 import GuestApplyButton from '@/components/guest-apply-button'
 import ContentDetailSkeleton from '@/components/skeletons/content-detail-skeleton'
@@ -25,23 +18,25 @@ import { DetailHero } from '@/components/content-detail/detail-hero'
 import { ContentDetailShell } from '@/components/content-detail/detail-shell'
 import {
   BulletList,
+  CheckCard,
+  ClosingNote,
   DetailProse,
-  DetailSection,
   Fact,
   FactList,
+  Fold,
+  FoldList,
   SimilarList,
   TrustBar,
   WhyCard,
 } from '@/components/content-detail/sections'
 import {
   applyHost,
-  composeTiles,
-  deadlineTile,
+  closingLine,
   formatDate,
   formatShortDate,
   locationLine,
   money,
-  type StatTile,
+  whoCanApply,
 } from '@/lib/content-detail/format'
 import { useContentRanking, useSimilarContent } from '@/hooks/use-content-detail'
 import { cleanUrl } from '@/lib/url-utils'
@@ -50,8 +45,7 @@ import { trackApply, trackContentView } from '@/lib/tracking'
 import ApiClient from '@/lib/api-client'
 import { useOptionalTracker } from '@/contexts/tracker-context'
 import { markValueMoment } from '@/lib/push-ask'
-import { shareOrCopy } from "@/lib/share-links"
-import { DeadlineNote } from '@/components/add-to-calendar'
+import { AddToCalendar } from '@/components/add-to-calendar'
 import { getSiteUrl } from '@/lib/site-url'
 
 type OpportunityPageProps = {
@@ -64,34 +58,8 @@ type OpportunityPageProps = {
   initialOpportunity: any | null
 }
 
-/**
- * The three numbers worth reading before anything else. Built from whatever the
- * listing actually carries — a tile is never shown with a guessed value, so a
- * sparse scraped record simply renders fewer of them.
- */
-function buildStatTiles(opportunity: any): StatTile[] {
-  const optional: StatTile[] = []
-
-  const amount = money(opportunity.financial)
-  if (amount) {
-    optional.push({ label: 'Award', value: amount })
-  } else if (opportunity.financial?.isPaid) {
-    optional.push({ label: 'Award', value: 'Funded' })
-  }
-
-  // Scrapers land "how many are given" under a few different names.
-  const awards =
-    opportunity.numberOfAwards ?? opportunity.awards ?? opportunity.slots ?? opportunity.positions
-  if (typeof awards === 'number' && awards > 0) {
-    optional.push({ label: 'Awards', value: String(awards) })
-  }
-
-  if (opportunity.dates?.duration) {
-    optional.push({ label: 'Duration', value: String(opportunity.dates.duration) })
-  }
-
-  return composeTiles(optional, deadlineTile(opportunity.dates?.applicationDeadline))
-}
+/** The nouns "About this …" can use; anything else a scraper sends reads as "opportunity". */
+const NOUNS = ['scholarship', 'grant', 'fellowship', 'internship', 'competition', 'accelerator', 'bootcamp', 'award']
 
 function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps) {
   const { isAuthenticated } = useAuth()
@@ -145,18 +113,6 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
     getDeadline: (row) => row?.dates?.applicationDeadline,
   })
 
-  const handleShare = useCallback(async () => {
-    if (typeof window === 'undefined' || !id) return
-    // A fresh attributed link per share (lib/share-links), never the address bar.
-    const used = await shareOrCopy({
-      path: `/opportunities/${id}`,
-      contentType: 'opportunity',
-      contentId: String(id),
-      title: opportunity?.title ?? 'Opportunity',
-    })
-    if (used === 'copy') toast.success('Link copied')
-  }, [opportunity, id])
-
   if (loading) return <ContentDetailSkeleton />
   if (error || !opportunity) {
     return (
@@ -175,20 +131,26 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
   const host = applyHost(applyUrl)
 
   const place = locationLine(opportunity.location)
-  const subtitle = [opportunity.organization || opportunity.provider, place]
-    .filter(Boolean)
-    .join(' · ')
-
-  const deadline = opportunity.dates?.applicationDeadline
-  const eyebrow = [
-    String(opportunity.category || 'Opportunity'),
-    deadline ? `Deadline ${formatDate(deadline)}` : null,
+  const subtitle = [
+    opportunity.organization || opportunity.provider,
+    place,
+    money(opportunity.financial) ?? (opportunity.financial?.isPaid ? 'Funded' : null),
+    personalised && match !== null ? `${match}% match` : null,
   ]
     .filter(Boolean)
     .join(' · ')
 
-  const tiles = buildStatTiles(opportunity)
+  const deadline = opportunity.dates?.applicationDeadline
+  const closing = closingLine(deadline)
+  const noun = NOUNS.find((n) => n === String(opportunity.type || opportunity.category || '').toLowerCase()) ?? 'opportunity'
+
   const eligibility = opportunity.eligibility || opportunity.requirements?.other || null
+
+  const checks = whoCanApply(opportunity)
+  // Unlabelled points are the eligibility text itself, already shown in full.
+  const eligibilityInCard = checks.length > 0 && !checks[0].label
+  // Listings with no clean points open with the full text instead of only headings.
+  const openText = checks.length === 0
 
   // Trust signals render only when the backend actually sends them — an unchecked
   // link must never be shown as a checked one.
@@ -232,24 +194,15 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
     </p>
   )
 
-  const addToPlaylistButton = isAuthenticated ? (
-    <button
-      type="button"
-      onClick={() => setShowPlaylistModal(true)}
-      className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full border-[1.5px] border-border bg-card text-foreground transition-colors hover:border-up-border-hover"
-      aria-label="Add to a playlist"
-    >
-      <RiAddLine className="h-5 w-5" aria-hidden />
-    </button>
-  ) : null
-
   const similarRows = similar.map((row) => {
     const rowAny = row as any
     const closes = rowAny.dates?.applicationDeadline
-    const meta = [money(rowAny.financial), closes ? `closes ${formatShortDate(closes)}` : null]
-      .filter(Boolean)
-      .join(' · ')
-    return { _id: row._id, title: String(rowAny.title ?? 'Untitled'), meta: meta || null }
+    return {
+      _id: row._id,
+      title: String(rowAny.title ?? 'Untitled'),
+      meta: money(rowAny.financial),
+      date: closes ? formatShortDate(closes) : null,
+    }
   })
 
   return (
@@ -257,19 +210,34 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
       report={{ contentType: "opportunity", contentId: id }}
       hero={
         <DetailHero
-          eyebrow={eyebrow}
+          compact
           title={opportunity.title}
           flyer={((opportunity as { image?: string | null }).image) ? { url: (opportunity as { image?: string | null }).image as string, site: applyHost(applyUrl) } : null}
           subtitle={subtitle}
-          tiles={tiles}
-          accent="orange"
-          onShare={handleShare}
         />
       }
       action={applyButton}
-      secondaryAction={addToPlaylistButton}
-      playlists={<ListingPlaylists type="opportunity" id={String(opportunity._id)} addButton={addToPlaylistButton} />}
-      actionNote={deadline ? <DeadlineNote label={`Closes ${formatDate(deadline)}`} item={{ title: `Deadline: ${opportunity.title}`, url: `${getSiteUrl()}/opportunities/${opportunity._id}`, start: deadline, allDay: true }} /> : null}
+      showActionBar={Boolean(applyUrl)}
+      playlists={<ListingPlaylists type="opportunity" id={String(opportunity._id)} />}
+      actionNote={closing ? <ClosingNote line={closing} /> : 'No closing date published. Check the source before you plan around it.'}
+      engagement={
+        <EngagementActions
+          variant="panel"
+          type="opportunities"
+          id={id}
+          likeCount={opportunity.metrics?.likeCount ?? 0}
+          metrics={opportunity.metrics}
+          onAddToPlaylist={() => setShowPlaylistModal(true)}
+          reminder={
+            closing && deadline ? (
+              <AddToCalendar
+                variant="button"
+                item={{ title: `Deadline: ${opportunity.title}`, url: `${getSiteUrl()}/opportunities/${opportunity._id}`, start: deadline, allDay: true }}
+              />
+            ) : null
+          }
+        />
+      }
       rail={
         similarRows.length > 0 ? (
           <div className="rounded-[1.5rem] border border-border/70 bg-card/60 p-5">
@@ -297,92 +265,63 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
         </>
       }
     >
-      {personalised && (
-        <WhyCard
-          reasons={reasons}
-          match={match}
-          caveat={
-            !deadline
-              ? 'No closing date published — check the source before you plan around it.'
-              : null
-          }
-        />
-      )}
-
-      {opportunity.description && (
-        <DetailSection label="About">
-          <DetailProse>{opportunity.description}</DetailProse>
-        </DetailSection>
-      )}
-
-      {eligibility && (
-        <DetailSection label="Eligibility — verbatim from the source">
-          <DetailProse>{eligibility}</DetailProse>
-        </DetailSection>
-      )}
+      <CheckCard title="Who can apply" items={checks} />
 
       <TrustBar parts={trustParts} />
 
-      {opportunity.requirements && (
-        <DetailSection label="Requirements">
-          <FactList>
-            {opportunity.requirements.educationLevel && (
-              <Fact icon={RiBookLine} label="Education">{opportunity.requirements.educationLevel}</Fact>
-            )}
-            {opportunity.requirements.careerStage && (
-              <Fact icon={RiBriefcaseLine} label="Career">{opportunity.requirements.careerStage}</Fact>
-            )}
-            {opportunity.requirements.experience && (
-              <Fact icon={RiBriefcaseLine} label="Experience">{opportunity.requirements.experience}</Fact>
-            )}
-            {opportunity.requirements.skills?.length > 0 && (
-              <Fact icon={RiCheckboxCircleLine} label="Skills">{opportunity.requirements.skills.join(', ')}</Fact>
-            )}
-            {opportunity.requirements.ageRange && (
-              <Fact icon={RiGroupLine} label="Age">{opportunity.requirements.ageRange}</Fact>
-            )}
-            {opportunity.requirements.citizenship && (
-              <Fact icon={RiMapPinLine} label="Citizenship">{opportunity.requirements.citizenship}</Fact>
-            )}
-          </FactList>
-        </DetailSection>
-      )}
+      <FoldList>
+        {opportunity.description && (
+          <Fold label={`About this ${noun}`} defaultOpen={openText}>
+            <DetailProse>{opportunity.description}</DetailProse>
+          </Fold>
+        )}
 
-      {opportunity.financial?.benefits?.length > 0 && (
-        <DetailSection label="What you get">
-          <BulletList items={opportunity.financial.benefits} />
-        </DetailSection>
-      )}
+        {eligibility && !eligibilityInCard && (
+          <Fold label="Eligibility, word for word from the source" defaultOpen={openText}>
+            <DetailProse>{eligibility}</DetailProse>
+          </Fold>
+        )}
 
-      {opportunity.dates && (
-        <DetailSection label="Important dates">
-          <FactList>
-            {opportunity.dates.applicationDeadline && (
-              <Fact icon={RiTimeLine} label="Deadline">{formatDate(opportunity.dates.applicationDeadline)}</Fact>
-            )}
-            {opportunity.dates.startDate && (
-              <Fact icon={RiCalendarLine} label="Start">{formatDate(opportunity.dates.startDate)}</Fact>
-            )}
-            {opportunity.dates.endDate && (
-              <Fact icon={RiCalendarLine} label="End">{formatDate(opportunity.dates.endDate)}</Fact>
-            )}
-            {opportunity.dates.duration && (
-              <Fact icon={RiTimeLine} label="Duration">{opportunity.dates.duration}</Fact>
-            )}
-          </FactList>
-        </DetailSection>
-      )}
+        {opportunity.financial?.benefits?.length > 0 && (
+          <Fold label="What you get">
+            <BulletList items={opportunity.financial.benefits} />
+          </Fold>
+        )}
 
-      {opportunity.location && (place || opportunity.location.address) && (
-        <DetailSection label="Location">
-          <p className="text-[15px] text-muted-foreground">
-            {place || '—'}
-            {opportunity.location.address && (
+        {/* The deadline is under the action already; this is for the rest. */}
+        {(opportunity.dates?.startDate || opportunity.dates?.endDate || opportunity.dates?.duration) && (
+          <Fold label="Important dates">
+            <FactList>
+              {deadline && <Fact icon={RiTimeLine} label="Deadline">{formatDate(deadline)}</Fact>}
+              {opportunity.dates.startDate && (
+                <Fact icon={RiCalendarLine} label="Start">{formatDate(opportunity.dates.startDate)}</Fact>
+              )}
+              {opportunity.dates.endDate && (
+                <Fact icon={RiCalendarLine} label="End">{formatDate(opportunity.dates.endDate)}</Fact>
+              )}
+              {opportunity.dates.duration && (
+                <Fact icon={RiTimeLine} label="Duration">{opportunity.dates.duration}</Fact>
+              )}
+            </FactList>
+          </Fold>
+        )}
+
+        {/* The place is in the header; a street address is the part that is not. */}
+        {opportunity.location?.address && (
+          <Fold label="Location">
+            <p className="text-[15px] text-muted-foreground">
+              {place}
               <span className="mt-1 block">{opportunity.location.address}</span>
-            )}
-          </p>
-        </DetailSection>
-      )}
+            </p>
+          </Fold>
+        )}
+
+        {personalised && (
+          <Fold label="Why you're seeing this">
+            <WhyCard bare reasons={reasons} match={match} />
+          </Fold>
+        )}
+      </FoldList>
 
       {/* Phones read the related list inline; desktop gets it in the rail. */}
       <SimilarList
@@ -392,15 +331,7 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
         className="lg:hidden"
       />
 
-      {id && (
-        <div className="border-t border-border/60 pt-4">
-          <EngagementActions
-            type="opportunities"
-            id={id}
-            likeCount={opportunity.metrics?.likeCount ?? 0}
-          />
-        </div>
-      )}
+      {id && <EngagementActions variant="channels" type="opportunities" id={id} />}
     </ContentDetailShell>
   )
 }

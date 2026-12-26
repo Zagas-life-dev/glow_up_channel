@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -10,9 +9,7 @@ import {
   RiTimeLine,
   RiGroupLine,
   RiCheckboxCircleLine,
-  RiAddLine,
 } from 'react-icons/ri'
-import { toast } from 'sonner'
 import EngagementActions from '@/components/engagement-actions'
 import GuestApplyButton from '@/components/guest-apply-button'
 import ContentDetailSkeleton from '@/components/skeletons/content-detail-skeleton'
@@ -22,23 +19,24 @@ import { ListingPlaylists } from '@/components/content-detail/listing-playlists'
 import { DetailHero } from '@/components/content-detail/detail-hero'
 import { ContentDetailShell } from '@/components/content-detail/detail-shell'
 import {
+  ClosingNote,
   DetailProse,
   DetailSection,
   Fact,
   FactList,
+  Fold,
+  FoldList,
   SimilarList,
   TagRow,
   WhyCard,
 } from '@/components/content-detail/sections'
 import {
-  composeTiles,
-  deadlineTile,
+  closingLine,
   formatDate,
   formatDateTime,
   formatShortDate,
   locationLine,
   applyHost,
-  type StatTile,
 } from '@/lib/content-detail/format'
 import { useContentRanking, useSimilarContent } from '@/hooks/use-content-detail'
 import { cleanUrl } from '@/lib/url-utils'
@@ -48,8 +46,7 @@ import ApiClient from '@/lib/api-client'
 import { formatListingPrice } from '@/lib/currency/listing-price'
 import { useOptionalTracker } from '@/contexts/tracker-context'
 import { markValueMoment } from '@/lib/push-ask'
-import { shareOrCopy } from "@/lib/share-links"
-import { DeadlineNote } from '@/components/add-to-calendar'
+import { AddToCalendar } from '@/components/add-to-calendar'
 import { getSiteUrl } from '@/lib/site-url'
 
 type EventPageProps = {
@@ -69,36 +66,13 @@ function closingDate(event: any): string | undefined {
   return event?.dates?.registrationDeadline || event?.dates?.startDate || undefined
 }
 
-/**
- * The three numbers worth reading before anything else.
- *
- * Built only from what the listing actually carries, so a sparse scraped record
- * renders fewer tiles rather than confident-looking guesses.
- */
-function buildStatTiles(event: any): StatTile[] {
-  const optional: StatTile[] = []
-
-  if (event.dates?.startDate) {
-    optional.push({ label: 'Starts', value: formatShortDate(event.dates.startDate, event.dates.timezone) })
-  }
-
-  const place = locationLine(event.location)
-  if (place) optional.push({ label: 'Where', value: place })
-
-  if (event.isPaid && event.price) {
-    // Formatted through the shared reader: a missing currency used to default to
-    // NGN, which relabelled every event priced in cedi or shillings as naira.
-    optional.push({ label: 'Price', value: formatListingPrice(event, null, null).primary ?? 'Paid' })
-  } else if (event.isPaid === false || (!event.isPaid && !event.price)) {
-    optional.push({ label: 'Price', value: 'Free' })
-  }
-
-  const spots = event.capacity?.maxAttendees
-  if (typeof spots === 'number' && spots > 0) {
-    optional.push({ label: 'Spots', value: String(spots) })
-  }
-
-  return composeTiles(optional, deadlineTile(closingDate(event)))
+/** "₦5,000", "Free", or null when the listing says neither. */
+function priceLine(event: any): string | null {
+  // Formatted through the shared reader: a missing currency used to default to
+  // NGN, which relabelled every event priced in cedi or shillings as naira.
+  if (event.isPaid && event.price) return formatListingPrice(event, null, null).primary ?? 'Paid'
+  if (event.isPaid) return 'Paid'
+  return event.isPaid === false || !event.price ? 'Free' : null
 }
 
 function EventPageContent({ id, initialEvent }: EventPageProps) {
@@ -165,18 +139,6 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
   const { reasons, match, personalised } = useContentRanking(event)
   const similar = useSimilarContent('events', event, { getDeadline: (row) => closingDate(row) })
 
-  const handleShare = useCallback(async () => {
-    if (typeof window === 'undefined' || !id) return
-    // A fresh attributed link per share (lib/share-links), never the address bar.
-    const used = await shareOrCopy({
-      path: `/events/${id}`,
-      contentType: 'event',
-      contentId: String(id),
-      title: event?.title ?? 'Event',
-    })
-    if (used === 'copy') toast.success('Link copied')
-  }, [event, id])
-
   if (loading) return <ContentDetailSkeleton />
   if (error || !event) {
     return (
@@ -198,15 +160,23 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
   const host = applyHost(registrationUrl)
   const place = locationLine(event.location)
 
-  const eyebrow = [
-    String(event.category || 'Event'),
-    event.dates?.startDate ? `Starts ${formatShortDate(event.dates.startDate, event.dates.timezone)}` : null,
+  const timeZone = event.dates?.timezone
+  // What the line under the button counts down to: registration while it is open, then the start.
+  const registrationDate = registrationOpen ? event.dates?.registrationDeadline : null
+  const countsTo = registrationDate
+    ? closingLine(registrationDate, { open: 'Registration closes', closed: 'Registration closed', timeZone })
+    : closingLine(event.dates?.startDate, { open: 'Starts', closed: 'Started', timeZone })
+
+  const subtitle = [
+    event.organizer,
+    place,
+    // Said here only when the line under the button is about registration.
+    registrationDate && event.dates?.startDate ? `Starts ${formatShortDate(event.dates.startDate, timeZone)}` : null,
+    priceLine(event),
+    personalised && match !== null ? `${match}% match` : null,
   ]
     .filter(Boolean)
     .join(' · ')
-
-  const subtitle = [event.organizer, place].filter(Boolean).join(' · ')
-  const tiles = buildStatTiles(event)
 
   const registerButton = !registrationUrl ? (
     <p className="py-4 text-center text-sm text-muted-foreground">
@@ -233,24 +203,13 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
     </Button>
   )
 
-  const addToPlaylistButton = isAuthenticated ? (
-    <button
-      type="button"
-      onClick={() => setShowPlaylistModal(true)}
-      className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full border-[1.5px] border-border bg-card text-foreground transition-colors hover:border-up-border-hover"
-      aria-label="Add to a playlist"
-    >
-      <RiAddLine className="h-5 w-5" aria-hidden />
-    </button>
-  ) : null
-
   const similarRows = similar.map((row) => {
     const rowAny = row as any
     const starts = rowAny.dates?.startDate
     return {
       _id: row._id,
       title: String(rowAny.title ?? 'Untitled'),
-      meta: starts ? `starts ${formatShortDate(starts)}` : null,
+      date: starts ? formatShortDate(starts) : null,
     }
   })
 
@@ -259,30 +218,38 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
       report={{ contentType: "event", contentId: id }}
       hero={
         <DetailHero
-          eyebrow={eyebrow}
+          compact
           title={event.title}
           flyer={((event as { image?: string | null }).image) ? { url: (event as { image?: string | null }).image as string, site: applyHost(registrationUrl) } : null}
           subtitle={subtitle}
-          tiles={tiles}
-          accent="emerald"
-          onShare={handleShare}
         />
       }
       action={registerButton}
-      secondaryAction={addToPlaylistButton}
-      playlists={<ListingPlaylists type="event" id={String(event._id)} addButton={addToPlaylistButton} />}
-      actionNote={
-        event.dates?.registrationDeadline && registrationOpen ? (
-          <DeadlineNote
-            label={`Registration closes ${formatDate(event.dates.registrationDeadline, event.dates.timezone)}`}
-            item={{ title: `Register: ${event.title}`, url: `${getSiteUrl()}/events/${event._id}`, start: event.dates.registrationDeadline, allDay: true }}
-          />
-        ) : event.dates?.startDate ? (
-          <DeadlineNote
-            label={`Starts ${formatDate(event.dates.startDate, event.dates.timezone)}`}
-            item={{ title: event.title, url: `${getSiteUrl()}/events/${event._id}`, start: event.dates.startDate, end: event.dates.endDate ?? null }}
-          />
-        ) : null
+      showActionBar={Boolean(registrationUrl) && registrationOpen}
+      playlists={<ListingPlaylists type="event" id={String(event._id)} />}
+      actionNote={countsTo ? <ClosingNote line={countsTo} /> : 'No start date published. Check the source before you plan around it.'}
+      engagement={
+        <EngagementActions
+          variant="panel"
+          type="events"
+          id={id}
+          likeCount={event.metrics?.likeCount ?? 0}
+          metrics={event.metrics}
+          onAddToPlaylist={() => setShowPlaylistModal(true)}
+          reminder={
+            registrationDate ? (
+              <AddToCalendar
+                variant="button"
+                item={{ title: `Register: ${event.title}`, url: `${getSiteUrl()}/events/${event._id}`, start: registrationDate, allDay: true }}
+              />
+            ) : event.dates?.startDate ? (
+              <AddToCalendar
+                variant="button"
+                item={{ title: event.title, url: `${getSiteUrl()}/events/${event._id}`, start: event.dates.startDate, end: event.dates.endDate ?? null }}
+              />
+            ) : null
+          }
+        />
       }
       rail={
         similarRows.length > 0 ? (
@@ -311,27 +278,7 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
         </>
       }
     >
-      {personalised && (
-        <WhyCard
-          reasons={reasons}
-          match={match}
-          caveat={
-            !event.dates?.startDate
-              ? 'No start date published — check the source before you plan around it.'
-              : null
-          }
-        />
-      )}
-
-      {event.tags?.length > 0 && <TagRow tags={event.tags} />}
-
-      {event.description && (
-        <DetailSection label="About">
-          <DetailProse>{event.description}</DetailProse>
-        </DetailSection>
-      )}
-
-      {event.dates && (
+      {(event.dates?.startDate || event.dates?.endDate || event.dates?.registrationDeadline) && (
         <DetailSection label="Schedule">
           <FactList>
             {event.dates.startDate && (
@@ -361,94 +308,102 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
         </DetailSection>
       )}
 
-      {event.agenda && (
-        <DetailSection label="Agenda">
-          {typeof event.agenda === 'string' ? (
-            <DetailProse>{event.agenda}</DetailProse>
-          ) : Array.isArray(event.agenda) ? (
-            <ul className="space-y-2 text-[15px]">
-              {event.agenda.map((item: any, i: number) => (
-                <li key={i} className="flex gap-2.5">
-                  <RiTimeLine className={`mt-0.5 h-4 w-4 flex-shrink-0 ${ACCENT_ICON}`} aria-hidden />
-                  <div className="min-w-0">
-                    {item.time && (
-                      <span className="font-medium text-foreground">{item.time} — </span>
-                    )}
-                    <span className="text-muted-foreground">{item.title || item}</span>
-                    {item.description && (
-                      <p className="mt-0.5 text-[13px] text-muted-foreground">{item.description}</p>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </DetailSection>
-      )}
+      {/* Events rarely carry requirements to lead with, so the description stays open. */}
+      <FoldList>
+        {event.description && (
+          <Fold label="About this event" defaultOpen>
+            <DetailProse>{event.description}</DetailProse>
+            {event.tags?.length > 0 && <TagRow tags={event.tags} className="mt-4" />}
+          </Fold>
+        )}
 
-      {/* Ingested records often carry these objects with every field empty; an
-          empty heading, or "0 attending", reads as a fact to crawlers. */}
-      {(event.requirements?.ageRange ||
-        event.requirements?.skillLevel ||
-        event.requirements?.prerequisites?.length > 0 ||
-        event.requirements?.equipment?.length > 0) && (
-        <DetailSection label="Requirements">
-          <FactList>
-            {event.requirements.ageRange && (
-              <Fact icon={RiGroupLine} label="Age" iconClassName={ACCENT_ICON}>
-                {event.requirements.ageRange}
-              </Fact>
-            )}
-            {event.requirements.skillLevel && (
-              <Fact icon={RiCheckboxCircleLine} label="Skill" iconClassName={ACCENT_ICON}>
-                {event.requirements.skillLevel}
-              </Fact>
-            )}
-            {event.requirements.prerequisites?.length > 0 && (
-              <Fact icon={RiCheckboxCircleLine} label="Prerequisites" iconClassName={ACCENT_ICON}>
-                {event.requirements.prerequisites.join(', ')}
-              </Fact>
-            )}
-            {event.requirements.equipment?.length > 0 && (
-              <Fact icon={RiCheckboxCircleLine} label="Equipment" iconClassName={ACCENT_ICON}>
-                {event.requirements.equipment.join(', ')}
-              </Fact>
-            )}
-          </FactList>
-        </DetailSection>
-      )}
+        {event.agenda && (
+          <Fold label="Agenda">
+            {typeof event.agenda === 'string' ? (
+              <DetailProse>{event.agenda}</DetailProse>
+            ) : Array.isArray(event.agenda) ? (
+              <ul className="space-y-2 text-[15px]">
+                {event.agenda.map((item: any, i: number) => (
+                  <li key={i} className="flex gap-2.5">
+                    <RiTimeLine className={`mt-0.5 h-4 w-4 flex-shrink-0 ${ACCENT_ICON}`} aria-hidden />
+                    <div className="min-w-0">
+                      {item.time && (
+                        <span className="font-medium text-foreground">{item.time} — </span>
+                      )}
+                      <span className="text-muted-foreground">{item.title || item}</span>
+                      {item.description && (
+                        <p className="mt-0.5 text-[13px] text-muted-foreground">{item.description}</p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Fold>
+        )}
 
-      {(event.capacity?.maxAttendees > 0 || event.capacity?.currentAttendees > 0 || event.capacity?.isFull) && (
-        <DetailSection label="Capacity">
-          <p className="text-[15px] text-muted-foreground">
-            {[
-              event.capacity.maxAttendees > 0 ? `Max ${event.capacity.maxAttendees}` : null,
-              event.capacity.currentAttendees > 0 ? `${event.capacity.currentAttendees} attending` : null,
-            ].filter(Boolean).join(' · ')}
-            {event.capacity.isFull && (
-              <Badge className="ml-2 border-0 bg-up-fill text-[10px] text-muted-foreground">Full</Badge>
-            )}
-          </p>
-        </DetailSection>
-      )}
+        {/* Ingested records often carry these objects with every field empty; an
+            empty heading, or "0 attending", reads as a fact to crawlers. */}
+        {(event.requirements?.ageRange ||
+          event.requirements?.skillLevel ||
+          event.requirements?.prerequisites?.length > 0 ||
+          event.requirements?.equipment?.length > 0) && (
+          <Fold label="Requirements">
+            <FactList>
+              {event.requirements.ageRange && (
+                <Fact icon={RiGroupLine} label="Age" iconClassName={ACCENT_ICON}>
+                  {event.requirements.ageRange}
+                </Fact>
+              )}
+              {event.requirements.skillLevel && (
+                <Fact icon={RiCheckboxCircleLine} label="Skill" iconClassName={ACCENT_ICON}>
+                  {event.requirements.skillLevel}
+                </Fact>
+              )}
+              {event.requirements.prerequisites?.length > 0 && (
+                <Fact icon={RiCheckboxCircleLine} label="Prerequisites" iconClassName={ACCENT_ICON}>
+                  {event.requirements.prerequisites.join(', ')}
+                </Fact>
+              )}
+              {event.requirements.equipment?.length > 0 && (
+                <Fact icon={RiCheckboxCircleLine} label="Equipment" iconClassName={ACCENT_ICON}>
+                  {event.requirements.equipment.join(', ')}
+                </Fact>
+              )}
+            </FactList>
+          </Fold>
+        )}
 
-      {(event.isPaid || event.price) && (
-        <DetailSection label="Pricing">
-          <p className="text-[15px] text-muted-foreground">
-            {event.isPaid ? 'Paid' : 'Free'}
-            {event.price && ` · ${formatListingPrice(event, null, null).primary ?? ''}`}
-          </p>
-        </DetailSection>
-      )}
+        {(event.capacity?.maxAttendees > 0 || event.capacity?.currentAttendees > 0 || event.capacity?.isFull) && (
+          <Fold label="Capacity">
+            <p className="text-[15px] text-muted-foreground">
+              {[
+                event.capacity.maxAttendees > 0 ? `Max ${event.capacity.maxAttendees}` : null,
+                event.capacity.currentAttendees > 0 ? `${event.capacity.currentAttendees} attending` : null,
+              ].filter(Boolean).join(' · ')}
+              {event.capacity.isFull && (
+                <Badge className="ml-2 border-0 bg-up-fill text-[10px] text-muted-foreground">Full</Badge>
+              )}
+            </p>
+          </Fold>
+        )}
 
-      {event.location && typeof event.location === 'object' && !event.location.isRemote && (
-        <DetailSection label="Location">
-          <p className="text-[15px] text-muted-foreground">
-            {place || '—'}
-            {event.location.address && <span className="mt-1 block">{event.location.address}</span>}
-          </p>
-        </DetailSection>
-      )}
+        {/* Place and price are in the header; a street address is the part that is not. */}
+        {event.location?.address && !event.location.isRemote && (
+          <Fold label="Location">
+            <p className="text-[15px] text-muted-foreground">
+              {place}
+              <span className="mt-1 block">{event.location.address}</span>
+            </p>
+          </Fold>
+        )}
+
+        {personalised && (
+          <Fold label="Why you're seeing this">
+            <WhyCard bare reasons={reasons} match={match} />
+          </Fold>
+        )}
+      </FoldList>
 
       {/* Phones read the related list inline; desktop gets it in the rail. */}
       <SimilarList
@@ -458,15 +413,7 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
         className="lg:hidden"
       />
 
-      {id && (
-        <div className="border-t border-border/60 pt-4">
-          <EngagementActions
-            type="events"
-            id={id}
-            likeCount={event.metrics?.likeCount ?? 0}
-          />
-        </div>
-      )}
+      {id && <EngagementActions variant="channels" type="events" id={id} />}
     </ContentDetailShell>
   )
 }
