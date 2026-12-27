@@ -29,8 +29,9 @@ What do you want to do?
   │     → name → link → date or deadline → where → about
   ├─ Get more people to see it → Boost / Distribute / Campaign (tailored → WhatsApp)
   │     → start date (≥5 working days) → name → link → deadline → about
-  └─ Submit a resource (15% commission)
-        → name → kind → price → link → about
+  ├─ Submit a resource (15% commission)
+  │     → name → kind → price → link → about
+  └─ Join Founders Batch → leaves the flow for /business
   → your name → how we reach you → Check it looks right → Pay ₦X / Send it in
                                                   │
                                     free ─────────┴──────── paid

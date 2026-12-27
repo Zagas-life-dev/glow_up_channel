@@ -36,6 +36,7 @@ export const FLOW = {
     post: { label: "Post something", sub: "A job, an event or an opportunity" },
     promote: { label: "Get more people to see it", sub: "Promote something you already have" },
     sell: { label: "Sell a course or guide", sub: "We only take 15% when it sells" },
+    founders: { label: "Join Founders Batch", sub: "12 months of growth for 50 companies. Apply by 31 January 2027" },
     partner: "Posting a lot? Talk about partnership",
   },
   kind: {

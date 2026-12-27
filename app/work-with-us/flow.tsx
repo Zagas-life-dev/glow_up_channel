@@ -1,12 +1,14 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import Link from "next/link"
 import type { IconType } from "react-icons"
 import {
   RiArrowLeftLine,
   RiArrowRightSLine,
   RiBookOpenLine,
   RiBriefcase4Line,
+  RiBuilding2Line,
   RiCheckLine,
   RiErrorWarningLine,
   RiGraduationCapLine,
@@ -265,6 +267,7 @@ function Tile({
   list,
   selected,
   lime,
+  href,
   onClick,
 }: {
   icon?: IconType
@@ -274,19 +277,16 @@ function Tile({
   list?: string[]
   selected?: boolean
   lime?: boolean
-  onClick: () => void
+  /** Leaves the flow for another page, so the tile is a link and not an answer. */
+  href?: string
+  onClick?: () => void
 }) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={Boolean(selected)}
-      onClick={onClick}
-      className={cn(
-        "flex w-full items-center gap-4 rounded-[22px] border-2 bg-card p-4 text-left transition-colors",
-        selected ? "border-up-orange bg-up-orange-tint" : "border-border hover:border-up-border-hover",
-      )}
-    >
+  const className = cn(
+    "flex w-full items-center gap-4 rounded-[22px] border-2 bg-card p-4 text-left transition-colors",
+    selected ? "border-up-orange bg-up-orange-tint" : "border-border hover:border-up-border-hover",
+  )
+  const body = (
+    <>
       {Icon && (
         <span
           aria-hidden
@@ -317,6 +317,18 @@ function Tile({
       ) : (
         <RiArrowRightSLine className="h-6 w-6 shrink-0 text-muted-foreground" aria-hidden />
       )}
+    </>
+  )
+  if (href) {
+    return (
+      <Link href={href} className={className}>
+        {body}
+      </Link>
+    )
+  }
+  return (
+    <button type="button" role="radio" aria-checked={Boolean(selected)} onClick={onClick} className={className}>
+      {body}
     </button>
   )
 }
@@ -643,10 +655,13 @@ export default function QuestionFlow({
       return frame(
         FLOW.goal.title,
         FLOW.goal.hint,
-        <div role="radiogroup" aria-labelledby="wwu-q" className="grid gap-3">
-          <Tile icon={RiMegaphoneLine} {...FLOW.goal.post} price={FLOW.check.free} selected={a.goal === "post"} onClick={() => pick({ goal: "post" })} />
-          <Tile icon={RiRocket2Line} {...FLOW.goal.promote} selected={a.goal === "promote"} onClick={() => pick({ goal: "promote" })} />
-          <Tile icon={RiBookOpenLine} {...FLOW.goal.sell} selected={a.goal === "sell"} onClick={() => pick({ goal: "sell" })} />
+        <div className="grid gap-3">
+          <div role="radiogroup" aria-labelledby="wwu-q" className="grid gap-3">
+            <Tile icon={RiMegaphoneLine} {...FLOW.goal.post} price={FLOW.check.free} selected={a.goal === "post"} onClick={() => pick({ goal: "post" })} />
+            <Tile icon={RiRocket2Line} {...FLOW.goal.promote} selected={a.goal === "promote"} onClick={() => pick({ goal: "promote" })} />
+            <Tile icon={RiBookOpenLine} {...FLOW.goal.sell} selected={a.goal === "sell"} onClick={() => pick({ goal: "sell" })} />
+          </div>
+          <Tile icon={RiBuilding2Line} {...FLOW.goal.founders} href="/business" />
           {PARTNER_PROGRAMME_ENABLED && onPartner && (
             <SkipLink onClick={onPartner}>{FLOW.goal.partner}</SkipLink>
           )}
