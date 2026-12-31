@@ -270,7 +270,7 @@ export function SeasonalCorner() {
     <div
       aria-hidden="true"
       data-testid="seasonal-corner"
-      className="pointer-events-none fixed right-0 top-0 z-[48] pt-[env(safe-area-inset-top,0px)] lg:hidden"
+      className="pointer-events-none fixed right-0 top-0 z-[48] pt-[env(safe-area-inset-top,0px)] transition-opacity duration-300 lg:hidden [html[data-feed-bar=small]_&]:opacity-0"
     >
       {season === "christmas" && <ChristmasCorner />}
       {season === "halloween" && <HalloweenCorner />}

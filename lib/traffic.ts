@@ -743,6 +743,22 @@ export function handleTap(e: MouseEvent, now = Date.now()): void {
   if (expectsEffect(el, hit)) watchForEffect(() => sendTap("dead", el))
 }
 
+/* For You reels: how a listing is opened (lib/reel-taps.ts, hooks/use-reel-open.ts). */
+export type ReelAction = "view" | "open" | "double" | "swipe_back"
+export type ReelInfo = {
+  /** What was tapped; `swipe` is a finger, mouse or trackpad pulling the reel to the left. */
+  zone?: "picture" | "title" | "text" | "button" | "swipe" | "key"
+  /** The square of the reel that was tapped (lib/reel-taps REEL_GRID). */
+  row?: number
+  col?: number
+}
+
+/** The feed shown, a listing opened from it, a double tap, or a swipe that was let go. */
+export function trackReel(action: ReelAction, info: ReelInfo = {}): void {
+  if (typeof window === "undefined") return
+  enqueue({ type: "reel", action, path: "/", ...info })
+}
+
 /* Sign-up and sign-in steps (#37, #38). */
 export type AuthStep = "start" | "email" | "code_sent" | "code_failed" | "code_entered" | "code_wrong" | "google_failed" | "password_failed" | "one_tap_offered" | "nudge_shown" | "nudge_dismissed" | "account"
 export type AuthInfo = {

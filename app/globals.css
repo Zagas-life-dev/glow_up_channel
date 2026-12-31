@@ -696,6 +696,44 @@ input[type="number"] {
   @apply rounded-xl transition-all duration-200;
 }
 
+/* For You is full-screen reels in their own scroller (components/feed/reel-feed.tsx):
+   the page behind them has nothing to scroll to. */
+html[data-reels] {
+  overflow: hidden;
+}
+/* Reels (components/feed/reel-card.tsx). `--u` is one pixel at the size of a phone; it
+   scales with the reel, by whichever of its width or height is tighter. */
+[data-reel] { container: reel / size; }
+[data-reel-card] {
+  --u: clamp(0.8px, min(100cqw / 375, 100cqh / 620), 1.7px);
+}
+[data-reel-shade] { top: 40%; background: linear-gradient(to bottom, transparent, rgba(11, 18, 51, 0.95) 55%); }
+[data-reel-flyer] { left: 0; right: 0; bottom: max(37%, calc(240 * var(--u))); }
+[data-reel-flyer][data-lead] { bottom: max(41%, calc(280 * var(--u))); }
+@media (max-height: 700px) {
+  [data-reel-flyer], [data-reel-flyer][data-lead] { bottom: calc(240 * var(--u)); }
+}
+/* Wider than tall: text on the left, the flyer whole on the right. */
+@container reel (min-width: 700px) and (min-aspect-ratio: 11/10) {
+  [data-reel-card] { --u: clamp(1px, min(100cqw / 780, 100cqh / 500), 2.1px); }
+  [data-reel-card] [data-reel-text] { left: calc(28 * var(--u)); right: auto; width: 45%; bottom: calc(26 * var(--u)); }
+  [data-reel-card] [data-reel-text] h2 { font-size: calc(23 * var(--u)); }
+  [data-reel-card] [data-reel-poster-title] { left: calc(28 * var(--u)); right: 30%; }
+  [data-reel-card] [data-reel-flyer], [data-reel-card] [data-reel-flyer][data-lead] {
+    left: 49%; right: calc(92 * var(--u)); bottom: calc(20 * var(--u));
+  }
+  [data-reel-card] [data-reel-shade] {
+    top: 0;
+    /* Left for the text, right for the counts. */
+    background:
+      linear-gradient(to left, rgba(11, 18, 51, 0.78), transparent 17%),
+      linear-gradient(to right, rgba(11, 18, 51, 0.92) 20%, rgba(11, 18, 51, 0.55) 48%, transparent 72%);
+  }
+}
+@keyframes reel-drift {
+  to { transform: scale(1.09); }
+}
+
 /* Installed app (standalone PWA). Only applies once UP is on the home screen or
    installed on desktop; in a browser tab the page behaves like a normal website.
    - No rubber-band bounce or native pull-to-refresh on the page itself: its
@@ -833,6 +871,25 @@ html[data-season] [data-feed-card] {
     transform: translateY(-2px);
     box-shadow: 0 14px 30px rgba(11, 18, 51, 0.12);
   }
+}
+
+/* Posters on the shelves (components/feed/listing-poster.tsx) are not boxes: the stripe
+   sits on the picture, and the ornament would cover the counts. */
+html[data-season] [data-feed-card][data-poster]::before { border-radius: 18px 18px 0 0; z-index: 1; }
+html[data-season] [data-feed-card][data-poster]::after { display: none; }
+/* A full-screen reel (components/feed/reel-card.tsx) keeps the stripe, under the stories
+   when they are open. No corner ornament: that corner is the share count. No lift. */
+html[data-season] [data-reel-card]::before {
+  top: var(--reel-cover, 0px);
+  transition: top 0.3s ease-out;
+}
+html[data-season] [data-reel-card]::after {
+  display: none;
+}
+html[data-season] [data-reel-card],
+html[data-season] [data-reel-card]:hover {
+  transform: none;
+  box-shadow: none;
 }
 
 /* Eid al-Fitr, Valentine's Day, Workers' Day (see lib/seasons.ts). */

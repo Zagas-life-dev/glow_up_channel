@@ -9,8 +9,25 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL
 
 type TapRow = { page: string; area: string; role: string; label: string; n: number }
 
+/** For You reels on one kind of device. `people` are browsers that opened the feed. */
+export interface ReelReport {
+  people: number
+  peopleOpened: number
+  /** Listings opened, without the double taps. */
+  opens: number
+  zones: { zone: string; opens: number; share: number | null; people: number }[]
+  /** Opened at least one listing by its title or details. */
+  words: { people: number; share: number | null }
+  doubleTaps: { total: number; people: number; share: number | null; moreThanOnce: number; onPicture: number }
+  swipes: { opens: number; people: number; share: number | null; cancelled: number }
+  /** Taps per square of the reel: 8 down, 5 across. */
+  grid: number[][]
+}
+
 export interface InteractionsReport {
   days: number
+  /** Missing from a backend older than the reels. */
+  reels?: { touch: ReelReport; computer: ReelReport }
   taps: {
     totals: { taps: number; dead: number; rage: number; deadRate: number | null; rageRate: number | null }
     pages: { page: string; taps: number; dead: number; rage: number; frustration: number | null }[]
@@ -60,6 +77,15 @@ export async function fetchInteractionsReport(days = 30): Promise<InteractionsRe
   const json = await response.json()
   if (!response.ok || !json?.success) throw new Error(json?.message || "Request failed")
   return json.data as InteractionsReport
+}
+
+export const REEL_ZONE_LABELS: Record<string, string> = {
+  picture: "Tapped the picture",
+  title: "Tapped the title",
+  text: "Tapped the details",
+  button: "Tapped the button",
+  swipe: "Swiped left",
+  key: "Used the keyboard",
 }
 
 export const AREA_LABELS: Record<string, string> = {

@@ -86,7 +86,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main Content Area */}
       <div
-        className="flex-1 min-h-screen flex flex-col w-full max-w-full overflow-x-clip transition-[margin-left] duration-300 ease-in-out"
+        className="flex-1 min-w-0 min-h-screen flex flex-col w-full max-w-full overflow-x-clip transition-[margin-left] duration-300 ease-in-out"
         style={
           {
             marginLeft: contentMarginLeft,

@@ -5,6 +5,7 @@ import { useEffect } from "react"
 import { useAuth } from "@/lib/auth-context"
 import LandingPage from "@/components/landing/landing-page"
 import { HOME_SESSION_ATTR } from "@/lib/home-session"
+import type { LandingData } from "@/lib/landing/build"
 
 /**
  * The signed-in feed, loaded only for readers who will see it. It pulls in the
@@ -23,7 +24,7 @@ function hasStoredSession(): boolean {
   }
 }
 
-export default function HomeGate() {
+export default function HomeGate({ landing }: { landing: LandingData | null }) {
   const { isAuthenticated, isLoading } = useAuth()
 
   // A stored token means the feed is coming: start its download while auth settles.
@@ -42,7 +43,7 @@ export default function HomeGate() {
   // p75 LCP was 5.9 s while this returned an empty div until auth resolved.
   return (
     <div className="home-landing min-h-screen">
-      <LandingPage />
+      <LandingPage data={landing} />
     </div>
   )
 }

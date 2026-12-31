@@ -28,11 +28,12 @@ import {
 import { PageShell } from "@/components/layout/page-shell"
 import { getPageState } from "@/lib/page-state-session"
 import { useSavePageStateOnLeave } from "@/hooks/use-save-page-state-on-leave"
-import { CalendarClock, Loader2, Search, Sparkles } from "lucide-react"
+import { CalendarClock, Loader2, Search, Sparkles, X } from "lucide-react"
 import { CategoryPicker } from "@/components/categories/category-picker"
 import { CategoryTour } from "@/components/categories/category-tour"
 import { SimilarListings } from "@/components/search/similar-listings"
 import { getCategory } from "@/lib/categories"
+import { fetchCareerLabel } from "@/lib/recommended"
 import { relevance } from "@/lib/search/fuzzy"
 import { recordRecentSearch } from "@/lib/search/recent"
 import { useAuth } from "@/lib/auth-context"
@@ -92,6 +93,20 @@ function SearchContent() {
     useSearchFeed(searchQuery, activeTab, filters)
   const [pickerOpen, setPickerOpen] = useState(false)
   const category = getCategory(filters.cat)
+
+  // The name behind a `career` filter, which arrives as an id from Recommended.
+  const [career, setCareer] = useState<{ id: string; text: string } | null>(null)
+  useEffect(() => {
+    const id = filters.career
+    if (!id) return
+    const controller = new AbortController()
+    void fetchCareerLabel(id, controller.signal).then((found) => {
+      if (!found || controller.signal.aborted) return
+      setCareer({ id, text: found.mode === "learn" ? `To learn ${found.label}` : `Work: ${found.label}` })
+    })
+    return () => controller.abort()
+  }, [filters.career])
+  const careerText = career && career.id === filters.career ? career.text : null
 
   // Signed in, the page greets the reader and leads with the categories their
   // profile points to. Signed out it stays general, with a sign-in nudge.
@@ -263,6 +278,17 @@ function SearchContent() {
         </div>
 
         <main className="pb-10 pt-5 sm:pt-6">
+          {filters.career ? (
+            <button
+              type="button"
+              onClick={() => setFilters((current) => ({ ...current, career: undefined }))}
+              className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-up-orange-tint px-4 text-sm font-bold text-foreground"
+            >
+              {careerText ?? "Recommended"}
+              <X className="h-4 w-4 text-muted-foreground" aria-hidden />
+              <span className="sr-only">Remove this filter</span>
+            </button>
+          ) : null}
           {hasQuery && !isLoading && !resourcesExcluded ? (
             <div className="mb-4">
               <p className="font-display text-lg font-bold text-foreground sm:text-xl">

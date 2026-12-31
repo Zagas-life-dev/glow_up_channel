@@ -67,8 +67,14 @@ export function useContentRanking(item: any | null): {
   }
 }
 
+/** Its own tags and UP's (`industry:finance`). Level says too little about what a listing is. */
+function tagsOf(listing: any): string[] {
+  const all = [listing?.tags, listing?.canonicalTags].flatMap((list) => (Array.isArray(list) ? list : []))
+  return [...new Set(all.map((tag) => String(tag).toLowerCase()))].filter((tag) => !/^(level:|type:(job|event|resource)$)/.test(tag))
+}
+
 /**
- * Up to three listings of the same type sharing tags with this one.
+ * Up to eight listings of the same type sharing tags with this one.
  *
  * Ranked by how many tags overlap, so the list degrades gracefully: a listing
  * with one shared tag is still a better suggestion than a random one, and a
@@ -114,8 +120,7 @@ export function useSimilarContent(
    */
   const itemId = typeof item?._id === "string" ? item._id : null
   const tagsKey = useMemo(() => {
-    const tags = Array.isArray(item?.tags) ? item.tags : []
-    return tags.map((tag: unknown) => String(tag).toLowerCase()).sort().join("|")
+    return tagsOf(item).sort().join("|")
   }, [item])
 
   useEffect(() => {
@@ -142,18 +147,16 @@ export function useSimilarContent(
             // "rolling", not "closed".
             if (!deadline) return true
             const time = new Date(deadline).getTime()
-            return Number.isNaN(time) || time > Date.now()
+            // Stored as midnight at the start of its last day, which still counts.
+            return Number.isNaN(time) || time + 86_400_000 > Date.now()
           })
           .map((row) => {
-            const rowTags = Array.isArray((row as any).tags) ? (row as any).tags : []
-            const overlap = rowTags.filter((tag: string) =>
-              tags.has(String(tag).toLowerCase()),
-            ).length
+            const overlap = tagsOf(row).filter((tag) => tags.has(tag)).length
             return { row, overlap }
           })
           .filter(({ overlap }) => overlap > 0)
           .sort((a, b) => b.overlap - a.overlap)
-          .slice(0, 3)
+          .slice(0, 8)
           .map(({ row }) => row)
 
         // Bail out when nothing changed, so an identical result cannot start

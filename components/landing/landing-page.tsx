@@ -3,182 +3,86 @@
 /**
  * The signed-out front door.
  *
- * Two things meet in this file.
+ * Chosen by Kachi on 31 Dec 2026 from docs/landing-page-ideas.html: the hero of idea 1
+ * (say what you want, over real flyers), then idea 2's rows of what is open. Everything
+ * a visitor sees first is real: listings, how many people saw them, how many close
+ * today, and the member count. It is worked out in lib/landing/build.ts.
  *
- * The *design* is the official landing artboards in `docs/main-html` (desktop,
- * 1440) and `docs/mobile-html` (mobile, 390). They are the source of truth for
- * every visual value below: colours, type sizes, spacing, radii, shadows and the
- * section shapes. Where the two artboards disagree the difference is expressed
- * as a `lg:` variant, so one component carries both. The artboards specify 390
- * and 1440 only; the band between them is an interpolation, not a design, so
- * `lg` (1024px) drives the structural changes the artboards actually differ on
- * and `md`/`sm` fill the tablet gap for sections that simply stack.
+ *   hero.tsx        the sentence, the live member count, the flyers
+ *   live-rows.tsx   what closes today, the four feeds, the climbing flyers
+ *   parts.tsx       the pieces they share
+ *   landing.css     the movement
  *
- * The *copy* is the UP Master Copy Library v1.0, carried over whole from the
- * previous landing page: the hero line, the manifesto (§1.2), the pillars and
- * their headers (§1.3), the partner roster and sponsor tracks (§1.4, §1.5), and
- * the direct-answer and FAQ blocks (§7). The artboards abbreviate this copy to
- * show the layout; they do not replace it. Where an artboard shows a placeholder
- * sentence and the library has the real one, the library wins. House style is
- * that this page carries no em dashes.
- *
- * Three departures from the artboards, all deliberate:
- *  - Playlists takes the ink feature slot the artboards give to Word of the
- *    Week, because it is the one pillar a card in the grid undersold. The grid
- *    is back to the designed four.
- *  - The partner roster and the artboards' single named partner are merged into
- *    one grid: every organization with its logo, sector and a short line.
- *  - On an ink background the *body* text reads `--accent`, not `--paper`.
- *    Titles and subtitles keep the regular paper colour, and so do navigation
- *    and footer links, so navigation still reads as navigation.
- *
- * Per §0 the stats, partners and pillars live in reference blocks at the top:
- * change them there and every section inherits the new value.
+ * The words are the UP Master Copy Library v1.0. The hero line and the line under it are
+ * fixed. House style is that this page carries no em dashes. On navy, small text reads
+ * orange and headings read paper. The colours are fixed brand values: this page does not
+ * follow the app's light and dark switch.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { RiArrowDownSLine, RiShakeHandsLine } from 'react-icons/ri'
 import { usePage } from '@/contexts/page-context'
 import { cn } from '@/lib/utils'
 // Shared with the server-rendered FAQPage JSON-LD in `app/page.tsx`.
 import { FAQS } from '@/lib/seo/faq'
 import { UpLogo } from '@/components/up/up-logo'
-import LiveListings from '@/components/landing/live-listings'
+import { Hero } from '@/components/landing/hero'
+import { Climbing, ClosingTicker, FeedRows } from '@/components/landing/live-rows'
+import { CountUp, Go, H2, MemberCount, WRAP, useMembers } from '@/components/landing/parts'
 import WorkWithUsFab from '@/components/landing/work-with-us-fab'
 import { SeasonalLights, SeasonalLogoTopper } from '@/components/seasonal/seasonal-decor'
-import { useIsKnownVisitor } from "@/lib/visitor-state"
-
-/* ─────────────────────────── §0 Brand foundation ─────────────────────────── */
-
-/**
- * The design's palette, lifted verbatim from the artboards.
- *
- * These are fixed brand values, not theme tokens: a marketing surface reads the
- * same for every visitor, so this page does not follow the app's light/dark
- * switch. Every surface is a flat fill; the design uses no gradients.
- *
- * Two notes for whoever changes these next:
- *  - `--ink` and `--accent` are the artboards' values (#0B1233 / #FF6A00), which
- *    sit a hair off the logo-sampled brand pair (#0B1222 / #FF6700). Both
- *    artboards agree on them, so they are implemented as designed; flip these
- *    two lines to snap the page back to the logo values.
- *  - `--lime-tint` is a third colour the design introduces, for the Jobs and
- *    Resources tiles and the event chip. It is deliberately the only place a
- *    third hue appears.
- */
-const BRAND_VARS = {
-  '--ink': '#0B1233',
-  '--paper': '#FBFAF7',
-  '--accent': '#FF6A00',
-  '--accent-tint': 'rgba(255,106,0,0.12)',
-  '--accent-chip': 'rgba(255,106,0,0.14)',
-  '--lime-tint': 'rgba(214,255,63,0.35)',
-  '--card': '#FFFFFF',
-  '--line': '#E7E4DC',
-  '--muted': '#5B5847',
-  '--eyebrow': '#B8551E',
-  '--skeleton': '#D8D5CC',
-  '--ink-30': 'rgba(11,18,51,.3)',
-  '--ink-60': 'rgba(11,18,51,.6)',
-  '--ink-75': 'rgba(11,18,51,.75)',
-  '--paper-30': 'rgba(251,250,247,.3)',
-  '--paper-55': 'rgba(251,250,247,.55)',
-  '--paper-65': 'rgba(251,250,247,.65)',
-  '--paper-72': 'rgba(251,250,247,.72)',
-  '--paper-75': 'rgba(251,250,247,.75)',
-} as React.CSSProperties
+import type { LandingData } from '@/lib/landing/build'
+import { useIsKnownVisitor } from '@/lib/visitor-state'
+import './landing.css'
 
 /**
- * Verified stats. Update here first; every section reads from this block.
- *
- * The member and community figures are the current verified numbers and the two
- * the artboards publish. The opportunity and upskilling figures come from the
- * copy library and have no equivalent tile in the artboards, so they extend the
- * designed row from three cells rather than being dropped.
+ * Figures, counted in the database and the Cloudinary archive on 31 Dec 2026, rounded
+ * down. "Seen" is card impressions since tracking began on 2 Dec. The upskilled figure is
+ * from the SVCG pitch deck. The member count is live and is not in this list.
  */
 const STATS = [
-  { figure: '10,000+', label: 'Active members using UP right now' },
-  { figure: '22,000+', label: 'Young people across the wider UP community' },
-  { figure: '7,500+', label: 'Opportunities shared to date' },
-  { figure: '700+', label: 'Young Africans upskilled in digital skills' },
+  { figure: 220_000, label: 'Times a listing was seen on UP since 2 December' },
+  { figure: 120_000, label: 'Times someone opened one' },
+  { figure: 13_000, label: 'Taps through to apply' },
+  { figure: 1_200, label: 'Young people trained in new skills' },
+] as const
+
+/** What organizations got, from the SVCG pitch deck (December 2026). */
+const RESULTS = [
+  {
+    name: 'MicroTech Africa',
+    what: 'Two scholarship bootcamps',
+    figures: [
+      { figure: 4_500, suffix: '+', label: 'leads' },
+      { figure: 5_500, suffix: '+', label: 'students in the free class' },
+    ],
+  },
+  {
+    name: 'Petfil Global',
+    what: 'The Business Push grant',
+    figures: [
+      { figure: 167, suffix: '', label: 'applications through UP' },
+      { figure: 15, suffix: '+', label: 'Nigerian states reached' },
+    ],
+  },
 ] as const
 
 /**
- * Every organization UP works with, in one list: the five from §1.5 and the
- * delivery partner the artboards name, merged so the page makes one claim
- * instead of two.
- *
- * Each logo was taken from the organization's own site rather than a logo
- * aggregator, so the marks stay the ones their owners actually publish:
- *   nileuniversity.edu.ng, wemabank.com, lagosstate.gov.ng, wtcabuja.com,
- *   zedcrest.com.
- * The tiles are white because four of the five marks are drawn for a light
- * background. Zedcrest publish a white-on-dark wordmark only, so the local copy
- * carries the same paths re-filled with the ink colour for the light tile.
- *
- * MicroTech Africa has no logo file in `public/partners`, so it falls back to
- * the monogram tile the artboards already draw for it. Drop a mark in beside the
- * others and set `logo` to light it up.
- *
- * `blurb` says what the organization is and what the relationship is. It stays
- * at sector level on purpose: §1.4 supports "already building with us" and the
- * Nile University and MicroTech specifics, and nothing further is claimed.
+ * Every organization UP works with: name and mark only. Each logo is the one its owner
+ * publishes. One without a file in `public/partners` shows a monogram; add the file and
+ * set `logo` to replace it. The last three come from the SVCG pitch deck.
  */
 const PARTNERS = [
-  {
-    name: 'Nile University',
-    sector: 'Higher education',
-    logo: '/partners/nile-university.svg',
-    monogram: null,
-    href: 'https://nileuniversity.edu.ng',
-    blurb:
-      'Already trusts UP with their students, using it as the opportunity engine behind their career support.',
-  },
-  {
-    name: 'MicroTech Africa',
-    sector: 'Skills and training',
-    logo: null,
-    monogram: 'MT',
-    href: null,
-    blurb:
-      'Brings its scholarship bootcamps straight to the UP community, so training arrives where the members already are.',
-  },
-  {
-    name: 'Wema Bank',
-    sector: 'Finance',
-    logo: '/partners/wema-bank.svg',
-    monogram: null,
-    href: 'https://www.wemabank.com',
-    blurb:
-      'One of Nigeria’s long-established commercial banks, building with UP to reach young talent early.',
-  },
-  {
-    name: 'Lagos State Ministry of Science and Technology',
-    sector: 'Government',
-    logo: '/partners/lagos-state.png',
-    monogram: null,
-    href: 'https://lagosstate.gov.ng',
-    blurb:
-      'The state body behind Lagos’ technology and innovation programs, putting public opportunity in front of the people it was written for.',
-  },
-  {
-    name: 'World Trade Center Abuja',
-    sector: 'Trade and business',
-    logo: '/partners/world-trade-center.png',
-    monogram: null,
-    href: 'https://www.wtcabuja.com',
-    blurb:
-      'Abuja’s trade and business hub, connecting its programs to the young Africans moving toward them.',
-  },
-  {
-    name: 'Zedcrest',
-    sector: 'Financial services',
-    logo: '/partners/zedcrest.svg',
-    monogram: null,
-    href: 'https://zedcrest.com',
-    blurb:
-      'A financial services group backing the next generation of African talent through the platform they already use.',
-  },
+  { name: 'Nile University', logo: '/partners/nile-university.svg', monogram: null, href: 'https://nileuniversity.edu.ng' },
+  { name: 'MicroTech Africa', logo: null, monogram: 'MT', href: null },
+  { name: 'Wema Bank', logo: '/partners/wema-bank.svg', monogram: null, href: 'https://www.wemabank.com' },
+  { name: 'Lagos State Ministry of Science and Technology', logo: '/partners/lagos-state.png', monogram: null, href: 'https://lagosstate.gov.ng' },
+  { name: 'World Trade Center Abuja', logo: '/partners/world-trade-center.png', monogram: null, href: 'https://www.wtcabuja.com' },
+  { name: 'Zedcrest', logo: '/partners/zedcrest.svg', monogram: null, href: 'https://zedcrest.com' },
+  { name: 'AESDI', logo: null, monogram: 'AE', href: null },
+  { name: 'Petfil Global', logo: null, monogram: 'PG', href: null },
+  { name: 'Afreximbank', logo: '/partners/afreximbank.png', monogram: null, href: 'https://www.afreximbank.com' },
 ] as const
 
 /* ────────────────────────────── §1 Website copy ───────────────────────────── */
@@ -190,129 +94,19 @@ const NAV_LINKS = [
   { label: 'Resources', href: '/resources' },
 ] as const
 
-/** §1.2 Why UP Exists. `emphasis` lifts a line to full ink, as the copy intends. */
+/** §1.2 Why UP exists, whole. It sits in a drawer: the page leads with what is open. */
 const MANIFESTO = [
-  { text: 'Talent is everywhere. Access isn’t.', emphasis: false },
-  {
-    text: "Africa is home to one of the world's youngest and fastest-growing populations. As the global workforce evolves, African talent will play an increasingly important role in shaping the future of work.",
-    emphasis: false,
-  },
-  { text: 'But potential alone isn’t enough.', emphasis: false },
-  {
-    text: 'Young Africans need access to opportunity, a map for where to go, and the support to get there.',
-    emphasis: false,
-  },
-  { text: 'That’s why UP exists.', emphasis: true },
-  {
-    text: "We bring together the opportunities, events, jobs, resources and guidance that help young Africans discover what's possible, navigate what's next, and prepare for the world they're stepping into.",
-    emphasis: true,
-  },
-  {
-    text: 'From scholarships and grants to internships and jobs. From conferences and webinars to courses, guides and practical resources.',
-    emphasis: true,
-  },
-  {
-    text: 'UP is building the access layer for the next generation of African talent.',
-    emphasis: true,
-  },
-  {
-    text: "Because access changes what's possible. A map gives you direction. Support helps you keep moving.",
-    emphasis: false,
-  },
-  { text: 'And when you have all three, the only way is UP.', emphasis: true },
+  'Talent is everywhere. Access isn’t.',
+  "Africa is home to one of the world's youngest and fastest-growing populations. As the global workforce evolves, African talent will play an increasingly important role in shaping the future of work.",
+  'But potential alone isn’t enough.',
+  'Young Africans need access to opportunity, a map for where to go, and the support to get there.',
+  'That’s why UP exists.',
+  "We bring together the opportunities, events, jobs, resources and guidance that help young Africans discover what's possible, navigate what's next, and prepare for the world they're stepping into.",
+  'From scholarships and grants to internships and jobs. From conferences and webinars to courses, guides and practical resources.',
+  'UP is building the access layer for the next generation of African talent.',
+  "Because access changes what's possible. A map gives you direction. Support helps you keep moving.",
+  'And when you have all three, the only way is UP.',
 ] as const
-
-/**
- * §1.3 The five core feature pillars, with the copy library's headers and CTAs.
- *
- * The artboards show four cards with placeholder one-liners; the library has
- * five pillars with real headers, so Playlists is kept and the stat tile counts
- * five. `tint` picks the icon tile's fill: the artboards alternate accent and
- * lime down the grid rather than assigning a colour per pillar, so the order of
- * this array is load-bearing.
- */
-const PILLARS = [
-  {
-    name: 'Opportunities',
-    icon: 'star',
-    tint: 'accent',
-    header: "Claim What's Already Yours",
-    description:
-      'Scholarships, grants, and fellowships, sourced continuously and matched to your profile, so access reaches you before the deadline does.',
-    cta: 'Get Access to Opportunities',
-    href: '/opportunities',
-  },
-  {
-    name: 'Jobs',
-    icon: 'briefcase',
-    tint: 'lime',
-    header: 'Your Next Role Starts Here',
-    description:
-      'Real roles for real ambition, from your first internship to the move that changes everything. Built for young African talent that is ready now.',
-    cta: 'Find Your Role',
-    href: '/jobs',
-  },
-  {
-    name: 'Events',
-    icon: 'calendar',
-    tint: 'accent',
-    header: 'Be In The Room',
-    description:
-      'The conferences, workshops, and gatherings where the next generation of African leaders actually shows up. Know before everyone else does.',
-    cta: "See What's Next",
-    href: '/events',
-  },
-  {
-    name: 'Resources',
-    icon: 'book',
-    tint: 'lime',
-    header: 'Sharpen Before You Show Up',
-    description:
-      'Courses, tools, and guides built for people moving with intent. No filler, just what actually levels you up.',
-    cta: 'Unlock Resources',
-    href: '/resources',
-  },
-] as const
-
-/**
- * Playlists takes the feature slot the artboards give to Word of the Week.
- *
- * It is the one pillar that is not a feed, so a card in the grid undersold it:
- * it gets the full ink section instead. Every claim below is a capability that
- * already ships, checked against `contexts/playlist-context.tsx` and
- * `app/playlists/page.tsx` rather than written as aspiration:
- *   - items carry `contentType` of opportunity | job | event | resource | gift,
- *   - `isPublic` publishes a list, `collaborators` opens it to other accounts,
- *   - the Discover tab browses public lists and `isSaved` / `saveCount` let you
- *     keep someone else's,
- *   - a reserved "Saved" playlist is what the bookmark on every card writes to.
- */
-const PLAYLIST_FEATURES = [
-  {
-    title: 'One list, every kind of move',
-    body: 'Scholarships, jobs, events and resources sit side by side in the same playlist, so your next three moves are on one screen instead of five open tabs.',
-  },
-  {
-    title: 'Build it with your people',
-    body: 'Invite collaborators and plan the season together. A shared playlist shows up for everyone on it, so the group is working from one shortlist.',
-  },
-  {
-    title: 'Start from someone else’s shortlist',
-    body: 'Publish a playlist for the community, or browse what others have built and save the ones worth keeping. You never have to start from a blank page.',
-  },
-] as const
-
-/** The sample playlist rendered in the feature section, in the artboards' card. */
-const PLAYLIST_DEMO = {
-  label: 'Playlist · 12 saved',
-  name: 'Scholarship Season',
-  meta: '3 collaborators · 4 deadlines this month',
-  items: [
-    { title: 'Fully funded Masters, UK 2026', kind: 'Opportunity' },
-    { title: 'Frontend Intern, Remote', kind: 'Job' },
-    { title: 'Design Week Lagos', kind: 'Event' },
-  ],
-} as const
 
 /** §1.4 The three ways an organization can work with UP. */
 const PARTNER_TRACKS = [
@@ -330,16 +124,10 @@ const PARTNER_TRACKS = [
   },
 ] as const
 
-/* ───────────────────────────── §7 GEO / AEO bank ──────────────────────────── */
 
-/**
- * The direct answer engines quote when asked what UP is. The artboards have no
- * FAQ section, but dropping this block with the old layout would silently cost
- * the page its answer-engine surface, so it is kept and restyled. The FAQPage
- * JSON-LD is emitted separately by `app/page.tsx`.
- */
+/** The direct answer engines quote when asked what UP is. */
 const WHAT_IS_UP =
-  'UP is a platform that helps young Africans aged 18 to 35 and older discover and access scholarships, jobs, internships, grants, events, and free learning resources in one place. Operated by Outsidee Solutions Ltd., UP has shared over 7,500 opportunities and serves more than 10,000 active members, matching each opportunity to the individual based on their skills, interests, and goals.'
+  'UP is a platform that helps young Africans aged 18 to 35 and older discover and access scholarships, jobs, internships, grants, events, and free learning resources in one place. Operated by Outsidee Solutions Ltd., UP serves more than 19,000 members, matching each opportunity to the individual based on their skills, interests, and goals.'
 
 /** §1.7 footer navigation, mapped into the artboards' three columns. */
 const FOOTER_COLUMNS: ReadonlyArray<{
@@ -368,192 +156,56 @@ const FOOTER_COLUMNS: ReadonlyArray<{
   },
 ]
 
-/* ──────────────────────────────── primitives ──────────────────────────────── */
-
-/** The 12/13px uppercase kicker that opens every section. */
-function Eyebrow({
-  children,
-  className,
-}: {
-  children: React.ReactNode
-  className?: string
-}) {
+/** A drawer. The ones that share a `name` open one at a time. */
+function Drawer({ title, name, dark = false, children }: { title: string; name: string; dark?: boolean; children: React.ReactNode }) {
   return (
-    <span
-      className={cn(
-        'text-[12px] font-bold uppercase tracking-[0.06em] lg:text-[13px]',
-        className,
-      )}
-    >
-      {children}
-    </span>
+    <details name={name} className={cn('group border-b', dark ? 'border-[#2B3152]' : 'border-[#E7E4DC]')}>
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-[18px] text-[16.5px] font-bold leading-[1.35] transition-colors hover:text-[#FF6A00] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF6A00] lg:py-[22px] lg:text-[18px] [&::-webkit-details-marker]:hidden">
+        {title}
+        <RiArrowDownSLine className="h-6 w-6 shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className={cn('grid gap-3 pb-5 pr-8 text-[15.5px] leading-[1.6]', dark ? 'text-[#C9CAD2]' : 'text-[#5B5847]')}>{children}</div>
+    </details>
   )
 }
 
-/** The section headline, at the artboards' two sizes. */
-function SectionHeading({
-  children,
-  className,
-}: {
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <h2
-      className={cn(
-        'font-up-display m-0 text-[24px] font-bold leading-[1.3] lg:text-[30px]',
-        className,
-      )}
-    >
-      {children}
-    </h2>
-  )
-}
-
-/** The white cards: same border, radius and padding everywhere they appear. */
-function Card({
-  children,
-  className,
-}: {
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <div
-      className={cn(
-        'rounded-[18px] border border-[var(--line)] bg-[var(--card)] p-6 lg:rounded-[20px] lg:p-8',
-        className,
-      )}
-    >
-      {children}
-    </div>
-  )
-}
-
-type GlyphName = 'star' | 'briefcase' | 'calendar' | 'book' | 'playlist'
-
-/** Shared stroke settings for the glyphs. */
-const GLYPH_PROPS = {
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: '#0B1233',
-  strokeWidth: 1.6,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-  className: 'h-6 w-6 lg:h-[26px] lg:w-[26px]',
-  'aria-hidden': true,
-} as const
-
-function PillarGlyph({ icon }: { icon: GlyphName }) {
-  if (icon === 'star') {
-    return (
-      <svg {...GLYPH_PROPS}>
-        <path d="M12 3l1.8 5.4L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.6L12 3z" />
-      </svg>
+/** Lets sections rise as they are scrolled to. Without it, or before it runs, everything is simply there. */
+function useRise(root: React.RefObject<HTMLElement | null>, ready: boolean) {
+  useEffect(() => {
+    if (!root.current || typeof IntersectionObserver === 'undefined') return
+    const below = [...root.current.querySelectorAll('[data-rise]')].filter((el) => el.getBoundingClientRect().top > window.innerHeight)
+    const watch = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          entry.target.classList.remove('low')
+          watch.unobserve(entry.target)
+        }
+      },
+      { rootMargin: '0px 0px -6% 0px' },
     )
-  }
-  if (icon === 'briefcase') {
-    return (
-      <svg {...GLYPH_PROPS}>
-        <rect x="3" y="7" width="18" height="12" rx="2" />
-        <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-        <path d="M3 12h18" />
-      </svg>
-    )
-  }
-  if (icon === 'calendar') {
-    return (
-      <svg {...GLYPH_PROPS}>
-        <rect x="3" y="5" width="18" height="16" rx="2" />
-        <path d="M16 3v4M8 3v4M3 10h18" />
-      </svg>
-    )
-  }
-  if (icon === 'playlist') {
-    // Drawn to match the artboards' stroke language; the design has no such glyph.
-    return (
-      <svg {...GLYPH_PROPS}>
-        <path d="M4 7h11M4 12h11M4 17h6" />
-        <path d="M17 13.5v6l5-3-5-3z" />
-      </svg>
-    )
-  }
-  if (icon === 'book') {
-    return (
-      <svg {...GLYPH_PROPS}>
-        <path d="M4 5a2 2 0 0 1 2-2h6v18H6a2 2 0 0 1-2-2V5z" />
-        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-      </svg>
-    )
-  }
-  return (
-    <svg {...GLYPH_PROPS}>
-      <path d="M4 5a2 2 0 0 1 2-2h6v18H6a2 2 0 0 1-2-2V5z" />
-      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
-    </svg>
-  )
+    for (const el of below) {
+      el.classList.add('low')
+      watch.observe(el)
+    }
+    return () => {
+      watch.disconnect()
+      for (const el of below) el.classList.remove('low')
+    }
+  }, [root, ready])
 }
 
-/** One of the tilted cards in the hero. */
-function FloatCard({
-  className,
-  chip,
-  chipStyle,
-  children,
-}: {
-  className?: string
-  chip: string
-  chipStyle: React.CSSProperties
-  children: React.ReactNode
-}) {
-  return (
-    <div
-      className={cn(
-        'absolute rounded-[18px] bg-[var(--paper)] p-[18px] shadow-[0_24px_48px_rgba(0,0,0,0.35)] lg:rounded-[20px] lg:p-[22px] lg:shadow-[0_30px_60px_rgba(0,0,0,0.35)]',
-        className,
-      )}
-    >
-      <span
-        className="mb-3 inline-block rounded-full px-[9px] py-1 text-[11px] font-bold text-[var(--ink)] lg:mb-3.5 lg:px-2.5 lg:py-[5px] lg:text-[12px]"
-        style={chipStyle}
-      >
-        {chip}
-      </span>
-      {children}
-    </div>
-  )
-}
+/** Older than this and the counts are asked for again: "closes today" must mean today. */
+const STALE_MS = 60 * 60 * 1000
 
-/** A skeleton line inside a float card. `tone` picks ink or the warm grey. */
-function Bar({
-  width,
-  tone = 'grey',
-  className,
-}: {
-  width: string
-  tone?: 'ink' | 'grey'
-  className?: string
-}) {
-  return (
-    <div
-      className={cn(
-        'rounded-[4px]',
-        tone === 'ink'
-          ? 'h-3 bg-[var(--ink)] lg:h-3.5'
-          : 'h-[9px] bg-[var(--skeleton)] lg:h-2.5',
-        className,
-      )}
-      style={{ width }}
-    />
-  )
-}
-
-/* ───────────────────────────────── the page ───────────────────────────────── */
-
-export default function LandingPage() {
+export default function LandingPage({ data: sent = null }: { data?: LandingData | null }) {
   const { setHideNavbar, setHideFooter } = usePage()
-  const [menuOpen, setMenuOpen] = useState(false)
   const knownVisitor = useIsKnownVisitor()
+  const [data, setData] = useState(sent)
+  const [still, setStill] = useState(false)
+  const members = useMembers(data?.members ?? null, still)
+  const root = useRef<HTMLDivElement>(null)
+  useRise(root, data !== null)
 
   // A front door carries its own header and footer. The in-app sidebar and
   // bottom tab bar are for people who are already inside.
@@ -566,676 +218,233 @@ export default function LandingPage() {
     }
   }, [setHideNavbar, setHideFooter])
 
-  // The artboards specify a hamburger but no panel behind it, so the drawer is
-  // built from the design's own vocabulary: ink surface, Unbounded links, the
-  // accent pill the desktop nav carries. Escape closes it, and the page behind
-  // it does not scroll while it is open.
   useEffect(() => {
-    if (!menuOpen) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false)
-    }
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', onKey)
+    if (sent && Date.now() - sent.at < STALE_MS) return
+    let live = true
+    fetch('/api/landing')
+      .then((response) => (response.ok ? (response.json() as Promise<LandingData>) : null))
+      .then((fresh) => {
+        if (live && fresh) setData(fresh)
+      })
+      .catch(() => {})
     return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKey)
+      live = false
     }
-  }, [menuOpen])
+  }, [sent])
+
+  const flyers = data ? [...data.soon.cards, ...data.feeds.flatMap((row) => row.cards)].filter((card) => card.pictures[0]?.kind === 'flyer') : []
 
   return (
     <div
-      style={BRAND_VARS}
-      // Its header carries the seasonal hat + lights; the mobile corner ornament would sit on the menu button.
+      ref={root}
+      data-still={still ? '' : undefined}
+      // Its header carries the seasonal hat + lights; the mobile corner ornament would sit on the buttons.
       data-no-season-corner=""
-      className="font-up-body min-h-screen bg-[var(--paper)] text-[var(--ink)]"
+      className="font-up-body min-h-screen bg-[#FBFAF7] text-[#0B1233]"
     >
-      {/* ── Nav ── */}
-      <header className="relative w-full bg-[var(--ink)] text-[var(--paper)]">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-6 px-6 py-5 lg:px-10 lg:py-[26px]">
-          <Link href="/" className="relative flex items-center">
-            <UpLogo tone="orange" height={30} className="h-[26px] w-auto lg:h-[30px]" />
+      <header className="sticky top-0 z-30 w-full bg-[#0B1233] text-[#FBFAF7]">
+        <div className={cn(WRAP, 'flex h-16 items-center gap-3.5 lg:h-[76px] lg:gap-7')}>
+          <Link href="/" className="relative flex shrink-0 items-center">
+            <UpLogo tone="orange" height={34} className="h-[28px] w-auto lg:h-[34px]" />
             {/* Santa hat / witch hat / bunny ears in season (components/seasonal/). */}
             <SeasonalLogoTopper />
           </Link>
-
-          <nav className="hidden items-center gap-9 lg:flex">
+          <nav className="mx-auto hidden items-center gap-7 lg:flex">
             {NAV_LINKS.map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                className="text-[15px] font-medium text-[var(--paper-75)] transition-colors hover:text-[var(--paper)]"
-              >
+              <Link key={link.label} href={link.href} className="text-[15px] font-semibold transition-colors hover:text-[#FF6A00]">
                 {link.label}
               </Link>
             ))}
           </nav>
-
-          <div className="flex items-center gap-[18px] lg:gap-5">
-            {knownVisitor ? (
-              /* Has an account on this browser: one button, back in. */
-              <Link
-                href="/login"
-                className="rounded-full bg-[var(--accent)] px-[18px] py-2.5 text-[14px] font-bold text-[var(--ink)] transition-opacity hover:opacity-90 lg:px-[22px] lg:py-3 lg:text-[15px]"
-              >
-                Welcome back, log in
-              </Link>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="text-[14px] font-medium text-[var(--paper)] transition-opacity hover:opacity-85 lg:text-[15px]"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/signup"
-                  className="hidden rounded-full bg-[var(--accent)] px-[22px] py-3 text-[15px] font-bold text-[var(--ink)] transition-opacity hover:opacity-90 lg:inline-flex"
-                >
-                  Get started
-                </Link>
-              </>
-            )}
-            <button
-              type="button"
-              aria-label="Menu"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(true)}
-              className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-white/[0.08] transition-colors hover:bg-white/[0.14] lg:hidden"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#FBFAF7"
-                strokeWidth={1.8}
-                strokeLinecap="round"
-                aria-hidden
-              >
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-          </div>
+          <Link
+            href="/work-with-us"
+            className="ml-auto inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-[#4A5070] px-3.5 text-[14px] font-bold transition-colors hover:border-[#FF6A00] lg:ml-0 lg:h-11 lg:px-[18px] lg:text-[15px]"
+          >
+            <RiShakeHandsLine className="h-[18px] w-[18px] text-[#FF6A00]" aria-hidden />
+            Work with us
+          </Link>
+          <Link href="/login" className="inline-flex h-11 items-center whitespace-nowrap text-[14px] font-bold transition-colors hover:text-[#FF6A00] lg:text-[15px]">
+            {/* Has an account on this browser: back in. */}
+            {knownVisitor ? 'Log in' : 'Sign in'}
+          </Link>
         </div>
         <SeasonalLights count={14} className="z-[1]" />
       </header>
 
-      {/* ── Mobile drawer: not in the artboards, see the effect above ── */}
-      {menuOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-[var(--ink)] text-[var(--paper)] lg:hidden">
-          <div className="flex items-center justify-between px-6 py-5">
-            <div className="flex items-center">
-              <UpLogo tone="orange" height={26} className="h-[26px] w-auto" />
-            </div>
-            <button
-              type="button"
-              aria-label="Close menu"
-              onClick={() => setMenuOpen(false)}
-              className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-white/[0.08]"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#FBFAF7"
-                strokeWidth={1.8}
-                strokeLinecap="round"
-                aria-hidden
-              >
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-          </div>
+      <Hero data={data} members={members} still={still} onStill={() => setStill((was) => !was)} />
+      {data ? <ClosingTicker soon={data.soon} /> : null}
+      {data ? <FeedRows data={data} still={still} /> : null}
 
-          <nav className="flex flex-1 flex-col overflow-y-auto px-6 pt-4">
-            {[
-              ...NAV_LINKS,
-              { label: 'Playlists', href: '/playlists' },
-              { label: 'Work With Us', href: '/work-with-us' },
-            ].map((link) => (
-              <Link
-                key={link.label}
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-                className="font-up-display border-b border-white/10 py-4 text-[20px] font-bold text-[var(--paper)]"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="px-6 pb-10 pt-6">
-            <Link
-              href="/signup"
-              onClick={() => setMenuOpen(false)}
-              className="block w-full rounded-full bg-[var(--accent)] py-4 text-center text-[16px] font-bold text-[var(--ink)]"
-            >
-              Get Access
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {/* ── Hero ── */}
-      <section data-wwu-fab-hide="" className="relative w-full bg-[var(--ink)] text-[var(--paper)]">
-        <div className="relative z-[1] mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-6 px-6 pb-16 pt-10 lg:grid-cols-2 lg:gap-16 lg:px-10 lg:pb-[120px] lg:pt-[88px]">
-          <div className="flex flex-col gap-[22px] lg:gap-7">
-            <div className="flex w-fit items-center gap-2 rounded-full border border-white/[0.16] bg-white/[0.08] px-[14px] py-[7px] lg:px-4 lg:py-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-              <span className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[var(--paper)] lg:text-[13px]">
-                Your growth hub
-              </span>
-            </div>
-
-            {/* The standing hero copy. The artboards' longer headline is a
-                design placeholder; this is the brand line and it stays. */}
-            <h1 className="font-up-display m-0 text-[40px] font-bold leading-[1.1] text-[var(--paper)] [text-wrap:pretty] lg:text-[64px] lg:leading-[1.05]">
-              Get access. Get UP.
-            </h1>
-
-            <p className="m-0 text-[16px] leading-[1.6] text-[var(--paper-72)] lg:max-w-[480px] lg:text-[18px]">
-              Real opportunities, resources and support for young Africans preparing to lead the
-              future of global work.
-            </p>
-
-            <div className="flex flex-col items-start gap-4 lg:flex-row lg:flex-wrap lg:items-center lg:gap-5">
-              {/* Sign-up first. "See what's open now" as the main button (4-9 Dec)
-                  sent fewer visitors to sign-up; the live listings stay one tap away. */}
-              <Link
-                href="/signup"
-                className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-[var(--accent)] px-[26px] py-[15px] text-[16px] font-bold text-[var(--ink)] transition-opacity hover:opacity-90 lg:w-auto lg:px-7 lg:py-4"
-              >
-                Get Access <span aria-hidden="true">→</span>
-              </Link>
-              <Link
-                href="#live"
-                className="border-b border-[var(--paper-30)] py-1 text-[15px] font-semibold text-[var(--paper)] transition-opacity hover:opacity-85 lg:px-1 lg:py-4 lg:text-[16px]"
-              >
-                See what&rsquo;s open now
-              </Link>
-            </div>
-
-            <p className="m-0 text-[13px] text-[var(--accent)] lg:mt-2 lg:text-[14px]">
-              Trusted by 10,000+ active members across the UP community.
-            </p>
-          </div>
-
-          {/* The tilted card cluster. The third card is desktop-only. */}
-          <div className="relative mt-3 h-[240px] lg:mt-0 lg:h-[420px]">
-            <FloatCard
-              className="left-1 top-0 w-[220px] rotate-[-5deg] lg:left-10 lg:top-4 lg:w-[300px] lg:rotate-[-6deg]"
-              chip="SCHOLARSHIP"
-              chipStyle={{ background: 'var(--accent-chip)' }}
-            >
-              <Bar width="85%" tone="ink" className="mb-2 lg:mb-2.5" />
-              <Bar width="60%" className="lg:mb-[18px]" />
-              <Bar width="40%" className="hidden lg:block" />
-            </FloatCard>
-
-            <FloatCard
-              className="right-1 top-[70px] w-[200px] rotate-[4deg] lg:right-[10px] lg:top-[140px] lg:w-[280px] lg:rotate-[5deg]"
-              chip="EVENT · LAGOS"
-              chipStyle={{ background: 'var(--lime-tint)' }}
-            >
-              <Bar width="75%" tone="ink" className="mb-2 lg:mb-2.5" />
-              <Bar width="50%" />
-            </FloatCard>
-
-            <FloatCard
-              className="bottom-0 left-[90px] hidden w-[260px] rotate-[-3deg] lg:block"
-              chip="JOB · REMOTE"
-              chipStyle={{
-                background: 'rgba(255,255,255,0.6)',
-                border: '1px solid #0B1233',
-              }}
-            >
-              <Bar width="70%" tone="ink" />
-            </FloatCard>
-          </div>
-        </div>
-
-        {/* Two distinct curves, not one path scaled: the mobile wave rises on
-            the right where the desktop wave returns to centre. */}
-        <svg
-          viewBox="0 0 390 60"
-          preserveAspectRatio="none"
-          className="block h-[60px] w-full lg:hidden"
-          aria-hidden
-        >
-          <path
-            d="M0,30 C97,60 195,0 292,30 C340,45 365,10 390,20 L390,60 L0,60 Z"
-            fill="#FBFAF7"
-          />
-        </svg>
-        <svg
-          viewBox="0 0 1440 90"
-          preserveAspectRatio="none"
-          className="hidden h-[90px] w-full lg:block"
-          aria-hidden
-        >
-          <path
-            d="M0,45 C240,95 480,0 720,45 C960,90 1200,10 1440,45 L1440,90 L0,90 Z"
-            fill="#FBFAF7"
-          />
-        </svg>
-      </section>
-
-      {/* ── Live listings: real cards one tap away, so a visitor opens one before leaving ── */}
-      <LiveListings />
-
-      {/* ── Stats, pulled up over the seam ── */}
-      <section className="-mt-1.5 px-6 pb-14 lg:-mt-2.5 lg:px-10 lg:pb-[100px]">
-        <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+      {/* ── Figures ── */}
+      <section className="border-t border-[#E7E4DC] py-10 lg:py-16">
+        <dl className={cn(WRAP, 'my-0 grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-4 lg:gap-10')}>
           {STATS.map((stat) => (
-            <Card key={stat.figure}>
-              <div className="font-up-display text-[30px] font-bold text-[var(--ink)] lg:text-[38px]">
-                {stat.figure}
-              </div>
-              <div className="mt-1.5 text-[14px] text-[var(--muted)] lg:mt-2 lg:text-[15px]">
-                {stat.label}
-              </div>
-            </Card>
+            <div key={stat.label} data-rise="" className="flex flex-col-reverse justify-end">
+              <dt className="mt-1.5 text-[14.5px] leading-[1.4] text-[#5B5847] lg:text-[16px]">{stat.label}</dt>
+              <dd className="font-up-display m-0 text-[25px] font-bold leading-[1.1] lg:text-[40px]">
+                <CountUp to={stat.figure} suffix="+" />
+              </dd>
+            </div>
           ))}
-          <div className="flex flex-col justify-center rounded-[18px] bg-[var(--ink)] p-6 text-[var(--paper)] sm:col-span-2 lg:col-span-4 lg:flex-row lg:items-center lg:gap-4 lg:rounded-[20px] lg:p-8">
-            <div className="font-up-display whitespace-nowrap text-[16px] font-bold text-[var(--paper)] lg:text-[17px]">
-              4 ways to grow
-            </div>
-            <div className="mt-1.5 text-[13px] text-[var(--accent)] lg:mt-0 lg:text-[14px]">
-              Opportunities · Jobs · Events · Resources, all in one hub, and Playlists to keep
-              them moving.
-            </div>
-          </div>
-        </div>
+        </dl>
       </section>
 
-      {/* ── §1.2 Why UP Exists ── */}
-      <section className="px-6 pb-14 lg:px-10 lg:pb-[100px]">
-        <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-7 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
-          <div>
-            <Eyebrow className="text-[var(--eyebrow)]">Why UP exists</Eyebrow>
-            <SectionHeading className="mt-2.5 lg:mt-3 lg:text-[34px] lg:leading-[1.2]">
-              Talent is everywhere. Access isn&rsquo;t.
-            </SectionHeading>
-          </div>
-
-          <div className="flex flex-col gap-4 lg:gap-5">
-            {MANIFESTO.map((line) => (
-              <p
-                key={line.text}
-                className={cn(
-                  'm-0 text-[15px] leading-[1.6] lg:text-[16px]',
-                  line.emphasis
-                    ? 'font-semibold text-[var(--ink)]'
-                    : 'text-[var(--muted)]',
-                )}
-              >
-                {line.text}
-              </p>
-            ))}
-            <p className="font-up-display m-0 mt-1 text-[20px] font-bold text-[var(--ink)] lg:text-[24px]">
-              Get access. Get UP.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ── §1.3 Pillars ── */}
-      <section id="pillars" className="px-6 pb-[72px] lg:px-10 lg:pb-[120px]">
-        <div className="mx-auto max-w-[1200px]">
-          <div className="mb-8 lg:mb-14 lg:max-w-[640px]">
-            <Eyebrow className="text-[var(--eyebrow)]">What&rsquo;s inside</Eyebrow>
-            <SectionHeading className="mt-2.5 lg:mt-3 lg:text-[34px] lg:leading-[1.2]">
-              Everything you need to move forward, in one place.
-            </SectionHeading>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-6">
-            {PILLARS.map((pillar) => (
-              <Card key={pillar.name} className="flex flex-col gap-3.5 lg:gap-4">
-                <div
-                  className="flex h-[46px] w-[46px] items-center justify-center rounded-[12px] lg:h-[52px] lg:w-[52px] lg:rounded-[14px]"
-                  style={{
-                    background:
-                      pillar.tint === 'lime' ? 'var(--lime-tint)' : 'var(--accent-tint)',
-                  }}
-                >
-                  <PillarGlyph icon={pillar.icon} />
-                </div>
-                <div>
-                  <p className="m-0 text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--eyebrow)]">
-                    {pillar.name}
-                  </p>
-                  <h3 className="font-up-display m-0 mt-2 text-[18px] font-bold leading-[1.25] lg:text-[19px]">
-                    {pillar.header}
-                  </h3>
-                  <p className="m-0 mt-2 text-[14px] leading-[1.55] text-[var(--muted)] lg:text-[15px]">
-                    {pillar.description}
-                  </p>
-                </div>
-                <Link
-                  href={pillar.href}
-                  className="mt-auto text-[14px] font-bold text-[var(--eyebrow)] transition-opacity hover:opacity-85"
-                >
-                  {pillar.cta} →
-                </Link>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Playlists: the feature slot the artboards give to Word of the Week ── */}
-      <section id="playlists" className="w-full bg-[var(--ink)] text-[var(--paper)]">
-        <div className="mx-auto max-w-[1200px] px-6 py-14 lg:px-10 lg:py-24">
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14">
-            <div className="flex flex-col gap-3.5 lg:gap-[18px]">
-              <div className="flex items-center gap-3">
-                <span
-                  className="flex h-[38px] w-[38px] items-center justify-center rounded-[10px] lg:h-[42px] lg:w-[42px] lg:rounded-[12px]"
-                  style={{ background: 'var(--accent)' }}
-                >
-                  <PillarGlyph icon="playlist" />
-                </span>
-                <Eyebrow className="text-[var(--accent)]">Playlists</Eyebrow>
-              </div>
-
-              <SectionHeading className="text-[var(--paper)] lg:text-[34px] lg:leading-[1.2]">
-                Your Momentum, Organized
-              </SectionHeading>
-
-              <p className="m-0 text-[15px] leading-[1.6] text-[var(--paper-65)] lg:max-w-[520px] lg:text-[16px]">
-                Build your own path. Save what matters, track what comes next, and keep moving
-                without losing your place. A playlist is your collection of what actually
-                matters: scholarships, jobs, events and resources saved together, ordered the
-                way you plan to move on them. One tap on any card drops it straight in.
-              </p>
-              <p className="m-0 text-[15px] leading-[1.6] text-[var(--paper-65)] lg:max-w-[520px] lg:text-[16px]">
-                Keep it private while you are figuring it out, open it to the people you are
-                moving with, or publish it for the whole community to build on.
-              </p>
-
-              <Link
-                href="/playlists"
-                className="mt-1 inline-flex w-fit items-center gap-2.5 rounded-full bg-[var(--accent)] px-[26px] py-[15px] text-[16px] font-bold text-[var(--ink)] transition-opacity hover:opacity-90 lg:px-7 lg:py-4"
-              >
-                Build Your Playlist <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-
-            {/* A playlist as it actually looks, in the artboards' card shell. */}
-            <div className="flex flex-col gap-3 lg:gap-3.5">
-              <div className="rounded-[18px] bg-[var(--accent)] p-6 lg:rounded-[20px] lg:p-7">
-                <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--ink)] opacity-70 lg:text-[12px]">
-                  {PLAYLIST_DEMO.label}
-                </div>
-                <div className="font-up-display mt-2 text-[28px] font-extrabold leading-[1.15] text-[var(--ink)] lg:text-[30px]">
-                  {PLAYLIST_DEMO.name}
-                </div>
-                <div className="mt-1.5 text-[14px] text-[var(--ink)] lg:text-[15px]">
-                  {PLAYLIST_DEMO.meta}
-                </div>
-              </div>
-
-              {PLAYLIST_DEMO.items.map((item) => (
-                <div
-                  key={item.title}
-                  className="flex items-center justify-between gap-3 rounded-[14px] border border-white/[0.12] bg-white/[0.06] px-[18px] py-4 lg:rounded-[16px] lg:px-[22px] lg:py-[18px]"
-                >
-                  <span className="text-[14px] font-semibold text-[var(--paper)] lg:text-[15px]">
-                    {item.title}
-                  </span>
-                  <span className="whitespace-nowrap text-[12px] text-[var(--accent)] lg:text-[13px]">
-                    {item.kind}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3 lg:mt-14 lg:gap-6">
-            {PLAYLIST_FEATURES.map((feature) => (
-              <div
-                key={feature.title}
-                className="rounded-[18px] border border-white/[0.12] bg-white/[0.06] p-6 lg:rounded-[20px] lg:p-7"
-              >
-                <h3 className="font-up-display m-0 text-[17px] font-bold leading-[1.25] text-[var(--paper)] lg:text-[18px]">
-                  {feature.title}
-                </h3>
-                <p className="m-0 mt-3 text-[14px] leading-[1.6] text-[var(--paper-65)] lg:text-[15px]">
-                  {feature.body}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── §1.5 Trusted by: every partner in one grid, logo and all ── */}
-      <section id="partners" className="px-6 py-14 lg:px-10 lg:py-[100px]">
-        <div className="mx-auto max-w-[1200px]">
-          <div className="lg:max-w-[720px]">
-            <Eyebrow className="text-[var(--eyebrow)]">Partnerships</Eyebrow>
-            <SectionHeading className="mt-2.5 lg:mt-3">
-              Trusted By Organizations Building Africa&rsquo;s Next Generation
-            </SectionHeading>
-            <p className="m-0 mt-4 text-[15px] leading-[1.6] text-[var(--muted)] lg:text-[16px]">
-              From higher education to finance to trade to government, UP is already the access
-              layer institutions turn to.
-            </p>
-          </div>
-
-          <ul className="mt-8 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 lg:mt-12 lg:grid-cols-3 lg:gap-6">
+      {/* ── §1.5 Partners ── */}
+      <section id="partners" className="pb-16 pt-8 lg:pb-28 lg:pt-14">
+        <div className={cn(WRAP, 'lg:grid lg:grid-cols-[1fr_1.35fr] lg:gap-[70px]')}>
+          <h2 className={H2} data-rise="">
+            Trusted by organizations building Africa&rsquo;s next generation
+          </h2>
+          <ul className="m-0 mt-7 grid list-none grid-cols-3 gap-2 p-0 lg:mt-0 lg:gap-4">
             {PARTNERS.map((partner) => {
-              const mark = (
-                <span className="flex h-[52px] w-full items-center justify-start">
-                  {partner.logo ? (
-                    <img
-                      src={partner.logo}
-                      alt={`${partner.name} logo`}
-                      loading="lazy"
-                      className="max-h-[52px] max-w-[160px] object-contain object-left"
-                    />
-                  ) : (
-                    <span className="flex h-[46px] w-[46px] items-center justify-center rounded-[12px] bg-[var(--ink)] lg:h-[52px] lg:w-[52px] lg:rounded-[14px]">
-                      <span className="font-up-display text-[14px] font-extrabold text-[var(--paper)] lg:text-[16px]">
-                        {partner.monogram}
-                      </span>
-                    </span>
-                  )}
-                </span>
-              )
-
-              const body = (
+              const inside = (
                 <>
-                  {mark}
-                  <div>
-                    <p className="m-0 text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--eyebrow)]">
-                      {partner.sector}
-                    </p>
-                    <h3 className="font-up-display m-0 mt-2 text-[17px] font-bold leading-[1.25] lg:text-[18px]">
-                      {partner.name}
-                    </h3>
-                    <p className="m-0 mt-2 text-[14px] leading-[1.55] text-[var(--muted)] lg:text-[15px]">
-                      {partner.blurb}
-                    </p>
-                  </div>
+                  <span className="grid h-11 place-items-center lg:h-16">
+                    {partner.logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={partner.logo} alt="" loading="lazy" className="max-h-11 max-w-[86px] object-contain lg:max-h-16 lg:max-w-[130px]" />
+                    ) : (
+                      <span className="font-up-display grid h-11 w-11 place-items-center rounded-[13px] bg-[#0B1233] text-[15px] font-extrabold text-[#FF6A00] lg:h-14 lg:w-14 lg:text-[18px]">{partner.monogram}</span>
+                    )}
+                  </span>
+                  <span className="mt-2.5 block text-[12px] font-semibold leading-[1.3] lg:mt-3.5 lg:text-[14px]">{partner.name}</span>
                 </>
               )
-
+              const tile = 'block h-full rounded-[16px] border border-[#E7E4DC] bg-white px-2 pb-3 pt-4 text-center lg:rounded-[20px] lg:px-4 lg:pb-4 lg:pt-6'
               return (
-                <li key={partner.name} className="h-full">
+                <li key={partner.name} data-rise="">
                   {partner.href ? (
-                    <a
-                      href={partner.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex h-full flex-col gap-5 rounded-[18px] border border-[var(--line)] bg-[var(--card)] p-6 transition-transform hover:-translate-y-0.5 lg:rounded-[20px] lg:p-7"
-                    >
-                      {body}
+                    <a href={partner.href} target="_blank" rel="noreferrer" className={cn(tile, 'transition-[transform,border-color] duration-300 hover:-translate-y-1 hover:border-[#0B1233]')}>
+                      {inside}
                     </a>
                   ) : (
-                    <div className="flex h-full flex-col gap-5 rounded-[18px] border border-[var(--line)] bg-[var(--card)] p-6 lg:rounded-[20px] lg:p-7">
-                      {body}
-                    </div>
+                    <div className={tile}>{inside}</div>
                   )}
                 </li>
               )
             })}
           </ul>
-
-          <p className="m-0 mt-8 max-w-[760px] text-[15px] leading-[1.6] text-[var(--muted)] lg:text-[16px]">
-            We&rsquo;ve partnered with leading universities, financial institutions, trade
-            centers, and government bodies to put real opportunity directly in front of the young
-            Africans actively pursuing it, and we&rsquo;re building referral partnerships with
-            more community organizations to widen that reach.
-          </p>
         </div>
       </section>
 
       {/*
-        §1.6 Social Proof & Testimonials is intentionally not rendered. The copy
-        library specifies "insert real, consented submissions only" and there are
-        no consented quotes in the document or the codebase. Inventing them would
-        put fabricated praise in front of users. Drop real submissions in here
-        and the section can go live between Partnerships and The Bridge.
+        §1.6 Testimonials are not shown: only real words from people who said yes to being
+        quoted here go live. The deck has some; none is cleared for the site yet.
       */}
 
-      {/* ── §1.4 The Bridge, and the three sponsor tracks ── */}
-      <section data-wwu-fab-hide="" className="w-full bg-[var(--ink)] text-[var(--paper)]">
-        <div className="mx-auto max-w-[1200px] px-6 py-14 lg:px-10 lg:py-24">
-          <div className="lg:max-w-[760px]">
-            <Eyebrow className="text-[var(--accent)]">Work with us</Eyebrow>
-            <SectionHeading className="mt-2.5 text-[var(--paper)] lg:mt-3">
+      {/* ── §1.4 Work with us ── */}
+      <section data-wwu-fab-hide="" className="bg-[#0B1233] py-14 text-[#FBFAF7] lg:py-24">
+        <div className={cn(WRAP, 'lg:grid lg:grid-cols-2 lg:gap-x-[70px]')}>
+          <div>
+            <h2 className={H2} data-rise="">
               The Bridge to Africa&rsquo;s Most Driven Generation
-            </SectionHeading>
-
-            <div className="mt-5 flex flex-col gap-4 lg:gap-5">
-              <p className="m-0 text-[15px] leading-[1.6] text-[var(--paper-65)] lg:text-[16px]">
-                UP isn&rsquo;t a listings board, and we&rsquo;re not JUST a distribution channel.
-                We&rsquo;re the ecosystem where Africa&rsquo;s most ambitious 18-to-35+ talent
-                shows up daily, with intent: over 10,000 active members and a community of
-                22,000+, actively seeking the access that gets them to their next level.
-                We&rsquo;ve already shared over 7,500 opportunities and directly upskilled more
-                than 700 young Africans in in-demand digital skills, and organizations like Nile
-                University, Wema Bank, the Lagos State Ministry of Science and Technology, World
-                Trade Center Abuja, and Zedcrest are already building with us.
-              </p>
-              <p className="m-0 text-[15px] leading-[1.6] text-[var(--paper-65)] lg:text-[16px]">
-                We don&rsquo;t just place your opportunity in front of an audience. We integrate
-                it into the platform young Africans already trust to move their careers forward,
-                with verified engagement data proving exactly who saw it, saved it, and acted on
-                it. When you partner with UP, you&rsquo;re not buying a placement. You&rsquo;re
-                becoming part of the access that gets someone to where they&rsquo;re going.
-              </p>
-            </div>
+            </h2>
+            <p className="m-0 mt-4 text-[16px] leading-[1.6] text-[#C9CAD2] lg:text-[18px]">
+              Put your opportunity in front of 19,000+ members, and see how many people saw it, saved it and acted on it.
+            </p>
+            <Go href="/work-with-us" className="mt-6 w-full lg:w-auto">
+              Work with us
+            </Go>
           </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3 lg:mt-14 lg:gap-6">
+          <div className="mt-8 lg:mt-[-14px]">
             {PARTNER_TRACKS.map((track) => (
-              <div
-                key={track.title}
-                className="rounded-[18px] border border-white/[0.12] bg-white/[0.06] p-6 lg:rounded-[20px] lg:p-7"
-              >
-                <h3 className="font-up-display m-0 text-[17px] font-bold text-[var(--paper)] lg:text-[18px]">
-                  {track.title}
-                </h3>
-                <p className="m-0 mt-3 text-[14px] leading-[1.6] text-[var(--paper-65)] lg:text-[15px]">
-                  {track.body}
-                </p>
+              <Drawer key={track.title} title={track.title} name="tracks" dark>
+                <p className="m-0">{track.body}</p>
+              </Drawer>
+            ))}
+          </div>
+          <div className="mt-9 grid gap-3 md:grid-cols-2 lg:col-span-2 lg:mt-16 lg:gap-5">
+            {RESULTS.map((result) => (
+              <div key={result.name} data-rise="" className="rounded-[22px] bg-[#1A2146] p-5 lg:p-8">
+                <h3 className="font-up-display m-0 text-[18px] font-bold lg:text-[22px]">{result.name}</h3>
+                <p className="m-0 mt-1 text-[15px] text-[#FF6A00] lg:text-[16px]">{result.what}</p>
+                <dl className="m-0 mt-5 grid grid-cols-2 gap-4">
+                  {result.figures.map((row) => (
+                    <div key={row.label} className="flex flex-col-reverse justify-end">
+                      <dt className="mt-1 text-[14px] leading-[1.4] text-[#C9CAD2] lg:text-[15px]">{row.label}</dt>
+                      <dd className="font-up-display m-0 text-[28px] font-bold leading-[1.1] text-[#D6FF3F] lg:text-[42px]">
+                        <CountUp to={row.figure} suffix={row.suffix} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
             ))}
           </div>
-
-          <Link
-            href="/work-with-us"
-            className="mt-10 inline-flex w-full items-center justify-center rounded-full bg-[var(--accent)] px-7 py-4 text-[16px] font-bold text-[var(--ink)] transition-opacity hover:opacity-90 lg:mt-12 lg:w-auto lg:px-8"
-          >
-            Become a Strategic Partner
-          </Link>
         </div>
       </section>
 
       {/* ── §7 What is UP + FAQ ── */}
-      <section className="px-6 py-14 lg:px-10 lg:py-[100px]">
-        <div className="mx-auto max-w-[1200px]">
-          <div className="lg:max-w-[640px]">
-            <Eyebrow className="text-[var(--eyebrow)]">The short answer</Eyebrow>
-            <SectionHeading className="mt-2.5 lg:mt-3">What is UP?</SectionHeading>
+      <section className="py-14 lg:py-24">
+        <div className={cn(WRAP, 'lg:grid lg:grid-cols-[1fr_1.25fr] lg:gap-[70px]')}>
+          <div>
+            <h2 className={H2} data-rise="">
+              What is UP?
+            </h2>
+            <p className="m-0 mt-4 text-[16px] leading-[1.6] text-[#5B5847]">{WHAT_IS_UP}</p>
           </div>
-          <p className="m-0 mt-4 max-w-[760px] text-[15px] leading-[1.6] text-[var(--muted)] lg:text-[16px]">
-            {WHAT_IS_UP}
-          </p>
-
-          <dl className="mt-10 grid grid-cols-1 gap-x-12 gap-y-7 md:grid-cols-2 lg:mt-14">
-            {FAQS.map((faq) => (
-              <div key={faq.q}>
-                <dt className="font-up-display text-[16px] font-bold leading-snug lg:text-[17px]">
-                  {faq.q}
-                </dt>
-                <dd className="mt-2 text-[14px] leading-[1.6] text-[var(--muted)] lg:text-[15px]">
-                  {faq.a}
-                </dd>
-              </div>
+          <div className="mt-6 lg:mt-[-14px]">
+            <Drawer title="Why does UP exist?" name="faq">
+              {MANIFESTO.map((line) => (
+                <p key={line} className="m-0">
+                  {line}
+                </p>
+              ))}
+            </Drawer>
+            {/* The first question is answered by the paragraph beside them. */}
+            {FAQS.slice(1).map((faq) => (
+              <Drawer key={faq.q} title={faq.q} name="faq">
+                <p className="m-0">{faq.a}</p>
+              </Drawer>
             ))}
-          </dl>
+          </div>
         </div>
       </section>
 
-      {/* ── Closing CTA ── */}
-      <section data-wwu-fab-hide="" className="w-full bg-[var(--accent)] text-[var(--ink)]">
-        <div className="mx-auto flex max-w-[900px] flex-col items-center gap-5 px-6 py-16 text-center lg:gap-6 lg:px-10 lg:py-24">
-          <h2 className="font-up-display m-0 text-[32px] font-extrabold leading-[1.1] text-[var(--ink)] lg:text-[48px]">
-            Get Access. Get UP.
+      {/* ── Closing ── */}
+      <section data-wwu-fab-hide="" className="relative isolate overflow-hidden bg-[#FF6A00] text-[#0B1233]">
+        {flyers.length >= 6 ? (
+          <>
+            <Climbing cards={flyers.slice(0, 5)} className="left-[4%] hidden lg:block" />
+            <Climbing cards={flyers.slice(5, 10).length >= 3 ? flyers.slice(5, 10) : flyers.slice(0, 5).reverse()} down className="right-[4%] hidden lg:block" />
+          </>
+        ) : null}
+        <div className="mx-auto flex max-w-[760px] flex-col items-center px-5 py-16 text-center lg:py-32">
+          <MemberCount members={members} className="font-up-display text-[52px] font-extrabold leading-none tracking-[-0.02em] lg:text-[104px]" />
+          <p className="m-0 mt-2 text-[17px] font-bold lg:text-[20px]">members and counting. You next?</p>
+          <h2 className="font-up-display m-0 mt-8 text-[31px] font-extrabold leading-[1.1] lg:mt-10 lg:text-[50px]">
+            Get Access. <span className="whitespace-nowrap">Get UP.</span>
           </h2>
-          <p className="m-0 text-[15px] text-[var(--ink-75)] lg:max-w-[520px] lg:text-[17px]">
-            Join 10,000+ ambitious young people already finding opportunities, jobs, events and
-            resources on UP. Real opportunities, matched to you; with the resources, community
-            and support to help you move forward.
-          </p>
-          <div className="flex w-full flex-col items-center gap-3 lg:w-auto lg:flex-row lg:gap-4">
-            <Link
-              href="/signup"
-              className="w-full rounded-full bg-[var(--ink)] px-7 py-4 text-center text-[16px] font-bold text-[var(--paper)] transition-opacity hover:opacity-90 lg:w-auto lg:px-8 lg:py-[18px]"
-            >
-              Create your free account
-            </Link>
-            <Link
-              href="/work-with-us"
-              className="w-full rounded-full border border-[var(--ink-30)] px-7 py-4 text-center text-[16px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--ink-60)] lg:w-auto lg:px-8 lg:py-[18px]"
-            >
-              Work With Us
-            </Link>
-          </div>
+          <Go href="/signup" dark className="mt-7 w-full sm:w-auto">
+            Create your free account
+          </Go>
         </div>
       </section>
 
       {/* ── §1.7 Footer ── */}
-      <footer data-wwu-fab-hide="" className="w-full bg-[var(--ink)] text-[var(--paper)]">
+      <footer data-wwu-fab-hide="" className="w-full bg-[#0B1233] text-[#FBFAF7]">
         <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-8 px-6 pb-8 pt-12 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 lg:px-10 lg:pb-10 lg:pt-[72px]">
           <div>
             <UpLogo tone="orange" height={30} className="h-[26px] w-auto lg:h-[30px]" />
-            <p className="mt-3 text-[14px] leading-[1.6] text-[var(--paper-55)] lg:mt-3.5 lg:max-w-[240px]">
+            <p className="mt-3 text-[14px] leading-[1.6] text-[#A3A5B1] lg:mt-3.5 lg:max-w-[240px]">
               Your growth hub for opportunities, jobs, events and resources, made for ambitious
               young Africans.
             </p>
-            <p className="font-up-display mt-4 text-[16px] font-bold text-[var(--paper)]">
+            <p className="font-up-display mt-4 text-[16px] font-bold text-[#FBFAF7]">
               Get access. Get UP.
             </p>
           </div>
 
           {FOOTER_COLUMNS.map((column) => (
             <div key={column.label} className="flex flex-col gap-2.5 lg:gap-3">
-              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--accent)] lg:text-[13px]">
+              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#FF6A00] lg:text-[13px]">
                 {column.label}
               </span>
               {column.links.map((link) => (
                 <Link
                   key={link.label}
                   href={link.href}
-                  className="text-[14px] text-[var(--paper-75)] transition-opacity hover:opacity-85"
+                  className="text-[14px] text-[#C9CAD2] transition-opacity hover:opacity-85"
                 >
                   {link.label}
                 </Link>
@@ -1244,12 +453,12 @@ export default function LandingPage() {
           ))}
 
           <div className="flex flex-col gap-2.5 lg:gap-3">
-            <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--accent)] lg:text-[13px]">
+            <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#FF6A00] lg:text-[13px]">
               Contact
             </span>
             <a
               href="mailto:outsidee.exp@gmail.com"
-              className="text-[14px] text-[var(--paper-75)] transition-opacity hover:opacity-85"
+              className="text-[14px] text-[#C9CAD2] transition-opacity hover:opacity-85"
             >
               outsidee.exp@gmail.com
             </a>
@@ -1257,18 +466,18 @@ export default function LandingPage() {
         </div>
 
         <div className="mx-auto max-w-[1200px] px-6 lg:px-10">
-          <div className="grid gap-6 border-t border-white/10 pt-8 text-[14px] leading-[1.6] text-[var(--paper-55)] sm:grid-cols-2">
+          <div className="grid gap-6 border-t border-white/10 pt-8 text-[14px] leading-[1.6] text-[#A3A5B1] sm:grid-cols-2">
             <p className="m-0">
               We take your data seriously. Read how UP collects, uses, and protects your
               information in our{' '}
-              <Link href="/privacy-policy" className="underline hover:text-[var(--paper)]">
+              <Link href="/privacy-policy" className="underline hover:text-[#FBFAF7]">
                 Privacy Policy
               </Link>
               .
             </p>
             <p className="m-0">
               By using UP, you agree to our{' '}
-              <Link href="/terms-of-service" className="underline hover:text-[var(--paper)]">
+              <Link href="/terms-of-service" className="underline hover:text-[#FBFAF7]">
                 Terms of Service
               </Link>
               , the ground rules that keep this platform safe, fair, and built for the community
@@ -1277,7 +486,7 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="mx-auto max-w-[1200px] px-6 py-6 text-[12px] text-[var(--accent)] lg:px-10 lg:text-[13px]">
+        <div className="mx-auto max-w-[1200px] px-6 py-6 text-[12px] text-[#FF6A00] lg:px-10 lg:text-[13px]">
           UP is a product of Outsidee Solutions Ltd. © 2026 Outsidee Solutions Ltd. All rights
           reserved.
         </div>

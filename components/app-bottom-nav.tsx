@@ -24,6 +24,7 @@ import { UnreadBadge } from "@/components/notifications/notification-bell"
 import { useGoBack } from "@/hooks/use-go-back"
 import { useNavAudience } from "@/hooks/use-nav-audience"
 import { useIsKnownVisitor } from "@/lib/visitor-state"
+import { useReelsMode } from "@/lib/reels-mode"
 import { SeasonalLogoTopper, SeasonalNavTrim } from "@/components/seasonal/seasonal-decor"
 
 type NavIcon = ComponentType<SVGProps<SVGSVGElement>>
@@ -100,6 +101,7 @@ export default function AppBottomNav() {
     return pathname?.startsWith(path)
   }
 
+  const reels = useReelsMode()
   const activeIndex = items.findIndex((item) => isActive(item))
   const topperIndex = activeIndex >= 0 ? activeIndex : items.length - 1
 
@@ -114,7 +116,7 @@ export default function AppBottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card font-sans lg:hidden"
+      className={cn("fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card font-sans text-foreground lg:hidden", reels && "dark")}
       aria-label="Main navigation"
     >
       {/* Christmas lights / Easter eggs along the top edge (components/seasonal/). */}

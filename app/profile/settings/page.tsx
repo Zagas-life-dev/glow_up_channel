@@ -77,6 +77,7 @@ import { SkillPicker } from '@/components/tags/skill-picker'
 import { LocationControls } from '@/components/settings/location-controls'
 import { labelFor, tagsInFacet } from '@/lib/taxonomy'
 import { useLocale } from '@/lib/i18n/context'
+import { ASPIRATIONS, CAREER_STAGES, EDUCATION_LEVELS, INDUSTRY_SECTORS, INTERESTS } from '@/lib/profile/options'
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8080'
 
@@ -88,53 +89,6 @@ const socialPlatforms = [
   { key: 'github', label: 'GitHub', placeholder: 'https://github.com/username' },
   { key: 'youtube', label: 'YouTube', placeholder: 'https://youtube.com/@username' },
   { key: 'tiktok', label: 'TikTok', placeholder: 'https://tiktok.com/@username' },
-]
-
-// Career stage options
-const careerStages = [
-  'Student',
-  'Entry-Level (0-2 years)',
-  'Mid-Career (3-7 years)',
-  'Senior/Executive (8+ years)'
-]
-
-// Education level options
-const educationLevels = [
-  'High School',
-  'Undergraduate',
-  'Graduate',
-  'Professional'
-]
-
-// Interest options
-const interestOptions = [
-  'Jobs & Career Opportunities',
-  'Scholarships & Grants',
-  'Training & Workshops',
-  'Networking Events',
-  'Volunteering & Community Service',
-  'Entrepreneurship & Funding',
-  'Remote Work & Digital Skills',
-  'Research & Academic Opportunities',
-  'International Exchange Programs'
-]
-
-// Industry sector options
-const industrySectorOptions = [
-  'Technology',
-  'Creative Arts & Media',
-  'Business & Finance',
-  'Healthcare & Sciences',
-  'Government & Public Service'
-]
-
-// Aspiration options
-const aspirationOptions = [
-  'Access to career opportunities',
-  'Mentorship & guidance',
-  'Networking & professional connections',
-  'Skill development',
-  'Entrepreneurship support'
 ]
 
 /**
@@ -1194,7 +1148,7 @@ export default function SettingsPage() {
                       <Select value={careerStage} onValueChange={(v) => editField(setCareerStage)(v)}>
                         <SelectTrigger className="h-11"><SelectValue placeholder="Select career stage" /></SelectTrigger>
                         <SelectContent>
-                          {careerStages.map((stage) => <SelectItem key={stage} value={stage}>{stage}</SelectItem>)}
+                          {CAREER_STAGES.map((stage) => <SelectItem key={stage} value={stage}>{stage}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </SettingsField>
@@ -1203,7 +1157,7 @@ export default function SettingsPage() {
                       <Select value={educationLevel} onValueChange={(v) => editField(setEducationLevel)(v)}>
                         <SelectTrigger className="h-11"><SelectValue placeholder="Select education level" /></SelectTrigger>
                         <SelectContent>
-                          {educationLevels.map((level) => <SelectItem key={level} value={level}>{level}</SelectItem>)}
+                          {EDUCATION_LEVELS.map((level) => <SelectItem key={level} value={level}>{level}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </SettingsField>
@@ -1221,7 +1175,7 @@ export default function SettingsPage() {
 
                 <SettingsSection title="Interests" description="Pick the areas you want to hear about.">
                   <ChipPicker
-                    options={interestOptions}
+                    options={INTERESTS}
                     selected={interests}
                     onToggle={(value) => { toggleArrayItem(interests, value, setInterests); setIsDirty(true) }}
                   />
@@ -1259,7 +1213,7 @@ export default function SettingsPage() {
 
                 <SettingsSection title="Industry sectors" description="The industries you work in or want to enter.">
                   <ChipPicker
-                    options={industrySectorOptions}
+                    options={INDUSTRY_SECTORS}
                     selected={industrySectors}
                     onToggle={(value) => { toggleArrayItem(industrySectors, value, setIndustrySectors); setIsDirty(true) }}
                   />
@@ -1267,7 +1221,7 @@ export default function SettingsPage() {
 
                 <SettingsSection title="What are you looking for?" description="Shapes what shows up in your feed.">
                   <ChipPicker
-                    options={aspirationOptions}
+                    options={ASPIRATIONS}
                     selected={aspirations}
                     onToggle={(value) => { toggleArrayItem(aspirations, value, setAspirations); setIsDirty(true) }}
                   />

@@ -13,7 +13,9 @@
 import { getContentCache, setContentCache } from "@/lib/content-cache-session"
 import { normalizeUnifiedFeedItem } from "@/lib/feed-content-type"
 import { getFeedSessionSeed } from "@/lib/feed-session-seed"
+import { unseenFirst } from "@/lib/feed-fresh"
 import { applyVarietyOrder } from "@/lib/feed-variety-order"
+import { seenLately } from "@/lib/listing-impressions"
 import { isExtremePromotion, isPromoted } from "@/lib/promotion-boost"
 import {
   MAX_EXTREME_IN_FEED_TOP,
@@ -30,6 +32,10 @@ export type ForYouPage = {
   lastId: string | null
   hasMore: boolean
 }
+
+/** The first page is the longer one, so there is enough unseen in it to lead with. */
+const FIRST_PAGE = 24
+const NEXT_PAGE = 20
 
 const EMPTY: ForYouPage = { items: [], lastId: null, hasMore: false }
 
@@ -181,7 +187,7 @@ async function loadForYouPage({
         includeResources,
         minScore: 0,
         ...(country && { country }),
-        limit: lastId ? 20 : 15,
+        limit: lastId ? NEXT_PAGE : FIRST_PAGE,
         ...(lastId && { lastId }),
         ...(feedSeed !== null && { feedSeed }),
       }
@@ -198,7 +204,7 @@ async function loadForYouPage({
       url.searchParams.set("includeResources", String(includeResources))
       if (country) url.searchParams.set("country", country)
       url.searchParams.set("minScore", "0")
-      url.searchParams.set("limit", lastId ? "20" : "15")
+      url.searchParams.set("limit", String(lastId ? NEXT_PAGE : FIRST_PAGE))
       if (lastId) {
         url.searchParams.set("lastId", lastId)
       }
@@ -227,12 +233,14 @@ async function loadForYouPage({
     // where the deadline weighting sees every candidate rather than the 15 that
     // happened to land on this page. `feedSeed` above keeps that ordering stable
     // across the paginated requests of this session.
-    // Re-shuffling here would only jumble an already-ordered page.
-    const sorted = unifiedItems
+    // All that is added here is what the server cannot know: what this device has
+    // already shown, which goes to the end of its page.
+    const sorted = unseenFirst(unifiedItems, seenLately(), isPromoted)
 
-    const lastItemId = sorted.length > 0 ? sorted[sorted.length - 1]._id : null
+    // The cursor is the last row as the server sent it, not as reordered above.
+    const lastItemId = unifiedItems.length > 0 ? unifiedItems[unifiedItems.length - 1]._id : null
     const resultLastId = data.data?.pagination?.lastId ?? lastItemId
-    const pageLimit = lastId ? 20 : 15
+    const pageLimit = lastId ? NEXT_PAGE : FIRST_PAGE
     const hasMore =
       (data.data?.pagination?.hasMore ?? data.data?.total > sorted.length) && sorted.length >= pageLimit
     // The cache holds everything loaded so far plus the cursor after it. Later

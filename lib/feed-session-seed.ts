@@ -95,6 +95,16 @@ export function getFeedSessionSeed(): number | null {
   }
 }
 
+/** Carry on with the seed a kept feed was drawn with (lib/reel-place.ts). */
+export function adoptFeedSessionSeed(seed: number): void {
+  memorySeed = seed
+  try {
+    getStorage()?.setItem(SEED_KEY, JSON.stringify({ boot: getBootId(), seed } satisfies StoredSeed))
+  } catch {
+    // in-memory seed above still applies
+  }
+}
+
 /**
  * Force a new ordering without a page reload — for an explicit "refresh feed"
  * control or pull-to-refresh.

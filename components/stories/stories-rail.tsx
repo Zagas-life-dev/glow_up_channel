@@ -83,6 +83,48 @@ function Ring({ story, onOpen, compact }: { story: Story; onOpen: () => void; co
 }
 
 /**
+ * All the stories as one small ring, for when the bar above the feed has shrunk
+ * (components/feed/feed-header.tsx). It shows the next story to watch.
+ */
+export function StoriesBubble({ shown, onOpen }: { shown: boolean; onOpen: () => void }) {
+  const { data } = useStories(useStoriesKey())
+  const next = useMemo(() => {
+    const stories = orderStories(data?.stories ?? [])
+    return stories.find((s) => !s.seen) ?? stories[0]
+  }, [data?.stories])
+  if (!next) return null
+  return (
+    <div
+      inert={!shown}
+      className={cn(
+        "shrink-0 transition-[width,opacity,transform] duration-300 ease-out motion-reduce:transition-none",
+        shown ? "w-11 scale-100 opacity-100" : "w-0 scale-50 opacity-0",
+      )}
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label="Show stories"
+        className="-ml-1 grid h-11 w-10 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-up-orange"
+      >
+        <span
+          className={cn(
+            "grid h-[34px] w-[34px] place-items-center rounded-full p-[2px]",
+            next.seen ? "bg-up-sep" : "story-ring bg-[conic-gradient(from_210deg,#FF6A00,#FF8A3D,#D6FF3F,#FF6A00)]",
+          )}
+        >
+          <span className="grid h-full w-full place-items-center rounded-full bg-background p-[2px]">
+            <span className={cn("grid h-full w-full place-items-center rounded-full", storyDisc(next), next.seen && "opacity-70")}>
+              <StoryIcon story={next} className="h-3.5 w-3.5" />
+            </span>
+          </span>
+        </span>
+      </button>
+    </div>
+  )
+}
+
+/**
  * `compact`: small rings and one-line labels, inside the For You top box, where
  * the first (often extreme) promotion still has to fit whole on a phone screen.
  */

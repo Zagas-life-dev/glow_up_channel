@@ -25,6 +25,7 @@ Nothing is recorded when the visitor turns off "UP's own usage statistics" in co
 | `link_out_clicked` | Any other link off UP | `outbound_clicks` | ✓ |
 | `returned_from_link` | Back on UP after a link out | `outbound_clicks` (updated) | ✓ |
 | `element_tapped` / `rage_clicked` / `dead_clicked` | Taps (counted, not tied to a visitor) | `tap_counts` | |
+| `reels_viewed` / `reel_opened` / `reel_double_tapped` / `reel_swipe_cancelled` | For You reels: feed shown; a listing opened (by what was tapped, or by swipe); a double tap; a swipe let go. One counter row per browser per day, never which listing | `reel_days` | |
 | `auth_form_viewed`, `auth_email_entered`, `auth_code_sent`, `auth_code_send_failed`, `auth_code_entered`, `auth_code_rejected`, `auth_google_failed`, `auth_one_tap_shown` | Steps of signing up or in | `auth_events` | ✓ |
 | `signed_up` / `signed_in` | Account created / signed in | `auth_events` | ✓ |
 | `payment_price_viewed`, `payment_started`, `payment_completed`, `payment_failed`, `payment_resume_offered` | Paying for a Work with us order | `pay_events` | ✓ |

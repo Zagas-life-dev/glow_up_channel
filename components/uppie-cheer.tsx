@@ -7,7 +7,7 @@ const LINES = {
   signup: [
     "Hey! I'm Uppie 👋 Let's get you UP.",
     "Scholarships, jobs, events... I'll find the ones made for you.",
-    "10,000+ people already got moving. You're next!",
+    "19,000+ people already got moving. You're next!",
     "Takes 30 seconds. Then I start hunting for you 🔎",
     "Your next big yes could be in here. Let's go!",
   ],

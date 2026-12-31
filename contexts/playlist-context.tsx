@@ -88,6 +88,8 @@ export interface Playlist {
    */
   metrics?: PlaylistMetrics
   coverImage?: string | null
+  /** Up to four pictures of listings inside, flyers first. */
+  coverImages?: string[]
   isSaved?: boolean
   /** Whether the signed-in viewer has liked it. Absent when signed out. */
   isLiked?: boolean

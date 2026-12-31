@@ -1,18 +1,16 @@
 "use client"
 
-import { Fragment, useState, useEffect, useMemo, useCallback, useRef } from "react"
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react"
 import { ProfileQuestionCard, ProfileStrengthStrip } from "@/components/profile-question-card"
 import Link from "next/link"
-import { useAuth } from "@/lib/auth-context"
+import { lastReaderId, useAuth } from "@/lib/auth-context"
 import { getPageState } from "@/lib/page-state-session"
 import { useSavePageStateOnLeave } from "@/hooks/use-save-page-state-on-leave"
-import { getContentCache } from "@/lib/content-cache-session"
-import { fetchHomeListPage, type HomeListType } from "@/lib/fetch-home-list-page"
 import { getFeedSessionSeed } from "@/lib/feed-session-seed"
+import { KEEP_PLACE_MS, resumePlace, savePlace, startFresh, stillKept } from "@/lib/reel-place"
 import { fetchForYouPage } from "@/lib/for-you-feed"
 import WorkWithUsFab from "@/components/landing/work-with-us-fab"
 import WorkWithUsFeedCard from "@/components/work-with-us-feed-card"
-import { deriveSeed, orderByDeadlineLottery } from "@/lib/public-hub-order"
 import { isExtremePromotion, isPromoted } from "@/lib/promotion-boost"
 import {
   MAX_EXTREME_IN_FEED_TOP,
@@ -22,63 +20,32 @@ import {
   leadWithExtreme,
   railCarries,
 } from "@/lib/promotion-placement"
-import FeedContainer from "@/components/feed-container"
 import FeedCard from "@/components/feed-card"
 import FeedSponsoredSlot from "@/components/feed-sponsored-slot"
 import { buildFeedWithSponsored } from "@/lib/feed-ads"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import PageSkeleton from "@/components/skeletons/page-skeleton"
-import {
-  RiStarLine,
-  RiFocus3Line,
-  RiBriefcaseLine,
-  RiCalendarLine,
-  RiBookLine,
-  RiGroupLine,
-  RiGlobalLine,
-  RiArrowUpLine,
-  RiArrowRightLine,
-  RiCheckboxCircleLine,
-  RiArrowRightLine as RiRightArrowAlt,
-} from "react-icons/ri"
-import { FeedCardSkeleton } from "@/components/skeletons/feed-card-skeleton"
 import { cn } from "@/lib/utils"
 import { useCursorPagination } from "@/hooks/use-cursor-pagination"
-import { useInfiniteScroll } from "@/hooks/use-infinite-scroll"
 import {
   rankingProfileFrom,
   usePersonalizedRanking,
 } from "@/hooks/use-personalized-ranking"
 import { PageShell } from "@/components/layout/page-shell"
-import { TabStrip } from "@/components/layout/tab-strip"
-import { StoriesRail } from "@/components/stories/stories-rail"
+import { FeedHeader, type FeedHeaderSize } from "@/components/feed/feed-header"
+import { EMPTY_SEARCH, FeedSearchBar, FeedSearchButton, type FeedSearchState } from "@/components/feed/feed-search"
+import { ShelfFeed } from "@/components/feed/shelf-feed"
+import { REEL_ASIDE, placeOf, ReelFeed, ReelFrame, ReelSkeleton, type Reel } from "@/components/feed/reel-feed"
+import type { Listing } from "@/lib/feed-shelves"
+import { storiesOpenAt, type FeedId } from "@/lib/home-feeds"
+import { createReelPhotoPicker } from "@/lib/reel-photo"
 import { useFeedSeen } from "@/hooks/use-feed-seen"
 import { useViewingCountry, viewingCountryName, withViewingCountryParam } from "@/lib/geo/viewing-country"
 import LandingPage from "@/components/landing/landing-page"
 import { WeeklyGoalCard } from "@/components/progress/weekly-goal-card"
 import { CategoryPicker } from "@/components/categories/category-picker"
 import { CategoryTour } from "@/components/categories/category-tour"
-import { ResourcesBrowser } from "@/components/resources/resources-browser"
-import { getCategory } from "@/lib/categories"
 import { useRouter } from "next/navigation"
 
-type TabType = 'all' | 'opportunities' | 'jobs' | 'events' | 'resources'
-
-const tabIcons = {
-  all: RiStarLine,
-  opportunities: RiFocus3Line,
-  jobs: RiBriefcaseLine,
-  events: RiCalendarLine,
-  resources: RiBookLine,
-} as const
-const tabs: { id: TabType; label: string }[] = [
-  { id: 'all', label: 'For You' },
-  { id: 'events', label: 'Events' },
-  { id: 'jobs', label: 'Jobs' },
-  { id: 'opportunities', label: 'Opportunities' },
-  { id: 'resources', label: 'Resources' },
-]
+type TabType = FeedId
 
 type PromotedFeedItem = {
   _id: string
@@ -99,9 +66,24 @@ function workWithUsSlot(key: string): boolean {
   return Number.isInteger(n) && n % 3 === 0
 }
 
-export default function Home() {
-  const scrollRestoredRef = useRef(false)
+/** Slides for the cards that can turn out to be empty; an empty slide is dropped. */
+function ProfileReel() {
+  return (
+    <div className={REEL_ASIDE}>
+      <ProfileQuestionCard />
+      <ProfileStrengthStrip />
+    </div>
+  )
+}
+function GoalReel() {
+  return (
+    <div className={REEL_ASIDE}>
+      <WeeklyGoalCard />
+    </div>
+  )
+}
 
+export default function Home() {
   // What the last visit this session left behind, read once: Strict Mode's
   // remount in development saves over it before the restore effect runs.
   const [savedState] = useState(() => (typeof window === 'undefined' ? null : getPageState(HOME_PATH)))
@@ -116,22 +98,29 @@ export default function Home() {
   const activeCategory = activeTab === 'all' ? null : categoryByTab[activeTab] ?? null
   const [pickerOpen, setPickerOpen] = useState(false)
   const router = useRouter()
-  const [initialFeed] = useState<{ items: any[], lastId: string | null } | null>(() => {
-    const s = savedState
-    const tab = (s?.state?.activeTab as TabType) || 'all'
-    const savedCategory = tab === 'all' ? null : (s?.state?.categoryByTab as Record<string, string> | undefined)?.[tab]
-    const savedKey = savedCategory ? `home_${tab}_${savedCategory}` : `home_${tab}`
-    // Prefer page-state restore (exact tab + scroll). For "all" tab don't use content cache here so
-    // signed-in users never get anonymous cached feed as initial state; they'll get recommendations from API.
-    if (s?.feed && s.feed.storageKey === savedKey) {
-      return { items: (s.feed.items || []) as any[], lastId: s.feed.lastId ?? null }
+  // Search on the per-type feeds: null while closed (components/feed/feed-search.tsx).
+  const [search, setSearch] = useState<FeedSearchState | null>(() => (savedState?.state?.search as FeedSearchState | null) ?? null)
+  // Where the reader left For You: earlier in this visit, or the last hour on this device
+  // (lib/reel-place). Away longer than that, and it opens as a new shuffle.
+  const [initialFeed] = useState<{ items: any[], lastId: string | null, reel: string[] } | null>(() => {
+    if (typeof window === 'undefined') return null
+    const owner = lastReaderId()
+    const feed = savedState?.feed
+    const left = savedState?.state
+    // An empty one is not worth restoring: it was left before it loaded, and restoring it
+    // would skip the first fetch and show "Nothing here yet".
+    if (feed?.items?.length && feed.storageKey === 'home_all' && left?.owner === owner && stillKept(left?.at)) {
+      return { items: feed.items as any[], lastId: feed.lastId ?? null, reel: (left?.reel as string[] | undefined) ?? [] }
     }
-    // The shared per-type cache is not used as a seed: it holds pages in the
-    // API's order, and the tabs score and draw each page as it is fetched.
-    // `fetchHomeListPage` still reads that cache, so the first page is instant.
+    const place = resumePlace(owner, viewingCountryName())
+    if (place) return place
+    if (left?.at && !stillKept(left.at)) startFresh()
     return null
   })
-  const restoredFromCacheRef = useRef(Boolean(initialFeed?.items?.length))
+  // Where the reader left a shelf feed; For You remembers its reel instead.
+  const [restoreY, setRestoreY] = useState<number | null>(
+    () => (savedState?.state?.activeTab && savedState.state.activeTab !== 'all' && savedState.scrollY ? savedState.scrollY : null),
+  )
   const [promotedFeed, setPromotedFeed] = useState<PromotedFeedItem[]>([])
   const { user, normalizedUser, isAuthenticated, isLoading: authLoading } = useAuth()
 
@@ -141,12 +130,6 @@ export default function Home() {
   // Picking one reloads the page, so it is settled for the life of the page.
   const { selection: viewingSelection } = useViewingCountry()
   const countryName = useMemo(() => viewingCountryName(viewingSelection), [viewingSelection])
-
-  // Storage key based on active tab
-  const storageKey = useMemo(
-    () => (activeCategory ? `home_${activeTab}_${activeCategory}` : `home_${activeTab}`),
-    [activeTab, activeCategory],
-  )
 
   // Fetch function for "all" tab (personalized unified recommendations or anonymous
   // public feed). Lives in lib/for-you-feed so the background prefetcher warms the
@@ -160,71 +143,6 @@ export default function Home() {
         lastId,
       }),
     [backendUrl, isAuthenticated, user, normalizedUser],
-  )
-
-  // Assigned below, once the ranker exists; read only when a page is fetched.
-  const rankForFeedRef = useRef<ReturnType<typeof usePersonalizedRanking>["rankForFeed"]>(
-    (items) => items as never,
-  )
-
-  // Fetch function for individual content types (same lastId pagination as Opportunities/Jobs)
-  const fetchContentByType = useCallback(
-    async (type: HomeListType, cursorLastId: string | null, category: string | null = null) => {
-      if (!backendUrl) {
-        console.warn("Backend URL not configured")
-        return { items: [], lastId: null, hasMore: false }
-      }
-
-      const token = isAuthenticated && user ? localStorage.getItem("accessToken") : null
-      const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {}
-
-      const page = await fetchHomeListPage({
-        type,
-        cursorLastId,
-        backendUrl,
-        headers,
-        // Read from storage at call time, not from context: the provider only
-        // loads the saved choice in an effect, after the first fetch can fire.
-        viewingCountry: viewingCountryName(),
-        query: category ? { filters: { cat: category } } : undefined,
-      })
-
-      // "Best for you", drawn rather than sorted: score the page for this
-      // reader, then let the hub lottery order it by match and deadline from
-      // this session's seed. Per page, because the cursor is the server's and
-      // rows already on screen must not move when the next page lands. Same
-      // seed, same order, so a re-run or cache read does not reshuffle; a
-      // refresh mints a new seed and a new order.
-      const scored = rankForFeedRef.current(page.items, {
-        preserveOrder: true,
-        dropExpired: false,
-      }) as typeof page.items
-      return {
-        ...page,
-        items: orderByDeadlineLottery(scored, {
-          seed: deriveSeed(getFeedSessionSeed() ?? 0, "home", type, cursorLastId ?? "first"),
-        }),
-      }
-    },
-    [backendUrl, isAuthenticated, user],
-  )
-
-  // Single stable fetch for cursor pagination (same pattern as community page)
-  const fetchFeedContent = useCallback(
-    async (lastId: string | null) => {
-      if (activeTab === 'all') {
-        return fetchAllContent(lastId)
-      }
-      const typeMap: Record<TabType, HomeListType> = {
-        all: "opportunities", // unused when activeTab is all
-        opportunities: "opportunities",
-        jobs: "jobs",
-        events: "events",
-        resources: "resources",
-      }
-      return fetchContentByType(typeMap[activeTab], lastId, activeCategory)
-    },
-    [activeTab, activeCategory, fetchAllContent, fetchContentByType]
   )
 
   // Signed-out visitors get the marketing landing page instead of the feed, so the
@@ -242,37 +160,15 @@ export default function Home() {
     reset: resetContent,
     getLastId,
   } = useCursorPagination<any>({
-    fetchFunction: fetchFeedContent,
-    storageKey,
+    fetchFunction: fetchAllContent,
+    storageKey: 'home_all',
     resetOnMount: false,
     limit: 20,
     initialItems: initialFeed?.items,
     initialLastId: initialFeed?.lastId,
-    // Resources are shelved by field (ResourcesBrowser) and load their own lists.
-    enabled: !authLoading && isAuthenticated && activeTab !== 'resources',
+    // The other feeds are shelves and load their own lists (hooks/use-feed-pool.ts).
+    enabled: !authLoading && isAuthenticated && activeTab === 'all',
   })
-
-  // Use infinite scroll hook (same options as community page)
-  const { sentinelRef, threshold } = useInfiniteScroll({
-    hasMore,
-    isLoading,
-    onLoadMore: loadMore,
-    itemsBeforeLoad: 5,
-    estimatedItemHeight: 350,
-  })
-
-  // Reset when tab changes. Skipped on mount, where the pagination hook has
-  // already fetched (or restored) the first page — running it there too would
-  // throw away a restored feed and the scroll depth that goes with it.
-  const fetchedTabRef = useRef(`${activeTab}|${activeCategory ?? ''}`)
-  useEffect(() => {
-    const key = `${activeTab}|${activeCategory ?? ''}`
-    if (fetchedTabRef.current === key) return
-    fetchedTabRef.current = key
-    restoredFromCacheRef.current = false
-    resetContent()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: run only when tab or category changes
-  }, [activeTab, activeCategory])
 
   const pickCategory = useCallback(
     (id: string | null) => {
@@ -288,6 +184,7 @@ export default function Home() {
         else delete next[activeTab]
         return next
       })
+      setSearch(null)
       window.scrollTo({ top: 0 })
     },
     [activeTab, router],
@@ -306,38 +203,58 @@ export default function Home() {
 
   // Save tab, feed and scroll when leaving home, so coming back from a listing
   // lands on the same tab at the same depth (session-scoped; works for all users).
+  // For You scrolls its own container, so it saves the reel on screen instead.
+  const reelKeyRef = useRef<string | null>(initialFeed?.reel[0] ?? null)
+  const [startReel, setStartReel] = useState<string[]>(initialFeed?.reel ?? [])
+  const reelsRef = useRef<Reel[]>([])
   useSavePageStateOnLeave(HOME_PATH, () => ({
-    state: { activeTab, categoryByTab },
+    state: { activeTab, categoryByTab, search, reel: placeOf(reelsRef.current, reelKeyRef.current), owner: user?._id ?? null, at: Date.now() },
     feed: {
-      storageKey,
+      storageKey: 'home_all',
       items: allContent,
       lastId: getLastId?.() ?? null,
     },
   }))
 
-  // Restore scroll only for cache/session-restored feed, never for API-only initial loads.
+  // The same place, kept on the device: a phone can close UP the moment another app opens.
+  const [visit, setVisit] = useState(0)
+  const keepPlaceRef = useRef<() => void>(() => {})
+  const freshRef = useRef<() => void>(() => {})
   useEffect(() => {
-    if (scrollRestoredRef.current) return
-    if (!restoredFromCacheRef.current) return
-    const s = savedState
-    if (!s?.feed || s.feed.storageKey !== storageKey) return
-    const scrollY = s?.scrollY
-    if (typeof scrollY !== 'number' || scrollY <= 0 || allContent.length === 0) return
-    // Wait for content to be in DOM and laid out (double rAF + brief delay for list layout)
-    let timeoutId: ReturnType<typeof setTimeout>
-    const rafId = requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        timeoutId = setTimeout(() => {
-          window.scrollTo(0, scrollY)
-          scrollRestoredRef.current = true
-        }, 80)
-      })
-    })
-    return () => {
-      cancelAnimationFrame(rafId)
-      if (timeoutId) clearTimeout(timeoutId)
+    keepPlaceRef.current = () => {
+      if (!user || allContent.length === 0) return
+      savePlace({ owner: user._id, country: countryName, reel: placeOf(reelsRef.current, reelKeyRef.current), items: allContent, lastId: getLastId() })
     }
-  }, [allContent.length, storageKey, savedState])
+    freshRef.current = () => {
+      if (!user || allContent.length === 0) return
+      startFresh()
+      reelKeyRef.current = null
+      setStartReel([])
+      setVisit((n) => n + 1)
+      resetContent()
+    }
+  })
+  useEffect(() => {
+    let hiddenAt: number | null = null
+    const keep = () => keepPlaceRef.current()
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now()
+        keep()
+      } else {
+        // Left open in the background for longer than a place is kept: a new shuffle.
+        if (hiddenAt !== null && Date.now() - hiddenAt > KEEP_PLACE_MS) freshRef.current()
+        hiddenAt = null
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', keep)
+    return () => {
+      keep()
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', keep)
+    }
+  }, [])
 
   // Defer promoted feed until after main feed has priority (next tick) to avoid competing for bandwidth
   useEffect(() => {
@@ -363,7 +280,7 @@ export default function Home() {
         .catch(() => {})
     }, 0)
     return () => clearTimeout(id)
-  }, [backendUrl])
+  }, [backendUrl, visit])
 
   /**
    * Score the For You rows with the shared ranker.
@@ -385,17 +302,18 @@ export default function Home() {
    * `dropExpired` stays off so the feed keeps showing closed listings with
    * their "Application Closed" state instead of silently shedding rows.
    *
-   * The per-type tabs are scored too, at fetch time in `fetchContentByType`,
-   * where the score also drives their order.
+   * The shelves on the other feeds score through this too (components/feed/shelf-feed.tsx).
    */
   const rankingProfile = useMemo(
     () => rankingProfileFrom(normalizedUser),
     [normalizedUser],
   )
   const { rankForFeed } = usePersonalizedRanking(rankingProfile)
-  // The per-type fetcher scores through this, so it stays stable while the
-  // profile and location settle — a new fetcher identity would reset the list.
-  rankForFeedRef.current = rankForFeed
+  const rankShelves = useCallback(
+    (items: Listing[]) => rankForFeed(items, { preserveOrder: true, dropExpired: false }) as Listing[],
+    [rankForFeed],
+  )
+
 
   /**
    * The seed this browsing session draws with, read once.
@@ -403,9 +321,11 @@ export default function Home() {
    * Held in a memo rather than called inline so every consumer below sees the
    * same number for the life of the page: `getFeedSessionSeed` mints on first
    * call, and a re-render that re-read it after a sessionStorage failure would
-   * otherwise re-route listings mid-scroll.
+   * otherwise re-route listings mid-scroll. `visit` moves on when For You is
+   * drawn afresh.
    */
-  const feedSessionSeed = useMemo(() => getFeedSessionSeed(), [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const feedSessionSeed = useMemo(() => getFeedSessionSeed(), [visit])
 
   const rankedContent = useMemo(() => {
     // The per-type tabs were scored and drawn per page as they were fetched,
@@ -501,44 +421,92 @@ export default function Home() {
     })
   }, [promotedFeed, rankedContent, rankForFeed, feedSessionSeed])
 
-  const getCurrentItems = () => {
-    return allContent
-  }
+  /** For You, one full-screen slide each (components/feed/reel-feed.tsx). */
+  const reels = useMemo<Reel[]>(() => {
+    if (activeTab !== 'all') return []
+    const photoFor = createReelPhotoPicker()
+    return buildFeedWithSponsored(rankedContent, promotedRail, { postsBetween: 4 }).flatMap((item, i): Reel[] => {
+      if (item.type !== "post") {
+        if (item.kind === "ad") {
+          // Empty sponsored slots take turns showing UP's own Work with us card.
+          return workWithUsSlot(item.key)
+            ? [{ key: item.key, aside: true, node: <div className={REEL_ASIDE}><WorkWithUsFeedCard index={Number(item.key.replace("ad-", "")) / 3} /></div> }]
+            : []
+        }
+        return [{ key: item.key, aside: true, node: <FeedSponsoredSlot kind="promoted" content={item.content} variant="reel" photo={photoFor(item.content)} /> }]
+      }
+      const listing: Reel = { key: item.post._id, node: <FeedCard item={item.post} variant="reel" photo={photoFor(item.post)} /> }
+      // One profile question a day, after the first few listings.
+      if (i === 3) return [{ key: "profile", aside: true, node: <ProfileReel /> }, listing]
+      // The weekly goal sits mid-scroll: the top of the feed is for promotions.
+      if (i === 9 && isAuthenticated) return [{ key: "goal", aside: true, node: <GoalReel /> }, listing]
+      return [listing]
+    })
+  }, [activeTab, rankedContent, promotedRail, isAuthenticated])
+  useLayoutEffect(() => {
+    // Kept while another feed is open, to know where For You was left.
+    if (reels.length > 0) reelsRef.current = reels
+  }, [reels])
 
   // True only while there is nothing on screen yet: auth is still resolving (the first
   // fetch is deliberately deferred until then), or the first page / a tab switch is in
   // flight. Paging in more items keeps the existing cards visible and uses the "loading
   // more" skeletons below the sentinel instead, so this stays false there.
-  const feedLoading = authLoading || ((isLoading || isRefreshing) && allContent.length === 0)
+  const feedLoading = authLoading || ((isLoading || isRefreshing || hasMore) && allContent.length === 0)
 
-  // The tab bar is position:fixed (always on screen, like the bottom nav), so it no
-  // longer occupies space. Reserve exactly what it covers: its height minus whatever
-  // layout padding already sits above the feed, measured rather than hard-coded so
-  // safe-area insets and tab wrapping stay correct.
-  const tabBarRef = useRef<HTMLDivElement>(null)
-  const spacerRef = useRef<HTMLDivElement>(null)
-  const [tabBarOffset, setTabBarOffset] = useState(0)
+  const showReels = activeTab === 'all' && (feedLoading || allContent.length > 0)
 
-  useEffect(() => {
-    const bar = tabBarRef.current
-    const spacer = spacerRef.current
-    if (!bar || !spacer) return
-
-    const measure = () => {
-      // A spacer's own height never moves its own top edge, so this stays stable.
-      const contentTop = spacer.getBoundingClientRect().top + window.scrollY
-      setTabBarOffset(Math.max(0, Math.round(bar.offsetHeight - contentTop)))
-    }
-
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(bar)
-    window.addEventListener('resize', measure)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', measure)
-    }
+  // The header is fixed. Pages under it reserve its full height, stories and all, so
+  // shrinking the stories never moves the feed.
+  const [headerSize, setHeaderSize] = useState<FeedHeaderSize>({ bar: 0, stories: 0 })
+  const onHeaderSize = useCallback((next: FeedHeaderSize) => {
+    setHeaderSize((prev) => (prev.bar === next.bar && prev.stories === next.stories ? prev : next))
   }, [])
+
+  // Stories: open at the top of a feed, one small bubble once it scrolls, and open
+  // again when the bubble is tapped, until the reader scrolls on.
+  const [storiesOpen, setStoriesOpen] = useState(true)
+  const scrollYRef = useRef(0)
+  const storiesOpenedAtRef = useRef<number | null>(null)
+  const onFeedScroll = useCallback((y: number) => {
+    scrollYRef.current = y
+    const open = storiesOpenAt(y, storiesOpenedAtRef.current)
+    if (!open) storiesOpenedAtRef.current = null
+    setStoriesOpen(open)
+  }, [])
+  const reopenStories = useCallback(() => {
+    storiesOpenedAtRef.current = scrollYRef.current
+    setStoriesOpen(true)
+  }, [])
+  useEffect(() => {
+    // For You scrolls inside its reels and reports from there.
+    if (activeTab === 'all') return
+    const onScroll = () => onFeedScroll(window.scrollY)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [activeTab, onFeedScroll])
+
+  const changeTab = useCallback(
+    (id: TabType) => {
+      window.scrollTo({ top: 0 })
+      storiesOpenedAtRef.current = null
+      // For You opens again where it was left.
+      setStartReel(placeOf(reelsRef.current, reelKeyRef.current))
+      setSearch(null)
+      setRestoreY(null)
+      onFeedScroll(0)
+      setActiveTab(id)
+    },
+    [onFeedScroll],
+  )
+
+  // The sentence drops down at the top of the feed, so that is where opening search goes.
+  const openSearch = useCallback(() => {
+    window.scrollTo({ top: 0 })
+    setSearch(EMPTY_SEARCH)
+  }, [])
+
+  const searching = activeTab !== 'all' && search !== null
 
   // Feed cards actually seen, for the stories-vs-feed comparison (hooks/use-feed-seen).
   const feedRef = useRef<HTMLDivElement>(null)
@@ -552,159 +520,102 @@ export default function Home() {
       fullWidth
       className="relative font-sans"
     >
-      {/* Tab bar: fixed to the viewport so it never leaves the screen, the same way the
-          bottom nav behaves. `left` follows the content column (0 on mobile, sidebar
-          width on desktop) so it never covers the sidebar. */}
-      <div
-        ref={tabBarRef}
-        className="fixed right-0 top-0 z-40 border-b border-border bg-up-bar px-4 pt-[max(0.5rem,env(safe-area-inset-top)+0.5rem)] pb-2.5 backdrop-blur-xl transition-[left] duration-300 ease-in-out sm:px-6 lg:px-8"
-        style={{ left: 'var(--app-content-left, 0px)' }}
-      >
-        <div className="mx-auto flex max-w-2xl items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <TabStrip
-              tabs={tabs.map((tab) => ({
-                id: tab.id,
-                label: tab.label,
-                icon: tabIcons[tab.id],
-              }))}
-              activeId={activeTab}
-              onChange={(id) => setActiveTab(id as TabType)}
+      <FeedHeader
+        active={activeTab}
+        overReels={showReels}
+        onChange={changeTab}
+        // Search needs the room: the stories step aside until it closes.
+        open={storiesOpen && !searching}
+        onOpen={() => {
+          setSearch(null)
+          reopenStories()
+        }}
+        onSize={onHeaderSize}
+        search={
+          searching && search ? (
+            <FeedSearchBar
+              feed={activeTab}
+              text={search.text}
+              onText={(text) => {
+                setSearch({ ...search, text })
+                window.scrollTo({ top: 0 })
+              }}
+              onClose={() => setSearch(null)}
             />
-          </div>
-          {/* The country the feed is ranked for moved to Settings → Feed & stories
-              (Nov 2026). The bar holds the tabs and the category picker. */}
-          <CategoryPicker
-            feed={activeTab === 'all' ? 'all' : activeTab}
-            value={activeCategory}
-            onChange={pickCategory}
-            open={pickerOpen}
-            onOpenChange={setPickerOpen}
-            compact
-          />
-          {/* Phones only: desktop has the Notifications row in the sidebar. */}
-        </div>
-      </div>
+          ) : null
+        }
+        aside={
+          activeTab === "all" ? (
+            isAuthenticated && user?.firstName ? (
+              <p className="truncate text-[13px] text-muted-foreground">Picks for {user.firstName}</p>
+            ) : null
+          ) : (
+            // Not in the feed row any more, but the other feeds still filter by category.
+            <div className="flex items-center gap-2">
+              <FeedSearchButton feed={activeTab} onOpen={openSearch} />
+              <CategoryPicker
+                feed={activeTab}
+                value={activeCategory}
+                onChange={pickCategory}
+                open={pickerOpen}
+                onOpenChange={setPickerOpen}
+                compact
+              />
+            </div>
+          )
+        }
+      />
 
-      {/* Holds open the space the fixed bar would otherwise overlap. */}
-      <div ref={spacerRef} aria-hidden style={{ height: tabBarOffset }} />
+      {/* Holds open the space the fixed header covers. */}
+      <div
+        aria-hidden
+        className="transition-[height] duration-300 ease-out motion-reduce:transition-none"
+        style={{ height: headerSize.bar + (searching ? 0 : headerSize.stories) }}
+      />
 
       {/* Feed Content */}
-      <div ref={feedRef} className="mx-auto max-w-2xl pb-[max(5rem,env(safe-area-inset-bottom)+4.5rem)] pt-4 sm:pb-10 sm:pt-6">
-        {/* Today's stories, before anything else, like the top of Instagram. */}
-        <StoriesRail className="mb-5" />
-
-        {/* The greeting used to be a full emphasised card pushing the first result below the
-            fold. It says the same thing in one line, and reserves its own height so the feed
-            never shifts when it swaps in. */}
-        {activeTab === "all" && (
-          <div className="mb-5 min-h-[2.75rem]">
+      <div ref={feedRef} className="pb-[max(5rem,env(safe-area-inset-bottom)+4.5rem)] pt-4 sm:pb-10 sm:pt-6">
+        {showReels ? (
+          <ReelFrame size={headerSize} open={storiesOpen}>
             {feedLoading ? (
-              <div className="animate-pulse space-y-2" aria-hidden>
-                <div className="h-5 w-40 rounded-full bg-up-fill" />
-                <div className="h-3 w-56 max-w-full rounded-full bg-up-hairline" />
-              </div>
-            ) : allContent.length > 0 || !isAuthenticated ? (
-              <>
-                <h1 className="font-display text-xl font-bold leading-tight text-foreground sm:text-[22px]">
-                  {isAuthenticated
-                    ? `Hey${user?.firstName ? `, ${user.firstName}` : ""}`
-                    : "Discover opportunities"}
-                </h1>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {isAuthenticated
-                    ? "Picks to help you glow up."
-                    : "Sign in to get personalised recommendations."}
-                </p>
-              </>
-            ) : null}
-          </div>
-        )}
-
-        {activeTab === "all" && allContent.length > 0 ? (
-          <div className="w-full max-w-full space-y-3">
-            {isAuthenticated && <ProfileStrengthStrip />}
-            {buildFeedWithSponsored(rankedContent, promotedRail, { postsBetween: 4 }).map((item, i) =>
-              item.type === "post" ? (
-                i === 3 ? (
-                  <Fragment key={item.post._id}>
-                    {/* One profile question a day, after the first few listings. */}
-                    <ProfileQuestionCard />
-                    <FeedCard item={item.post} />
-                  </Fragment>
-                ) : i === 9 && isAuthenticated ? (
-                  <Fragment key={item.post._id}>
-                    {/* The weekly goal sits mid-scroll: the top of the feed is for promotions. */}
-                    <WeeklyGoalCard />
-                    <FeedCard item={item.post} />
-                  </Fragment>
-                ) : (
-                  <FeedCard key={item.post._id} item={item.post} />
-                )
-              ) : item.kind === "ad" && workWithUsSlot(item.key) ? (
-                // Empty sponsored slots take turns showing UP's own Work with us card.
-                <WorkWithUsFeedCard key={item.key} index={Number(item.key.replace("ad-", "")) / 3} />
-              ) : (
-                <FeedSponsoredSlot
-                  key={item.key}
-                  kind={item.kind}
-                  content={item.kind === "promoted" ? item.content : undefined}
-                />
-              )
+              <ReelSkeleton />
+            ) : (
+              <ReelFeed
+                reels={reels}
+                onScrollY={onFeedScroll}
+                hasMore={hasMore}
+                loading={isLoading}
+                onLoadMore={loadMore}
+                startAt={startReel}
+                currentKeyRef={reelKeyRef}
+              />
             )}
-          </div>
-        ) : activeTab === "resources" ? (
-          // Shelves by field, like playlists; a field opens as a compact list.
-          <ResourcesBrowser category={activeCategory} onCategory={pickCategory} />
+          </ReelFrame>
+        ) : activeTab === "all" ? (
+          <p className="py-16 text-center text-muted-foreground">
+            {countryName
+              ? `No listings available for ${countryName} for now. Change the country in Settings, then Feed & stories.`
+              : "No content available yet. Check back soon!"}
+          </p>
         ) : (
-          <FeedContainer
-            items={getCurrentItems()}
-            loading={feedLoading}
-            loadingMessage={
-              activeTab === "all" ? "Loading your feed…" : `Loading ${activeTab}…`
-            }
-            emptyMessage={
-              activeCategory
-                ? `No ${activeTab} in ${getCategory(activeCategory)?.label ?? 'this category'} right now. Try another category.`
-                :
-              countryName && isAuthenticated
-                ? `No listings available for ${countryName} for now. Change the country in Settings → Feed & stories.`
-                : activeTab === "all"
-                  ? (isAuthenticated ? "No content available yet. Check back soon!" : "Sign in to get personalized recommendations.")
-                  : `No ${activeTab} found. Try another category!`
-            }
+          <ShelfFeed
+            key={activeTab}
+            feed={activeTab}
+            country={countryName}
+            rank={rankShelves}
+            category={activeCategory}
+            onCategory={pickCategory}
+            search={search}
+            onSearch={setSearch}
+            restoreY={restoreY}
           />
         )}
-        <CategoryTour enabled={!feedLoading} onShowMe={() => setPickerOpen(true)} />
-
-        {/* Infinite scroll sentinel */}
-        <div
-          ref={sentinelRef}
-          style={{
-            height: "1px",
-            width: "100%",
-            marginTop: `${threshold}px`,
-          }}
-        />
-
-        {/* Loading more: show skeleton cards */}
-        {activeTab !== "resources" && isLoading && allContent.length > 0 && (
-          <div className="space-y-3 pt-3">
-            <FeedCardSkeleton />
-            <FeedCardSkeleton />
-          </div>
-        )}
-
-        {/* End of feed message */}
-        {activeTab !== "resources" && !hasMore && allContent.length > 0 && (
-          <div className="py-10 text-center text-sm text-muted-foreground">
-            You&apos;ve reached the end
-          </div>
-        )}
+        <CategoryTour enabled={!authLoading && activeTab !== 'all'} onShowMe={() => setPickerOpen(true)} />
       </div>
 
-      {/* Floating "Work with us" pill, the same one the landing page carries. */}
-      <WorkWithUsFab placement="app" />
+      {/* Floating "Work with us" pill, the same one the landing page carries. For You has
+          its own bar: the pill would cover the counts. */}
+      {!showReels && <WorkWithUsFab placement="app" />}
     </PageShell>
   )
 }

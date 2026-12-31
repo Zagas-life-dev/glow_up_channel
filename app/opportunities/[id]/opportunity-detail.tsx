@@ -13,9 +13,11 @@ import GuestApplyButton from '@/components/guest-apply-button'
 import ContentDetailSkeleton from '@/components/skeletons/content-detail-skeleton'
 import ErrorState from '@/components/error-state'
 import AddToPlaylistModal from '@/components/add-to-playlist-modal'
+import { ListingHero } from '@/components/content-detail/listing-hero'
+import { ListingPage } from '@/components/content-detail/listing-page'
 import { ListingPlaylists } from '@/components/content-detail/listing-playlists'
-import { DetailHero } from '@/components/content-detail/detail-hero'
-import { ContentDetailShell } from '@/components/content-detail/detail-shell'
+import { MoreLikeThis } from '@/components/content-detail/more-like-this'
+import { Recommended } from '@/components/content-detail/recommended'
 import {
   BulletList,
   CheckCard,
@@ -25,7 +27,7 @@ import {
   FactList,
   Fold,
   FoldList,
-  SimilarList,
+  Lead,
   TrustBar,
   WhyCard,
 } from '@/components/content-detail/sections'
@@ -35,9 +37,10 @@ import {
   formatDate,
   formatShortDate,
   locationLine,
-  money,
   whoCanApply,
 } from '@/lib/content-detail/format'
+import { opportunityFacts, placeNeedsMore } from '@/lib/content-detail/facts'
+import { listingReminder } from '@/lib/content-detail/reminder'
 import { useContentRanking, useSimilarContent } from '@/hooks/use-content-detail'
 import { cleanUrl } from '@/lib/url-utils'
 import { useAuth } from '@/lib/auth-context'
@@ -46,7 +49,6 @@ import ApiClient from '@/lib/api-client'
 import { useOptionalTracker } from '@/contexts/tracker-context'
 import { markValueMoment } from '@/lib/push-ask'
 import { AddToCalendar } from '@/components/add-to-calendar'
-import { getSiteUrl } from '@/lib/site-url'
 
 type OpportunityPageProps = {
   id: string
@@ -133,8 +135,6 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
   const place = locationLine(opportunity.location)
   const subtitle = [
     opportunity.organization || opportunity.provider,
-    place,
-    money(opportunity.financial) ?? (opportunity.financial?.isPaid ? 'Funded' : null),
     personalised && match !== null ? `${match}% match` : null,
   ]
     .filter(Boolean)
@@ -146,11 +146,14 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
 
   const eligibility = opportunity.eligibility || opportunity.requirements?.other || null
 
+  const reminder = listingReminder({ path: `/opportunities/${opportunity._id}`, title: opportunity.title, deadline })
+  const gets: string[] = (opportunity.financial?.benefits?.length ? opportunity.financial.benefits : opportunity.pricing?.benefits) ?? []
+
   const checks = whoCanApply(opportunity)
   // Unlabelled points are the eligibility text itself, already shown in full.
   const eligibilityInCard = checks.length > 0 && !checks[0].label
-  // Listings with no clean points open with the full text instead of only headings.
-  const openText = checks.length === 0
+  // Too short to fold away: said in full, in the source's own words.
+  const eligibilityInFull = checks.length === 0 && typeof eligibility === 'string' && eligibility.length <= 320
 
   // Trust signals render only when the backend actually sends them — an unchecked
   // link must never be shown as a checked one.
@@ -194,28 +197,14 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
     </p>
   )
 
-  const similarRows = similar.map((row) => {
-    const rowAny = row as any
-    const closes = rowAny.dates?.applicationDeadline
-    return {
-      _id: row._id,
-      title: String(rowAny.title ?? 'Untitled'),
-      meta: money(rowAny.financial),
-      date: closes ? formatShortDate(closes) : null,
-    }
-  })
-
   return (
-    <ContentDetailShell
-      report={{ contentType: "opportunity", contentId: id }}
-      hero={
-        <DetailHero
-          compact
-          title={opportunity.title}
-          flyer={((opportunity as { image?: string | null }).image) ? { url: (opportunity as { image?: string | null }).image as string, site: applyHost(applyUrl) } : null}
-          subtitle={subtitle}
-        />
-      }
+    <ListingPage
+      kind="opportunity"
+      id={id}
+      hero={<ListingHero item={{ ...opportunity, type: 'opportunity' }} site={host} />}
+      title={opportunity.title}
+      subtitle={subtitle}
+      facts={opportunityFacts(opportunity)}
       action={applyButton}
       showActionBar={Boolean(applyUrl)}
       playlists={<ListingPlaylists type="opportunity" id={String(opportunity._id)} />}
@@ -228,23 +217,16 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
           likeCount={opportunity.metrics?.likeCount ?? 0}
           metrics={opportunity.metrics}
           onAddToPlaylist={() => setShowPlaylistModal(true)}
-          reminder={
-            closing && deadline ? (
-              <AddToCalendar
-                variant="button"
-                item={{ title: `Deadline: ${opportunity.title}`, url: `${getSiteUrl()}/opportunities/${opportunity._id}`, start: deadline, allDay: true }}
-              />
-            ) : null
-          }
+          reminder={reminder ? <AddToCalendar variant="button" item={reminder} /> : null}
         />
       }
-      rail={
-        similarRows.length > 0 ? (
-          <div className="rounded-[1.5rem] border border-border/70 bg-card/60 p-5">
-            <SimilarList items={similarRows} basePath="/opportunities" label="Similar, also open" />
-          </div>
-        ) : null
+      next={
+        <>
+          <Recommended kind="opportunity" id={opportunity._id} />
+          <MoreLikeThis kind="opportunity" items={similar} />
+        </>
       }
+      channels={<EngagementActions variant="channels" type="opportunities" id={id} />}
       overlays={
         <>
           <AddToPlaylistModal
@@ -265,31 +247,38 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
         </>
       }
     >
-      <CheckCard title="Who can apply" items={checks} />
+      <CheckCard title="Can you apply?" items={checks} />
+      {eligibilityInFull && (
+        <section>
+          <h2 className="mb-2 font-display text-[18px] font-bold leading-tight text-foreground">Can you apply?</h2>
+          <DetailProse>{eligibility}</DetailProse>
+        </section>
+      )}
+
+      {checks.length === 0 && !eligibilityInFull && opportunity.description && <Lead>{opportunity.description}</Lead>}
 
       <TrustBar parts={trustParts} />
 
       <FoldList>
+        {gets.length > 0 && (
+          <Fold label="What you get">
+            <BulletList items={gets} />
+          </Fold>
+        )}
+
         {opportunity.description && (
-          <Fold label={`About this ${noun}`} defaultOpen={openText}>
+          <Fold label={`About this ${noun}`}>
             <DetailProse>{opportunity.description}</DetailProse>
           </Fold>
         )}
 
-        {eligibility && !eligibilityInCard && (
-          <Fold label="Eligibility, word for word from the source" defaultOpen={openText}>
+        {eligibility && !eligibilityInCard && !eligibilityInFull && (
+          <Fold label="Eligibility, word for word from the source">
             <DetailProse>{eligibility}</DetailProse>
           </Fold>
         )}
 
-        {opportunity.financial?.benefits?.length > 0 && (
-          <Fold label="What you get">
-            <BulletList items={opportunity.financial.benefits} />
-          </Fold>
-        )}
-
-        {/* The deadline is under the action already; this is for the rest. */}
-        {(opportunity.dates?.startDate || opportunity.dates?.endDate || opportunity.dates?.duration) && (
+        {(deadline || opportunity.dates?.startDate || opportunity.dates?.endDate || opportunity.dates?.duration) && (
           <Fold label="Important dates">
             <FactList>
               {deadline && <Fact icon={RiTimeLine} label="Deadline">{formatDate(deadline)}</Fact>}
@@ -306,12 +295,12 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
           </Fold>
         )}
 
-        {/* The place is in the header; a street address is the part that is not. */}
-        {opportunity.location?.address && (
+        {/* The boxes name one place; this is for the others and the street. */}
+        {placeNeedsMore(opportunity.location) && (
           <Fold label="Location">
             <p className="text-[15px] text-muted-foreground">
               {place}
-              <span className="mt-1 block">{opportunity.location.address}</span>
+              {opportunity.location.address && <span className="mt-1 block">{opportunity.location.address}</span>}
             </p>
           </Fold>
         )}
@@ -322,17 +311,7 @@ function OpportunityPageContent({ id, initialOpportunity }: OpportunityPageProps
           </Fold>
         )}
       </FoldList>
-
-      {/* Phones read the related list inline; desktop gets it in the rail. */}
-      <SimilarList
-        items={similarRows}
-        basePath="/opportunities"
-        label="Similar, also open"
-        className="lg:hidden"
-      />
-
-      {id && <EngagementActions variant="channels" type="opportunities" id={id} />}
-    </ContentDetailShell>
+    </ListingPage>
   )
 }
 

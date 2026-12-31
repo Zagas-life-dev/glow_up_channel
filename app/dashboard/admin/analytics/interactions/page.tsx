@@ -17,6 +17,7 @@ import { toast } from "sonner"
 
 import { AdminShell } from "@/components/admin/admin-shell"
 import { AnalyticsTabs } from "@/components/admin/analytics-tabs"
+import { ReelTapsPanel } from "@/components/admin/reel-taps-panel"
 import { AdminEmpty, AdminSection, AdminSkeletonRows, AdminStat, AdminStatGrid } from "@/components/admin/ui"
 import { SegmentedTabs } from "@/components/provider/provider-ui"
 import { TYPE_PATH } from "@/lib/analytics/discovery"
@@ -171,6 +172,8 @@ export default function AdminInteractions() {
             icon={RiPlayCircleLine}
           />
         </AdminStatGrid>
+
+        <ReelTapsPanel reels={data?.reels} />
 
         <AdminSection title="Most tapped" description="Buttons and links, by what they say, where they are and on which page. Numbers and email addresses are never kept.">
           {loading && !data ? (

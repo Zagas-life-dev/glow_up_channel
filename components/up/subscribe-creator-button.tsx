@@ -32,6 +32,7 @@ export function SubscribeCreatorButton({
   size = "md",
   className,
   onSubscribed,
+  onCount,
 }: {
   creatorId: string
   initialCount?: number
@@ -39,6 +40,8 @@ export function SubscribeCreatorButton({
   className?: string
   /** Called after a subscribe; `alsoPlaylists` when their public lists were saved too. */
   onSubscribed?: (alsoPlaylists: boolean) => void
+  /** For a page that shows the count itself: called with it, and it is not drawn here. */
+  onCount?: (count: number) => void
 }) {
   const { user, isAuthenticated } = useAuth()
   const [state, setState] = useState<CreatorSubscription | null>(
@@ -59,7 +62,12 @@ export function SubscribeCreatorButton({
     }
   }, [allowed, creatorId, isAuthenticated])
 
-  const count = state?.subscriberCount ?? 0
+  const known = state?.subscriberCount
+  useEffect(() => {
+    if (known !== undefined) onCount?.(known)
+  }, [known, onCount])
+
+  const count = known ?? 0
   const label = count === 1 ? "1 subscriber" : `${formatCount(count)} subscribers`
   const height = size === "sm" ? "h-9 px-3 text-[13px]" : "h-11 px-4 text-sm"
 
@@ -104,7 +112,7 @@ export function SubscribeCreatorButton({
         <Button asChild type="button" className={cn(height, "bg-primary text-primary-foreground hover:bg-primary/90")}>
           <a href="/login">Subscribe</a>
         </Button>
-        <span className="text-[13px] tabular-nums text-muted-foreground">{label}</span>
+        {onCount ? null : <span className="text-[13px] tabular-nums text-muted-foreground">{label}</span>}
       </span>
     )
   }
@@ -134,7 +142,7 @@ export function SubscribeCreatorButton({
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      <span className="text-[13px] tabular-nums text-muted-foreground">{label}</span>
+      {onCount ? null : <span className="text-[13px] tabular-nums text-muted-foreground">{label}</span>}
     </span>
   )
 }

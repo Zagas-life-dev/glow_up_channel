@@ -28,19 +28,27 @@ export function listingZone(timeZone?: string | null): string {
   }
 }
 
+/**
+ * The zone to read a stored date in. Many deadlines are stored as 23:59 UTC, meaning "the
+ * end of that day": in Lagos that is already tomorrow, so those are read in UTC.
+ */
+export function dateZone(value: string | number, timeZone?: string | null): string {
+  return typeof value === "string" && /T23:59(:\d\d)?(\.\d+)?Z$/.test(value) ? "UTC" : listingZone(timeZone)
+}
+
 export const formatDate = (value: string, timeZone?: string | null) =>
   new Date(value).toLocaleDateString("en-US", {
     day: "numeric",
     month: "short",
     year: "numeric",
-    timeZone: listingZone(timeZone),
+    timeZone: dateZone(value, timeZone),
   })
 
 export const formatShortDate = (value: string, timeZone?: string | null) =>
   new Date(value).toLocaleDateString("en-US", {
     day: "numeric",
     month: "short",
-    timeZone: listingZone(timeZone),
+    timeZone: dateZone(value, timeZone),
   })
 
 /**
@@ -88,7 +96,7 @@ export function daysUntil(value?: string): number | null {
 
 /** "2026-12-31": the calendar day a moment falls on in the listing's zone. */
 function calendarDay(value: string | number, timeZone?: string | null): string {
-  return new Date(value).toLocaleDateString("en-CA", { timeZone: listingZone(timeZone) })
+  return new Date(value).toLocaleDateString("en-CA", { timeZone: dateZone(value, timeZone) })
 }
 
 /**

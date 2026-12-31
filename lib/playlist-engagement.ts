@@ -12,7 +12,6 @@
 
 import type { Playlist } from "@/contexts/playlist-context"
 import { getOrCreateAnonId } from "@/lib/anon-id"
-import { getContentCache, setContentCache } from "@/lib/content-cache-session"
 import { getFeedSessionSeed } from "@/lib/feed-session-seed"
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8080"
@@ -72,34 +71,50 @@ export async function fetchDiscoverPage(opts: {
   }
 }
 
+/** 500 lists: far past what is public today, and a stop if paging ever loops. */
+const MAX_DISCOVER_PAGES = 10
+const DISCOVER_FRESH_MS = 10 * 60 * 1000
+
 /**
- * Discover's session cache: every page loaded so far plus the cursor after it,
- * owned by one reader. Same lifetime as the For You cache — dropped on refresh,
- * which is also when the seed changes, so a cached order is never replayed under
- * a different seed.
+ * All of Discover for one reader, held in memory: gone on refresh, which is also when
+ * the seed changes, so an old order is never shown under a new one.
  */
-export function getCachedDiscover(viewerKey: string): DiscoverPage | null {
-  const cached = getContentCache<Playlist>("discover_playlists", { owner: viewerKey })
-  if (!cached?.items?.length) return null
-  return { playlists: cached.items, lastId: cached.lastId, hasMore: cached.hasMore ?? true }
+let discover: { viewerKey: string; at: number; lists: Playlist[] } | null = null
+let discoverLoad: { viewerKey: string; job: Promise<Playlist[]> } | null = null
+
+export function heldDiscover(viewerKey: string): Playlist[] | null {
+  return discover?.viewerKey === viewerKey && Date.now() - discover.at < DISCOVER_FRESH_MS ? discover.lists : null
 }
 
-export function cacheDiscover(viewerKey: string, page: DiscoverPage) {
-  setContentCache("discover_playlists", {
-    items: page.playlists,
-    lastId: page.lastId,
-    hasMore: page.hasMore,
-    owner: viewerKey,
+/** Every public list with something in it, in the server's order for this reader. */
+export function loadDiscover(viewerKey: string): Promise<Playlist[]> {
+  const held = heldDiscover(viewerKey)
+  if (held) return Promise.resolve(held)
+  if (discoverLoad?.viewerKey === viewerKey) return discoverLoad.job
+  const job = (async () => {
+    const seed = getFeedSessionSeed()
+    const byId = new Map<string, Playlist>()
+    let lastId: string | null = null
+    for (let n = 0; n < MAX_DISCOVER_PAGES; n++) {
+      const page: DiscoverPage = await fetchDiscoverPage({ seed, lastId, limit: 50 })
+      for (const list of page.playlists) if (list.itemCount > 0) byId.set(list._id, list)
+      lastId = page.lastId
+      if (!page.hasMore || !lastId) break
+    }
+    const lists = [...byId.values()]
+    discover = { viewerKey, at: Date.now(), lists }
+    return lists
+  })().finally(() => {
+    if (discoverLoad?.job === job) discoverLoad = null
   })
+  discoverLoad = { viewerKey, job }
+  return job
 }
 
-/** Warm page one of Discover for this reader, unless it is already warm. */
-export async function prefetchDiscover(viewerKey: string): Promise<void> {
-  if (getCachedDiscover(viewerKey)) return
-  const page = await fetchDiscoverPage({ seed: getFeedSessionSeed(), limit: 20 })
-  // A reader who opened Discover while this was in flight has already cached
-  // their own view of it; do not overwrite deeper pages with page one.
-  if (page.playlists.length && !getCachedDiscover(viewerKey)) cacheDiscover(viewerKey, page)
+export function patchDiscover(viewerKey: string, id: string, update: (list: Playlist) => Playlist): Playlist[] | null {
+  if (discover?.viewerKey !== viewerKey) return null
+  discover = { ...discover, lists: discover.lists.map((list) => (list._id === id ? update(list) : list)) }
+  return discover.lists
 }
 
 async function beacon(path: string, body: unknown = {}): Promise<boolean> {

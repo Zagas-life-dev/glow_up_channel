@@ -27,7 +27,6 @@ export type ContentCacheType =
   | "hub_events"
   | "hub_jobs"
   | "hub_resources"
-  | "discover_playlists"
 
 /** Must match CONTENT_CACHE_PREFIX in page-state-session so clear on refresh removes these keys */
 const PREFIX = "glowup_content_"

@@ -15,18 +15,19 @@ import GuestApplyButton from '@/components/guest-apply-button'
 import ContentDetailSkeleton from '@/components/skeletons/content-detail-skeleton'
 import ErrorState from '@/components/error-state'
 import AddToPlaylistModal from '@/components/add-to-playlist-modal'
+import { ListingHero } from '@/components/content-detail/listing-hero'
+import { ListingPage } from '@/components/content-detail/listing-page'
 import { ListingPlaylists } from '@/components/content-detail/listing-playlists'
-import { DetailHero } from '@/components/content-detail/detail-hero'
-import { ContentDetailShell } from '@/components/content-detail/detail-shell'
+import { MoreLikeThis } from '@/components/content-detail/more-like-this'
+import { Recommended } from '@/components/content-detail/recommended'
 import {
   ClosingNote,
   DetailProse,
-  DetailSection,
   Fact,
   FactList,
   Fold,
   FoldList,
-  SimilarList,
+  Lead,
   TagRow,
   WhyCard,
 } from '@/components/content-detail/sections'
@@ -38,6 +39,8 @@ import {
   locationLine,
   applyHost,
 } from '@/lib/content-detail/format'
+import { eventFacts, placeNeedsMore } from '@/lib/content-detail/facts'
+import { listingReminder } from '@/lib/content-detail/reminder'
 import { useContentRanking, useSimilarContent } from '@/hooks/use-content-detail'
 import { cleanUrl } from '@/lib/url-utils'
 import { useAuth } from '@/lib/auth-context'
@@ -47,7 +50,6 @@ import { formatListingPrice } from '@/lib/currency/listing-price'
 import { useOptionalTracker } from '@/contexts/tracker-context'
 import { markValueMoment } from '@/lib/push-ask'
 import { AddToCalendar } from '@/components/add-to-calendar'
-import { getSiteUrl } from '@/lib/site-url'
 
 type EventPageProps = {
   id: string
@@ -167,16 +169,14 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
     ? closingLine(registrationDate, { open: 'Registration closes', closed: 'Registration closed', timeZone })
     : closingLine(event.dates?.startDate, { open: 'Starts', closed: 'Started', timeZone })
 
-  const subtitle = [
-    event.organizer,
-    place,
-    // Said here only when the line under the button is about registration.
-    registrationDate && event.dates?.startDate ? `Starts ${formatShortDate(event.dates.startDate, timeZone)}` : null,
-    priceLine(event),
-    personalised && match !== null ? `${match}% match` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const subtitle = [event.organizer, personalised && match !== null ? `${match}% match` : null].filter(Boolean).join(' · ')
+  const reminder = listingReminder({
+    path: `/events/${event._id}`,
+    title: event.title,
+    deadline: registrationDate,
+    start: event.dates?.startDate,
+    end: event.dates?.endDate,
+  })
 
   const registerButton = !registrationUrl ? (
     <p className="py-4 text-center text-sm text-muted-foreground">
@@ -203,27 +203,16 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
     </Button>
   )
 
-  const similarRows = similar.map((row) => {
-    const rowAny = row as any
-    const starts = rowAny.dates?.startDate
-    return {
-      _id: row._id,
-      title: String(rowAny.title ?? 'Untitled'),
-      date: starts ? formatShortDate(starts) : null,
-    }
-  })
-
   return (
-    <ContentDetailShell
-      report={{ contentType: "event", contentId: id }}
-      hero={
-        <DetailHero
-          compact
-          title={event.title}
-          flyer={((event as { image?: string | null }).image) ? { url: (event as { image?: string | null }).image as string, site: applyHost(registrationUrl) } : null}
-          subtitle={subtitle}
-        />
-      }
+    <ListingPage
+      kind="event"
+      id={id}
+      hero={<ListingHero item={{ ...event, type: 'event' }} site={host} />}
+      title={event.title}
+      subtitle={subtitle}
+      facts={eventFacts(event)}
+      // The boxes hold the day; registration closing first is the date to act on.
+      factsNote={registrationDate && countsTo ? <ClosingNote line={countsTo} /> : null}
       action={registerButton}
       showActionBar={Boolean(registrationUrl) && registrationOpen}
       playlists={<ListingPlaylists type="event" id={String(event._id)} />}
@@ -236,28 +225,16 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
           likeCount={event.metrics?.likeCount ?? 0}
           metrics={event.metrics}
           onAddToPlaylist={() => setShowPlaylistModal(true)}
-          reminder={
-            registrationDate ? (
-              <AddToCalendar
-                variant="button"
-                item={{ title: `Register: ${event.title}`, url: `${getSiteUrl()}/events/${event._id}`, start: registrationDate, allDay: true }}
-              />
-            ) : event.dates?.startDate ? (
-              <AddToCalendar
-                variant="button"
-                item={{ title: event.title, url: `${getSiteUrl()}/events/${event._id}`, start: event.dates.startDate, end: event.dates.endDate ?? null }}
-              />
-            ) : null
-          }
+          reminder={reminder ? <AddToCalendar variant="button" item={reminder} /> : null}
         />
       }
-      rail={
-        similarRows.length > 0 ? (
-          <div className="rounded-[1.5rem] border border-border/70 bg-card/60 p-5">
-            <SimilarList items={similarRows} basePath="/events" label="Similar, also open" />
-          </div>
-        ) : null
+      next={
+        <>
+          <Recommended kind="event" id={event._id} />
+          <MoreLikeThis kind="event" items={similar} />
+        </>
       }
+      channels={<EngagementActions variant="channels" type="events" id={id} />}
       overlays={
         <>
           <AddToPlaylistModal
@@ -278,42 +255,43 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
         </>
       }
     >
-      {(event.dates?.startDate || event.dates?.endDate || event.dates?.registrationDeadline) && (
-        <DetailSection label="Schedule">
-          <FactList>
-            {event.dates.startDate && (
-              <Fact icon={RiCalendarLine} label="Start" iconClassName={ACCENT_ICON}>
-                {formatDateTime(event.dates.startDate, event.dates.timezone)}
-              </Fact>
-            )}
-            {event.dates.endDate && (
-              <Fact icon={RiCalendarLine} label="End" iconClassName={ACCENT_ICON}>
-                {formatDateTime(event.dates.endDate, event.dates.timezone)}
-              </Fact>
-            )}
-            {event.dates.registrationDeadline && (
-              <Fact icon={RiTimeLine} label="Registration" iconClassName={ACCENT_ICON}>
-                {formatDateTime(event.dates.registrationDeadline, event.dates.timezone)}
-                {!registrationOpen && (
-                  <Badge className="ml-2 border-0 bg-up-fill text-[10px] text-muted-foreground">Closed</Badge>
-                )}
-              </Fact>
-            )}
-            {event.dates.timezone && (
-              <Fact icon={RiTimeLine} label="Timezone" iconClassName={ACCENT_ICON}>
-                {event.dates.timezone}
-              </Fact>
-            )}
-          </FactList>
-        </DetailSection>
-      )}
-
-      {/* Events rarely carry requirements to lead with, so the description stays open. */}
+      {/* Events rarely carry requirements to lead with. */}
+      {event.description && <Lead>{event.description}</Lead>}
       <FoldList>
         {event.description && (
-          <Fold label="About this event" defaultOpen>
+          <Fold label="About this event">
             <DetailProse>{event.description}</DetailProse>
             {event.tags?.length > 0 && <TagRow tags={event.tags} className="mt-4" />}
+          </Fold>
+        )}
+
+        {(event.dates?.startDate || event.dates?.endDate || event.dates?.registrationDeadline) && (
+          <Fold label="Dates and times">
+            <FactList>
+              {event.dates.startDate && (
+                <Fact icon={RiCalendarLine} label="Start" iconClassName={ACCENT_ICON}>
+                  {formatDateTime(event.dates.startDate, event.dates.timezone)}
+                </Fact>
+              )}
+              {event.dates.endDate && (
+                <Fact icon={RiCalendarLine} label="End" iconClassName={ACCENT_ICON}>
+                  {formatDateTime(event.dates.endDate, event.dates.timezone)}
+                </Fact>
+              )}
+              {event.dates.registrationDeadline && (
+                <Fact icon={RiTimeLine} label="Registration" iconClassName={ACCENT_ICON}>
+                  {formatDateTime(event.dates.registrationDeadline, event.dates.timezone)}
+                  {!registrationOpen && (
+                    <Badge className="ml-2 border-0 bg-up-fill text-[10px] text-muted-foreground">Closed</Badge>
+                  )}
+                </Fact>
+              )}
+              {event.dates.timezone && (
+                <Fact icon={RiTimeLine} label="Timezone" iconClassName={ACCENT_ICON}>
+                  {event.dates.timezone}
+                </Fact>
+              )}
+            </FactList>
           </Fold>
         )}
 
@@ -388,12 +366,12 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
           </Fold>
         )}
 
-        {/* Place and price are in the header; a street address is the part that is not. */}
-        {event.location?.address && !event.location.isRemote && (
+        {/* The boxes name one place; this is for the others and the street. */}
+        {placeNeedsMore(event.location) && !event.location.isRemote && (
           <Fold label="Location">
             <p className="text-[15px] text-muted-foreground">
               {place}
-              <span className="mt-1 block">{event.location.address}</span>
+              {event.location.address && <span className="mt-1 block">{event.location.address}</span>}
             </p>
           </Fold>
         )}
@@ -404,17 +382,7 @@ function EventPageContent({ id, initialEvent }: EventPageProps) {
           </Fold>
         )}
       </FoldList>
-
-      {/* Phones read the related list inline; desktop gets it in the rail. */}
-      <SimilarList
-        items={similarRows}
-        basePath="/events"
-        label="Similar, also open"
-        className="lg:hidden"
-      />
-
-      {id && <EngagementActions variant="channels" type="events" id={id} />}
-    </ContentDetailShell>
+    </ListingPage>
   )
 }
 

@@ -114,7 +114,7 @@ export function ProfileStrengthStrip({ className }: { className?: string }) {
   if (pct >= 100) return null
   return (
     <a
-      href="/profile"
+      href={`/profile/${user._id}`}
       className={cn("flex items-center gap-3 rounded-[1.25rem] bg-card p-3 shadow-sm ring-1 ring-border/60 transition-colors hover:bg-up-fill", className)}
     >
       <span

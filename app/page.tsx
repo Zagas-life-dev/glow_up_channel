@@ -1,7 +1,11 @@
 import { JsonLd } from "@/components/seo/json-ld"
 import { buildFaqJsonLd } from "@/lib/seo/faq"
 import { HOME_SESSION_SCRIPT, HOME_SESSION_STYLE } from "@/lib/home-session"
+import { getLanding } from "@/lib/landing/build"
 import HomeGate from "./home-gate"
+
+/** The landing page is remade every ten minutes, so its listings and counts are real and it still opens at once. */
+export const revalidate = 600
 
 /**
  * Server shell for the home route.
@@ -12,7 +16,8 @@ import HomeGate from "./home-gate"
  * landing page, so its FAQ is emitted here — this is the copy answer engines
  * quote when asked what the platform is, who it serves, and what it costs.
  */
-export default function Page() {
+export default async function Page() {
+  const landing = await getLanding()
   return (
     <>
       <JsonLd data={buildFaqJsonLd()} />
@@ -20,7 +25,7 @@ export default function Page() {
           session hides the landing (members get their feed after auth). */}
       <script dangerouslySetInnerHTML={{ __html: HOME_SESSION_SCRIPT }} />
       <style>{HOME_SESSION_STYLE}</style>
-      <HomeGate />
+      <HomeGate landing={landing} />
     </>
   )
 }

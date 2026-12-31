@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Document, Page, pdfjs } from 'react-pdf'
 import { Button } from '@/components/ui/button'
-import ApiClient from '@/lib/api-client'
 import {
   RiArrowLeftSLine,
   RiArrowRightSLine,
   RiLoader4Line,
   RiErrorWarningLine,
+  RiCloseLine,
   RiFullscreenLine,
   RiFullscreenExitLine,
   RiZoomInLine,
@@ -16,7 +16,7 @@ import {
   RiAspectRatioLine,
   RiClockwise2Line,
 } from 'react-icons/ri'
-import { trackResourceProgress } from '@/lib/tracking'
+import { resourceSource } from '@/lib/resources/viewer-source'
 
 // Configure the pdf.js worker. The `new URL(..., import.meta.url)` form lets the
 // bundler (Turbopack/webpack) emit the worker as a local asset — no external CDN.
@@ -89,25 +89,10 @@ type ResourceViewerProps = {
   fileType?: string | null
   /** Total pages/slides if known up front (from the document's metadata). */
   initialPageCount?: number | null
-}
-
-/** The default source: a resource, read through the resource content proxy. */
-function resourceSource(resourceId: string): ViewerSource {
-  return {
-    id: resourceId,
-    loadContent: () => ApiClient.getResourceContentBlob(resourceId),
-    loadProgress: async () => {
-      const progress = await ApiClient.getResourceProgress(resourceId)
-      return progress?.page ?? null
-    },
-    saveProgress: (page, pageCount) => {
-      ApiClient.saveResourceProgress(resourceId, page, pageCount ?? undefined).catch(() => {})
-      // Secondary tier, throttled to once a minute inside trackResourceProgress:
-      // page turns fire far too often to report raw, and a minute of sustained
-      // reading is the unit that actually means someone sat down with the thing.
-      trackResourceProgress(resourceId)
-    },
-  }
+  /** Open at this page instead of the last one read. */
+  startPage?: number
+  /** Given: the reader is a full-screen layer over the page, and this shuts it. */
+  onClose?: () => void
 }
 
 export default function ResourceViewer({
@@ -115,6 +100,8 @@ export default function ResourceViewer({
   source,
   fileType,
   initialPageCount = null,
+  startPage,
+  onClose,
 }: ResourceViewerProps) {
   const isImage = IMAGE_FILE_TYPES.has(fileType ?? '')
 
@@ -127,13 +114,13 @@ export default function ResourceViewer({
 
   const [objectUrl, setObjectUrl] = useState<string | null>(null)
   const [numPages, setNumPages] = useState<number | null>(initialPageCount)
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useState(startPage ?? 1)
   const [pageInput, setPageInput] = useState('1')
   const [loadError, setLoadError] = useState(false)
   const [progressRestored, setProgressRestored] = useState(false)
   const [contentWidth, setContentWidth] = useState<number>(800)
   const [contentHeight, setContentHeight] = useState<number>(600)
-  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(Boolean(onClose))
 
   // Chrome-style view controls.
   const [zoom, setZoom] = useState(1)
@@ -146,6 +133,8 @@ export default function ResourceViewer({
 
   const contentRef = useRef<HTMLDivElement | null>(null)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** The save still waiting on that timer. */
+  const unsaved = useRef<(() => void) | null>(null)
   /** One wrapper per page, index = page - 1, for scroll position and jumps. */
   const pageRefs = useRef<(HTMLDivElement | null)[]>([])
   /** A page to scroll to once the document has laid out (restored progress). */
@@ -181,6 +170,11 @@ export default function ResourceViewer({
   // and not every source tracks progress).
   useEffect(() => {
     if (!activeSource) return
+    if (startPage) {
+      pendingJump.current = startPage
+      setProgressRestored(true)
+      return
+    }
     if (isImage || !activeSource.loadProgress) { setProgressRestored(true); return }
     let cancelled = false
     activeSource
@@ -195,7 +189,7 @@ export default function ResourceViewer({
       .catch(() => {})
       .finally(() => { if (!cancelled) setProgressRestored(true) })
     return () => { cancelled = true }
-  }, [activeSource, isImage])
+  }, [activeSource, isImage, startPage])
 
   // Keep the editable page box in sync with the actual page.
   useEffect(() => { setPageInput(String(page)) }, [page])
@@ -217,18 +211,23 @@ export default function ResourceViewer({
     return () => ro.disconnect()
   }, [isImage, isFullscreen])
 
+  const leaveFullscreen = useCallback(() => {
+    if (onClose) onClose()
+    else setIsFullscreen(false)
+  }, [onClose])
+
   // Lock background scroll + allow Escape to exit while fullscreen.
   useEffect(() => {
     if (!isFullscreen) return
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsFullscreen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') leaveFullscreen() }
     window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKey)
     }
-  }, [isFullscreen])
+  }, [isFullscreen, leaveFullscreen])
 
   // Persist reading progress (debounced, PDF/doc only).
   useEffect(() => {
@@ -236,9 +235,18 @@ export default function ResourceViewer({
     const save = activeSource?.saveProgress
     if (!save) return
     if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(() => save(page, numPages), 600)
+    const run = () => {
+      saveTimer.current = null
+      unsaved.current = null
+      save(page, numPages)
+    }
+    unsaved.current = run
+    saveTimer.current = setTimeout(run, 600)
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current) }
   }, [page, numPages, progressRestored, activeSource, isImage])
+
+  // Shut within that moment: the last page turned still counts.
+  useEffect(() => () => unsaved.current?.(), [])
 
   // Memoize so Document only reloads when the URL changes, not on page navigation.
   const fileProp = useMemo(
@@ -299,7 +307,7 @@ export default function ResourceViewer({
       el.removeEventListener('scroll', onScroll)
     }
   }, [isImage, objectUrl])
-  const toggleFullscreen = useCallback(() => setIsFullscreen((f) => !f), [])
+  const toggleFullscreen = useCallback(() => (isFullscreen ? leaveFullscreen() : setIsFullscreen(true)), [isFullscreen, leaveFullscreen])
   const zoomIn = useCallback(() => setZoom((z) => Math.min(ZOOM_MAX, Math.round((z + ZOOM_STEP) * 100) / 100)), [])
   const zoomOut = useCallback(() => setZoom((z) => Math.max(ZOOM_MIN, Math.round((z - ZOOM_STEP) * 100) / 100)), [])
   const toggleFit = useCallback(() => {
@@ -453,9 +461,10 @@ export default function ResourceViewer({
 
   if (loadError) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-up-xl border border-border bg-card py-16 text-center">
+      <div className={onClose ? 'fixed inset-0 z-[70] flex flex-col items-center justify-center gap-3 bg-page text-center' : 'flex flex-col items-center justify-center gap-3 rounded-up-xl border border-border bg-card py-16 text-center'}>
         <RiErrorWarningLine className="h-8 w-8 text-muted-foreground" />
         <p className="text-sm text-muted-foreground">Couldn&apos;t load this document. Please try again.</p>
+        {onClose && <Button type="button" variant="outline" onClick={onClose}>Close</Button>}
       </div>
     )
   }
@@ -534,10 +543,10 @@ export default function ResourceViewer({
             variant="ghost"
             size="icon"
             onClick={toggleFullscreen}
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            aria-label={onClose ? 'Close the reader' : isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
             className={iconBtn}
           >
-            {isFullscreen ? <RiFullscreenExitLine className="h-5 w-5" /> : <RiFullscreenLine className="h-5 w-5" />}
+            {onClose ? <RiCloseLine className="h-6 w-6" /> : isFullscreen ? <RiFullscreenExitLine className="h-5 w-5" /> : <RiFullscreenLine className="h-5 w-5" />}
           </Button>
         </div>
       </div>

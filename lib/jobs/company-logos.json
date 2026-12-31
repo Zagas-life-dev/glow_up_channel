@@ -1,0 +1,1238 @@
+{
+ "100pay": {
+  "file": "100pay.webp",
+  "tile": "#fde2e6",
+  "blend": true
+ },
+ "20four7va": {
+  "file": "20four7va.webp",
+  "tile": "#e0f0fb"
+ },
+ "ab microfinance bank": {
+  "file": "ab-microfinance-bank.webp",
+  "tile": "#def1f9"
+ },
+ "abbey bank": {
+  "file": "abbey-bank.webp",
+  "tile": "#fde4e5",
+  "blend": true
+ },
+ "abbey mortgage bank": {
+  "file": "abbey-mortgage-bank.webp",
+  "tile": "#fde4e5",
+  "blend": true
+ },
+ "accurex leadership management consultants": {
+  "file": "accurex-leadership-management-consultants.webp",
+  "tile": "#dee1e6"
+ },
+ "adept systems": {
+  "file": "adept-systems.webp",
+  "tile": "#f1f8f0",
+  "blend": true
+ },
+ "africa fleet management solution": {
+  "file": "africa-fleet-management-solution.webp",
+  "tile": "#deedf8"
+ },
+ "africa nazarene university": {
+  "file": "africa-nazarene-university.webp",
+  "tile": "#fef0f1"
+ },
+ "african languages lab": {
+  "file": "african-languages-lab.webp",
+  "tile": "#fce3e4"
+ },
+ "african management institute": {
+  "file": "african-management-institute.webp",
+  "tile": "#fef3e6",
+  "blend": true
+ },
+ "afrisource hub": {
+  "file": "afrisource-hub.webp",
+  "tile": "#eef6f3",
+  "blend": true
+ },
+ "aga khan university hospital": {
+  "file": "aga-khan-university-hospital.webp",
+  "tile": "#e9f5ef",
+  "blend": true
+ },
+ "agl": {
+  "file": "agl.webp",
+  "tile": "#e1e4e9",
+  "blend": true
+ },
+ "ahmednasir abdullahi advocates": {
+  "file": "ahmednasir-abdullahi-advocates.webp",
+  "tile": "#e0e5e9",
+  "blend": true
+ },
+ "apoconsult solutions": {
+  "file": "apoconsult-solutions.webp",
+  "tile": "#fdfce4"
+ },
+ "aqiq solutions": {
+  "file": "aqiq-solutions.webp",
+  "tile": "#deedf6"
+ },
+ "aradel holdings": {
+  "file": "aradel-holdings.webp",
+  "tile": "#f5dee0"
+ },
+ "aspire lending": {
+  "file": "aspire-lending.webp",
+  "tile": "#f1f9e7"
+ },
+ "association of manufacturers": {
+  "file": "association-of-manufacturers.webp",
+  "tile": "#f5f0e4"
+ },
+ "avetium outsourcing": {
+  "file": "avetium-outsourcing.webp",
+  "tile": "#fceae3",
+  "blend": true
+ },
+ "awjai": {
+  "file": "awjai.webp",
+  "tile": "#f0e3ee"
+ },
+ "axra": {
+  "file": "axra.webp",
+  "tile": "#e0e2f8"
+ },
+ "baker hughes": {
+  "file": "baker-hughes.webp",
+  "tile": "#e3edeb"
+ },
+ "besca engineering company": {
+  "file": "besca-engineering-company.webp",
+  "tile": "#e4f5eb",
+  "blend": true
+ },
+ "bidii credit": {
+  "file": "bidii-credit.webp",
+  "tile": "#0b1233"
+ },
+ "black horse care": {
+  "file": "black-horse-care.webp",
+  "tile": "#e0f5ef"
+ },
+ "black wall street": {
+  "file": "black-wall-street.webp",
+  "tile": "#f9e7e8"
+ },
+ "bourbon interoil": {
+  "file": "bourbon-interoil.webp",
+  "tile": "#fadfde"
+ },
+ "bridge talent management": {
+  "file": "bridge-talent-management.webp",
+  "tile": "#e3ecfe"
+ },
+ "brilliant esystems": {
+  "file": "brilliant-esystems.webp",
+  "tile": "#deeee4",
+  "blend": true
+ },
+ "britam asset managers": {
+  "file": "britam-asset-managers.webp",
+  "tile": "#deeef7"
+ },
+ "burn": {
+  "file": "burn.webp",
+  "tile": "#feefdf"
+ },
+ "cardinalstone partners": {
+  "file": "cardinalstone-partners.webp",
+  "tile": "#0b1233"
+ },
+ "cardinalstone pensions": {
+  "file": "cardinalstone-pensions.webp",
+  "tile": "#0b1233"
+ },
+ "career options africa": {
+  "file": "career-options-africa.webp",
+  "tile": "#f1f9e2"
+ },
+ "carlcare development": {
+  "file": "carlcare-development.webp",
+  "tile": "#dee9f2"
+ },
+ "catholic relief": {
+  "file": "catholic-relief.webp",
+  "tile": "#dfe7f0",
+  "blend": true
+ },
+ "catholic relief services": {
+  "file": "catholic-relief-services.webp",
+  "tile": "#dfe7f0",
+  "blend": true
+ },
+ "cdl": {
+  "file": "cdl.webp",
+  "tile": "#ebe4f1"
+ },
+ "cdl human resource": {
+  "file": "cdl-human-resource.webp",
+  "tile": "#ebe4f1",
+  "blend": true
+ },
+ "cfao mobility": {
+  "file": "cfao-mobility.webp",
+  "tile": "#f8e3e5"
+ },
+ "chancen international": {
+  "file": "chancen-international.webp",
+  "tile": "#f2f9e7"
+ },
+ "chordpoint group": {
+  "file": "chordpoint-group.webp",
+  "tile": "#dee1e6"
+ },
+ "christian health association of": {
+  "file": "christian-health-association-of.webp",
+  "tile": "#e4e4ef"
+ },
+ "cifman college": {
+  "file": "cifman-college.webp",
+  "tile": "#0b1233"
+ },
+ "clinton health access initiative": {
+  "file": "clinton-health-access-initiative.webp",
+  "tile": "#e3e6eb"
+ },
+ "community health impact coalition": {
+  "file": "community-health-impact-coalition.webp",
+  "tile": "#f1edfa"
+ },
+ "coreline project solutions": {
+  "file": "coreline-project-solutions.webp",
+  "tile": "#0d1d2f"
+ },
+ "cowrywise": {
+  "file": "cowrywise.webp",
+  "tile": "#deebfe"
+ },
+ "crown interactive": {
+  "file": "crown-interactive.webp",
+  "tile": "#f3e3e4"
+ },
+ "dangote industries": {
+  "file": "dangote-industries.webp",
+  "tile": "#0b1233"
+ },
+ "dealeva": {
+  "file": "dealeva.webp",
+  "tile": "#fff4de"
+ },
+ "deloitte consulting": {
+  "file": "deloitte-consulting.webp",
+  "tile": "#eff6e1"
+ },
+ "diamond trust bank": {
+  "file": "diamond-trust-bank.webp",
+  "tile": "#fae4e2"
+ },
+ "digital virgo": {
+  "file": "digital-virgo.webp",
+  "tile": "#fcdeed"
+ },
+ "dios dlite": {
+  "file": "dios-dlite.webp",
+  "tile": "#ffdeeb"
+ },
+ "dixcover hub": {
+  "file": "dixcover-hub.webp",
+  "tile": "#f8f0f6",
+  "blend": true
+ },
+ "dobic health": {
+  "file": "dobic-health.webp",
+  "tile": "#07a4c3"
+ },
+ "döhler": {
+  "file": "do-hler.webp",
+  "tile": "#deeee6"
+ },
+ "dokitami": {
+  "file": "dokitami.webp",
+  "tile": "#0b1233"
+ },
+ "dotmac technologies": {
+  "file": "dotmac-technologies.webp",
+  "tile": "#e2ecdf",
+  "blend": true
+ },
+ "durham international school": {
+  "file": "durham-international-school.webp",
+  "tile": "#0b1233"
+ },
+ "durham international schools": {
+  "file": "durham-international-schools.webp",
+  "tile": "#0b1233"
+ },
+ "dynasty africa": {
+  "file": "dynasty-africa.webp",
+  "tile": "#0b1233"
+ },
+ "economic summit group": {
+  "file": "economic-summit-group.webp",
+  "tile": "#e9f6ef"
+ },
+ "edazytech integrated services": {
+  "file": "edazytech-integrated-services.webp",
+  "tile": "#e7e4ed"
+ },
+ "edgegate homes": {
+  "file": "edgegate-homes.webp",
+  "tile": "#000000"
+ },
+ "elite interactive": {
+  "file": "elite-interactive.webp",
+  "tile": "#e5eff8"
+ },
+ "elizabeth glaser": {
+  "file": "elizabeth-glaser.webp",
+  "tile": "#e7f0ee"
+ },
+ "energy transition africa": {
+  "file": "energy-transition-africa.webp",
+  "tile": "#f5ecd4"
+ },
+ "equity bank": {
+  "file": "equity-bank.webp",
+  "tile": "#fdf6e9",
+  "blend": true
+ },
+ "erecruiter": {
+  "file": "erecruiter.webp",
+  "tile": "#e4f1ea",
+  "blend": true
+ },
+ "ernst young": {
+  "file": "ernst-young.webp",
+  "tile": "#fffcde"
+ },
+ "everkind": {
+  "file": "everkind.webp",
+  "tile": "#0e222b"
+ },
+ "everkind healthcare": {
+  "file": "everkind-healthcare.webp",
+  "tile": "#0e222b"
+ },
+ "excelon": {
+  "file": "excelon.webp",
+  "tile": "#e0edf3"
+ },
+ "farmcas": {
+  "file": "farmcas.webp",
+  "tile": "#edf5e7"
+ },
+ "fatgbems petroleum company": {
+  "file": "fatgbems-petroleum-company.webp",
+  "tile": "#efe0e0"
+ },
+ "fincra": {
+  "file": "fincra.webp",
+  "tile": "#ede5ff"
+ },
+ "first bank": {
+  "file": "first-bank.webp",
+  "tile": "#dee5eb"
+ },
+ "first bank of": {
+  "file": "first-bank-of.webp",
+  "tile": "#dee5eb"
+ },
+ "first ibam group": {
+  "file": "first-ibam-group.webp",
+  "tile": "#dee5eb"
+ },
+ "firstbank": {
+  "file": "firstbank.webp",
+  "tile": "#dee5eb"
+ },
+ "firstcap": {
+  "file": "firstcap.webp",
+  "tile": "#e0e4e8"
+ },
+ "flexi personnel": {
+  "file": "flexi-personnel.webp",
+  "tile": "#f4f8e0"
+ },
+ "flour mills of": {
+  "file": "flour-mills-of.webp",
+  "tile": "#e1efe7"
+ },
+ "flynaija": {
+  "file": "flynaija.webp",
+  "tile": "#def0e8"
+ },
+ "forum for african women educationalists": {
+  "file": "forum-for-african-women-educationalists.webp",
+  "tile": "#e2e2eb"
+ },
+ "frank management consult": {
+  "file": "frank-management-consult.webp",
+  "tile": "#ebf2f9"
+ },
+ "fsd africa": {
+  "file": "fsd-africa.webp",
+  "tile": "#f2f7e6"
+ },
+ "fundquest finance company": {
+  "file": "fundquest-finance-company.webp",
+  "tile": "#004cab"
+ },
+ "g prest imperial": {
+  "file": "g-prest-imperial.webp",
+  "tile": "#fcfaf4",
+  "blend": true
+ },
+ "gao tek": {
+  "file": "gao-tek.webp",
+  "tile": "#dfe8ed"
+ },
+ "generations techzone": {
+  "file": "generations-techzone.webp",
+  "tile": "#def3fd"
+ },
+ "genesis analytics": {
+  "file": "genesis-analytics.webp",
+  "tile": "#edf4e8"
+ },
+ "givedirectly": {
+  "file": "givedirectly.webp",
+  "tile": "#e1eae5"
+ },
+ "gleeworld pharmacy": {
+  "file": "gleeworld-pharmacy.webp",
+  "tile": "#0b1233"
+ },
+ "goldmount construction": {
+  "file": "goldmount-construction.webp",
+  "tile": "#263846"
+ },
+ "grandville medical laser": {
+  "file": "grandville-medical-laser.webp",
+  "tile": "#e3e1ec"
+ },
+ "homes universal": {
+  "file": "homes-universal.webp",
+  "tile": "#e1e6ec"
+ },
+ "honeywell": {
+  "file": "honeywell.webp",
+  "tile": "#fcdede"
+ },
+ "hoppr technologies": {
+  "file": "hoppr-technologies.webp",
+  "tile": "#e1eafc",
+  "blend": true
+ },
+ "i mandi agency": {
+  "file": "i-mandi-agency.webp",
+  "tile": "#e0e1fe"
+ },
+ "ignite energy access": {
+  "file": "ignite-energy-access.webp",
+  "tile": "#0b1233"
+ },
+ "inclusive futures initiative": {
+  "file": "inclusive-futures-initiative.webp",
+  "tile": "#0b1233"
+ },
+ "infinity tyres": {
+  "file": "infinity-tyres.webp",
+  "tile": "#0b1233"
+ },
+ "influx": {
+  "file": "influx.webp",
+  "tile": "#ffe7de"
+ },
+ "institute of supplies examination board": {
+  "file": "institute-of-supplies-examination-board.webp",
+  "tile": "#0b1233"
+ },
+ "intech automation intelligence": {
+  "file": "intech-automation-intelligence.webp",
+  "tile": "#deeef7"
+ },
+ "interactive resource management": {
+  "file": "interactive-resource-management.webp",
+  "tile": "#fde2e3"
+ },
+ "international breweries": {
+  "file": "international-breweries.webp",
+  "tile": "#f9f0f1"
+ },
+ "international institute of tropical agriculture": {
+  "file": "international-institute-of-tropical-agriculture.webp",
+  "tile": "#dee5e3"
+ },
+ "international monetary fund": {
+  "file": "international-monetary-fund.webp",
+  "tile": "#e5edf6"
+ },
+ "international rescue committee": {
+  "file": "international-rescue-committee.webp",
+  "tile": "#fcc72e"
+ },
+ "internet solutions": {
+  "file": "internet-solutions.webp",
+  "tile": "#fae2e1"
+ },
+ "irex": {
+  "file": "irex.webp",
+  "tile": "#e0e9e9"
+ },
+ "irtus consolidated": {
+  "file": "irtus-consolidated.webp",
+  "tile": "#0b1233"
+ },
+ "jacaranda health": {
+  "file": "jacaranda-health.webp",
+  "tile": "#0b1233"
+ },
+ "jambojet": {
+  "file": "jambojet.webp",
+  "tile": "#ff007a"
+ },
+ "jargon hive collective": {
+  "file": "jargon-hive-collective.webp",
+  "tile": "#a8a8a8"
+ },
+ "jiji ng": {
+  "file": "jiji-ng.webp",
+  "tile": "#e5f5e5",
+  "blend": true
+ },
+ "juwa tech": {
+  "file": "juwa-tech.webp",
+  "tile": "#dfe6e4"
+ },
+ "kam pharmacy": {
+  "file": "kam-pharmacy.webp",
+  "tile": "#70b6ac"
+ },
+ "kca university": {
+  "file": "kca-university.webp",
+  "tile": "#e1e4e9"
+ },
+ "kempinski hotels s a": {
+  "file": "kempinski-hotels-s-a.webp",
+  "tile": "#010f2a"
+ },
+ "kericho gold": {
+  "file": "kericho-gold.webp",
+  "tile": "#dee8e7"
+ },
+ "kinangop dairy": {
+  "file": "kinangop-dairy.webp",
+  "tile": "#def5ea"
+ },
+ "kisumu medical education trust": {
+  "file": "kisumu-medical-education-trust.webp",
+  "tile": "#274391"
+ },
+ "kleenol": {
+  "file": "kleenol.webp",
+  "tile": "#e3e4ec",
+  "blend": true
+ },
+ "kpmg": {
+  "file": "kpmg.webp",
+  "tile": "#dee4f0"
+ },
+ "kwikport africa": {
+  "file": "kwikport-africa.webp",
+  "tile": "#e0e5ed"
+ },
+ "label store": {
+  "file": "label-store.webp",
+  "tile": "#dee9f2"
+ },
+ "life spring development foundation": {
+  "file": "life-spring-development-foundation.webp",
+  "tile": "#ebf4eb"
+ },
+ "lifestyle management": {
+  "file": "lifestyle-management.webp",
+  "tile": "#e7f0ea"
+ },
+ "lington bernie consulting": {
+  "file": "lington-bernie-consulting.webp",
+  "tile": "#dfe0e4"
+ },
+ "liquor square": {
+  "file": "liquor-square.webp",
+  "tile": "#e0e4ea"
+ },
+ "locator ng": {
+  "file": "locator-ng.webp",
+  "tile": "#ffa805"
+ },
+ "luton hospital": {
+  "file": "luton-hospital.webp",
+  "tile": "#e1f4e8"
+ },
+ "m kopa solar": {
+  "file": "m-kopa-solar.webp",
+  "tile": "#e8f6e7"
+ },
+ "mainland group": {
+  "file": "mainland-group.webp",
+  "tile": "#ffebde"
+ },
+ "marbleclear": {
+  "file": "marbleclear.webp",
+  "tile": "#deedec"
+ },
+ "marie stopes international": {
+  "file": "marie-stopes-international.webp",
+  "tile": "#def5fd"
+ },
+ "marriott international": {
+  "file": "marriott-international.webp",
+  "tile": "#dfe0e4"
+ },
+ "match agency": {
+  "file": "match-agency.webp",
+  "tile": "#f1ecfe"
+ },
+ "maticline industries": {
+  "file": "maticline-industries.webp",
+  "tile": "#fde6de"
+ },
+ "medical research institute": {
+  "file": "medical-research-institute.webp",
+  "tile": "#def4fb"
+ },
+ "medics partners": {
+  "file": "medics-partners.webp",
+  "tile": "#dee1ef"
+ },
+ "medics partners multi specialist": {
+  "file": "medics-partners-multi-specialist.webp",
+  "tile": "#dee1ef"
+ },
+ "metrics management consultants": {
+  "file": "metrics-management-consultants.webp",
+  "tile": "#dfeef8"
+ },
+ "mga schools": {
+  "file": "mga-schools.webp",
+  "tile": "#fcf4e4"
+ },
+ "miller company advocates": {
+  "file": "miller-company-advocates.webp",
+  "tile": "#e4e4ee",
+  "blend": true
+ },
+ "mogo finance": {
+  "file": "mogo-finance.webp",
+  "tile": "#eef6de"
+ },
+ "moko home living": {
+  "file": "moko-home-living.webp",
+  "tile": "#feefe2"
+ },
+ "money africa": {
+  "file": "money-africa.webp",
+  "tile": "#30656f"
+ },
+ "mono": {
+  "file": "mono.webp",
+  "tile": "#fef5f9"
+ },
+ "mpia": {
+  "file": "mpia.webp",
+  "tile": "#e4f1f0",
+  "blend": true
+ },
+ "msc shipmanagement": {
+  "file": "msc-shipmanagement.webp",
+  "tile": "#dfe0e4"
+ },
+ "msg": {
+  "file": "msg.webp",
+  "tile": "#e8eff5",
+  "blend": true
+ },
+ "msmetics": {
+  "file": "msmetics.webp",
+  "tile": "#0b1233"
+ },
+ "msvl group": {
+  "file": "msvl-group.webp",
+  "tile": "#dedef0"
+ },
+ "my haire concierge": {
+  "file": "my-haire-concierge.webp",
+  "tile": "#dfe0e4"
+ },
+ "myjobmag": {
+  "file": "myjobmag.webp",
+  "tile": "#fef1e4"
+ },
+ "nariana enterprises": {
+  "file": "nariana-enterprises.webp",
+  "tile": "#fdeee4"
+ },
+ "narok county public service board": {
+  "file": "narok-county-public-service-board.webp",
+  "tile": "#fde1e3",
+  "blend": true
+ },
+ "nature conservancy": {
+  "file": "nature-conservancy.webp",
+  "tile": "#dedee6"
+ },
+ "nestlé": {
+  "file": "nestle.webp",
+  "tile": "#dfe0e4",
+  "blend": true
+ },
+ "nestlé central west africa region s": {
+  "file": "nestle-central-west-africa-region-s.webp",
+  "tile": "#dfe0e4",
+  "blend": true
+ },
+ "nests nails": {
+  "file": "nests-nails.webp",
+  "tile": "#e0e4e9"
+ },
+ "nestvest": {
+  "file": "nestvest.webp",
+  "tile": "#f6f1e9"
+ },
+ "network international": {
+  "file": "network-international.webp",
+  "tile": "#deecf5"
+ },
+ "nexus staffing solutions": {
+  "file": "nexus-staffing-solutions.webp",
+  "tile": "#fdeedd",
+  "blend": true
+ },
+ "nigerian bottling company": {
+  "file": "nigerian-bottling-company.webp",
+  "tile": "#fce2e3"
+ },
+ "nipco": {
+  "file": "nipco.webp",
+  "tile": "#fedede"
+ },
+ "nogic jqs": {
+  "file": "nogic-jqs.webp",
+  "tile": "#e0ece1"
+ },
+ "nomadic coffee": {
+  "file": "nomadic-coffee.webp",
+  "tile": "#0b1233"
+ },
+ "norrenberger financial group": {
+  "file": "norrenberger-financial-group.webp",
+  "tile": "#feeae5"
+ },
+ "oando": {
+  "file": "oando.webp",
+  "tile": "#e5e0ed"
+ },
+ "odixcity consulting": {
+  "file": "odixcity-consulting.webp",
+  "tile": "#ede4f3"
+ },
+ "oecd": {
+  "file": "oecd.webp",
+  "tile": "#e0ecfe",
+  "blend": true
+ },
+ "ofa": {
+  "file": "ofa.webp",
+  "tile": "#0b1233"
+ },
+ "ohl workforce solutions": {
+  "file": "ohl-workforce-solutions.webp",
+  "tile": "#e7f4f9"
+ },
+ "one acre fund": {
+  "file": "one-acre-fund.webp",
+  "tile": "#e3efeb",
+  "blend": true
+ },
+ "oracom group": {
+  "file": "oracom-group.webp",
+  "tile": "#f1f5fb"
+ },
+ "orchid hr outsourcing": {
+  "file": "orchid-hr-outsourcing.webp",
+  "tile": "#dfe0e4"
+ },
+ "oxgital": {
+  "file": "oxgital.webp",
+  "tile": "#edebe4"
+ },
+ "pack n pay": {
+  "file": "pack-n-pay.webp",
+  "tile": "#e2ecf6"
+ },
+ "palladium international": {
+  "file": "palladium-international.webp",
+  "tile": "#dfe0e4"
+ },
+ "pavago": {
+  "file": "pavago.webp",
+  "tile": "#dfe8f8",
+  "blend": true
+ },
+ "peanut technologies": {
+  "file": "peanut-technologies.webp",
+  "tile": "#fdf2e1"
+ },
+ "peridot forte solutions consulting": {
+  "file": "peridot-forte-solutions-consulting.webp",
+  "tile": "#e5e5de"
+ },
+ "pjek enterprise": {
+  "file": "pjek-enterprise.webp",
+  "tile": "#e5e5f9"
+ },
+ "placid health": {
+  "file": "placid-health.webp",
+  "tile": "#fef4ef"
+ },
+ "plan international": {
+  "file": "plan-international.webp",
+  "tile": "#0471ce"
+ },
+ "policy innovation centre": {
+  "file": "policy-innovation-centre.webp",
+  "tile": "#fef9de"
+ },
+ "population services international": {
+  "file": "population-services-international.webp",
+  "tile": "#ecf4e7"
+ },
+ "prince o j global services": {
+  "file": "prince-o-j-global-services.webp",
+  "tile": "#f0e3e6"
+ },
+ "productive playhouse": {
+  "file": "productive-playhouse.webp",
+  "tile": "#dfe0e4"
+ },
+ "public service commission": {
+  "file": "public-service-commission.webp",
+  "tile": "#fef4df"
+ },
+ "q sourcing servtec group": {
+  "file": "q-sourcing-servtec-group.webp",
+  "tile": "#e0edf0"
+ },
+ "ramco group": {
+  "file": "ramco-group.webp",
+  "tile": "#fde4e1"
+ },
+ "rc trust": {
+  "file": "rc-trust.webp",
+  "tile": "#e1e6f1"
+ },
+ "recare": {
+  "file": "recare.webp",
+  "tile": "#f0f1e7",
+  "blend": true
+ },
+ "recommended places": {
+  "file": "recommended-places.webp",
+  "tile": "#dfe0e4",
+  "blend": true
+ },
+ "reeds africa consult": {
+  "file": "reeds-africa-consult.webp",
+  "tile": "#fce3e3"
+ },
+ "refin homes": {
+  "file": "refin-homes.webp",
+  "tile": "#fffbe0"
+ },
+ "remoting work": {
+  "file": "remoting-work.webp",
+  "tile": "#e3f5df"
+ },
+ "ren san co": {
+  "file": "ren-san-co.webp",
+  "tile": "#e1f1e0"
+ },
+ "rethinking economic futures for africa": {
+  "file": "rethinking-economic-futures-for-africa.webp",
+  "tile": "#e7eee5"
+ },
+ "rexox integrated services": {
+  "file": "rexox-integrated-services.webp",
+  "tile": "#e7f2eb"
+ },
+ "rise academy": {
+  "file": "rise-academy.webp",
+  "tile": "#dff2f3",
+  "blend": true
+ },
+ "rock investment bank": {
+  "file": "rock-investment-bank.webp",
+  "tile": "#fbf6ec",
+  "blend": true
+ },
+ "sahara group": {
+  "file": "sahara-group.webp",
+  "tile": "#f0e8e9",
+  "blend": true
+ },
+ "sany": {
+  "file": "sany.webp",
+  "tile": "#fde1e3",
+  "blend": true
+ },
+ "sap": {
+  "file": "sap.webp",
+  "tile": "#def4fc"
+ },
+ "save the children": {
+  "file": "save-the-children.webp",
+  "tile": "#fae3e1"
+ },
+ "scale army careers": {
+  "file": "scale-army-careers.webp",
+  "tile": "#dfe0e4",
+  "blend": true
+ },
+ "schlumberger": {
+  "file": "schlumberger.webp",
+  "tile": "#dee0fa"
+ },
+ "sea faj consults": {
+  "file": "sea-faj-consults.webp",
+  "tile": "#fcf0e5"
+ },
+ "shell companies in": {
+  "file": "shell-companies-in.webp",
+  "tile": "#fff9df"
+ },
+ "sherpaverse": {
+  "file": "sherpaverse.webp",
+  "tile": "#000000"
+ },
+ "skyline university": {
+  "file": "skyline-university.webp",
+  "tile": "#f9e3e4"
+ },
+ "slb": {
+  "file": "slb.webp",
+  "tile": "#dee0fa"
+ },
+ "smartmrs": {
+  "file": "smartmrs.webp",
+  "tile": "#e1e4f6"
+ },
+ "sote hub": {
+  "file": "sote-hub.webp",
+  "tile": "#f7ece2",
+  "blend": true
+ },
+ "springpet homes": {
+  "file": "springpet-homes.webp",
+  "tile": "#dee5ea"
+ },
+ "standard bank group": {
+  "file": "standard-bank-group.webp",
+  "tile": "#dee4f4"
+ },
+ "stanford university": {
+  "file": "stanford-university.webp",
+  "tile": "#f0e1e1"
+ },
+ "sterling bank": {
+  "file": "sterling-bank.webp",
+  "tile": "#fae2e2"
+ },
+ "stresert": {
+  "file": "stresert.webp",
+  "tile": "#e1f9fc"
+ },
+ "summit human resource marketing consultant": {
+  "file": "summit-human-resource-marketing-consultant.webp",
+  "tile": "#dedfe9",
+  "blend": true
+ },
+ "summit recruitment search": {
+  "file": "summit-recruitment-search.webp",
+  "tile": "#dee9f2",
+  "blend": true
+ },
+ "sun king": {
+  "file": "sun-king.webp",
+  "tile": "#0b1233"
+ },
+ "sundry foods": {
+  "file": "sundry-foods.webp",
+  "tile": "#fff3e1"
+ },
+ "swiss belhotel international": {
+  "file": "swiss-belhotel-international.webp",
+  "tile": "#fee8e4"
+ },
+ "swisscontact": {
+  "file": "swisscontact.webp",
+  "tile": "#dee7ee"
+ },
+ "t o n corporate services": {
+  "file": "t-o-n-corporate-services.webp",
+  "tile": "#e0e4e9",
+  "blend": true
+ },
+ "taiwan ministry of education": {
+  "file": "taiwan-ministry-of-education.webp",
+  "tile": "#e4f6f9"
+ },
+ "talentforge solutions": {
+  "file": "talentforge-solutions.webp",
+  "tile": "#020242"
+ },
+ "taremtec": {
+  "file": "taremtec.webp",
+  "tile": "#e1e3eb"
+ },
+ "tati agency": {
+  "file": "tati-agency.webp",
+  "tile": "#feebdf",
+  "blend": true
+ },
+ "tatu city": {
+  "file": "tatu-city.webp",
+  "tile": "#285125"
+ },
+ "techbok institute": {
+  "file": "techbok-institute.webp",
+  "tile": "#dfe9f5",
+  "blend": true
+ },
+ "technoserve": {
+  "file": "technoserve.webp",
+  "tile": "#def5f5"
+ },
+ "teleperformance": {
+  "file": "teleperformance.webp",
+  "tile": "#dfe0e4",
+  "blend": true
+ },
+ "the alternative bank": {
+  "file": "the-alternative-bank.webp",
+  "tile": "#0b1233"
+ },
+ "the coca cola company": {
+  "file": "the-coca-cola-company.webp",
+  "tile": "#dfe0e4"
+ },
+ "the inscribe agency": {
+  "file": "the-inscribe-agency.webp",
+  "tile": "#243666"
+ },
+ "the new practice": {
+  "file": "the-new-practice.webp",
+  "tile": "#f0e1e2"
+ },
+ "the playpin school": {
+  "file": "the-playpin-school.webp",
+  "tile": "#dee0e8",
+  "blend": true
+ },
+ "thinkbusiness africa": {
+  "file": "thinkbusiness-africa.webp",
+  "tile": "#fce3e3",
+  "blend": true
+ },
+ "tnp": {
+  "file": "tnp.webp",
+  "tile": "#f0e1e2"
+ },
+ "together for girls": {
+  "file": "together-for-girls.webp",
+  "tile": "#e1f1f9"
+ },
+ "topgy systems management consultants": {
+  "file": "topgy-systems-management-consultants.webp",
+  "tile": "#fae4de",
+  "blend": true
+ },
+ "totalenergies ep": {
+  "file": "totalenergies-ep.webp",
+  "tile": "#fde6e4",
+  "blend": true
+ },
+ "toyota": {
+  "file": "toyota.webp",
+  "tile": "#fddfe2"
+ },
+ "trainingcred institute": {
+  "file": "trainingcred-institute.webp",
+  "tile": "#dfedec",
+  "blend": true
+ },
+ "transinnovation motors": {
+  "file": "transinnovation-motors.webp",
+  "tile": "#dfe8f3"
+ },
+ "transwide pharmaceuticals": {
+  "file": "transwide-pharmaceuticals.webp",
+  "tile": "#ece0ea"
+ },
+ "trax apparel global": {
+  "file": "trax-apparel-global.webp",
+  "tile": "#faf8f1",
+  "blend": true
+ },
+ "tribest corporate support": {
+  "file": "tribest-corporate-support.webp",
+  "tile": "#e3e4f1",
+  "blend": true
+ },
+ "tsl logistics": {
+  "file": "tsl-logistics.webp",
+  "tile": "#f3e1e1"
+ },
+ "tugende": {
+  "file": "tugende.webp",
+  "tile": "#f12c80"
+ },
+ "twyford international": {
+  "file": "twyford-international.webp",
+  "tile": "#fae3e4"
+ },
+ "twyford tile": {
+  "file": "twyford-tile.webp",
+  "tile": "#fae3e4"
+ },
+ "unicef": {
+  "file": "unicef.webp",
+  "tile": "#1eace2"
+ },
+ "unilever": {
+  "file": "unilever.webp",
+  "tile": "#f4f5fc",
+  "blend": true
+ },
+ "united nations development programme": {
+  "file": "united-nations-development-programme.webp",
+  "tile": "#deebf5"
+ },
+ "university of teaching hospital": {
+  "file": "university-of-teaching-hospital.webp",
+  "tile": "#e7f0e5",
+  "blend": true
+ },
+ "uphone": {
+  "file": "uphone.webp",
+  "tile": "#f5ecfe"
+ },
+ "us embassy abuja": {
+  "file": "us-embassy-abuja.webp",
+  "tile": "#fae5e7"
+ },
+ "veta virtual": {
+  "file": "veta-virtual.webp",
+  "tile": "#fee2e7"
+ },
+ "viju industries": {
+  "file": "viju-industries.webp",
+  "tile": "#fae2e3"
+ },
+ "villa care": {
+  "file": "villa-care.webp",
+  "tile": "#fde0e1",
+  "blend": true
+ },
+ "visapro": {
+  "file": "visapro.webp",
+  "tile": "#deebf8"
+ },
+ "vogue citi": {
+  "file": "vogue-citi.webp",
+  "tile": "#f1fbfa"
+ },
+ "weatherford": {
+  "file": "weatherford.webp",
+  "tile": "#dfe0e4"
+ },
+ "wemy industries": {
+  "file": "wemy-industries.webp",
+  "tile": "#f9e8e1"
+ },
+ "wertvoll consulting services": {
+  "file": "wertvoll-consulting-services.webp",
+  "tile": "#f1dede"
+ },
+ "westbridge energy lubricants": {
+  "file": "westbridge-energy-lubricants.webp",
+  "tile": "#e4e4eb",
+  "blend": true
+ },
+ "whip smart service providers": {
+  "file": "whip-smart-service-providers.webp",
+  "tile": "#fefde3"
+ },
+ "workforce management centre": {
+  "file": "workforce-management-centre.webp",
+  "tile": "#e1eef1"
+ },
+ "world food forum": {
+  "file": "world-food-forum.webp",
+  "tile": "#dee9ed"
+ },
+ "world resources institute": {
+  "file": "world-resources-institute.webp",
+  "tile": "#fef5e3"
+ },
+ "world university service of canada": {
+  "file": "world-university-service-of-canada.webp",
+  "tile": "#dee7ef"
+ },
+ "wote technical training institute": {
+  "file": "wote-technical-training-institute.webp",
+  "tile": "#e4e4f1"
+ },
+ "xiaomi technology": {
+  "file": "xiaomi-technology.webp",
+  "tile": "#fdebe1"
+ },
+ "yap media": {
+  "file": "yap-media.webp",
+  "tile": "#f8fbeb"
+ },
+ "yeno": {
+  "file": "yeno.webp",
+  "tile": "#e8ffee",
+  "blend": true
+ },
+ "yolat": {
+  "file": "yolat.webp",
+  "tile": "#ece0f9"
+ },
+ "youth network for community sustainable development": {
+  "file": "youth-network-for-community-sustainable-developm.webp",
+  "tile": "#f5faec"
+ },
+ "zapare technologies pvt": {
+  "file": "zapare-technologies-pvt.webp",
+  "tile": "#0b1233"
+ },
+ "zazapay": {
+  "file": "zazapay.webp",
+  "tile": "#f7ecfe",
+  "blend": true
+ },
+ "zuhura solutions": {
+  "file": "zuhura-solutions.webp",
+  "tile": "#f3f8e6"
+ }
+}

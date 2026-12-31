@@ -46,6 +46,9 @@ import { markValueMoment } from '@/lib/push-ask'
 import { useListingImpression } from '@/lib/listing-impressions'
 import { shareOrCopy } from "@/lib/share-links"
 import { sizedImage } from "@/lib/images/cloudinary"
+import { stockThumbUrl } from "@/lib/images/stock-thumb"
+import { ReelCard, type ReelAction } from "@/components/feed/reel-card"
+import type { ReelPhoto } from "@/lib/reel-photo"
 
 interface FeedCardProps {
   item: {
@@ -137,22 +140,15 @@ interface FeedCardProps {
   onEngage?: () => void
   /** When provided (e.g. in sponsored slot), called when user opens the post so promotion budget can be charged. */
   onPromotionReadMore?: () => void
+  /** "reel": full screen, for the For You feed (components/feed/reel-feed.tsx). */
+  variant?: 'card' | 'reel'
+  /** Reel only: the picture to use when the listing has no flyer or stock photo (lib/reel-photo.ts). */
+  photo?: ReelPhoto
 }
 
-/** A small square from the stock CDN (it crops server-side), so the feed spends little data. */
-function stockThumbUrl(url: string): string {
-  try {
-    const u = new URL(url)
-    if (u.hostname === 'images.unsplash.com' || u.hostname === 'images.pexels.com') {
-      u.searchParams.set('w', '160')
-      u.searchParams.set('h', '160')
-      u.searchParams.set('fit', 'crop')
-      if (u.hostname === 'images.pexels.com') u.searchParams.set('auto', 'compress')
-    }
-    return u.toString()
-  } catch {
-    return url
-  }
+/** A reel's photo fills the screen, so it is cut to the screen's own shape. */
+function reelPhotoSize(): [number, number] {
+  return typeof window !== 'undefined' && window.innerWidth > window.innerHeight ? [1600, 1000] : [720, 1280]
 }
 
 /** "example.org" from a link, for the flyer credit. */
@@ -256,7 +252,7 @@ function FeedAction({
   )
 }
 
-export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCardProps) {
+export default function FeedCard({ item, onEngage, onPromotionReadMore, variant = 'card', photo }: FeedCardProps) {
   const { isAuthenticated, user } = useAuth()
   // Clicks are shown to admins and monitors only.
   const canSeeClicks = MONITOR_CAPABLE_ROLES.includes(String(user?.role ?? ''))
@@ -297,6 +293,7 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
   const detailHref = `/${config.path}/${item._id}${openedFrom ? `?src=${openedFrom}` : ''}`
   // F3: the real flyer as a banner, else a stock photo as a small square, else nothing.
   const [flyerFailed, setFlyerFailed] = useState(false)
+  const [photoFailed, setPhotoFailed] = useState(false)
   const [thumbFailed, setThumbFailed] = useState(false)
   // The media holdout (lib/media/holdout): 10% of members get plain cards for 14 days.
   const hideMedia = useMediaHidden()
@@ -762,6 +759,73 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
    */
   const isLead = isExtremePromotion(item)
 
+  const playlistModal = (
+    <AddToPlaylistModal
+      isOpen={showPlaylistModal}
+      onClose={() => setShowPlaylistModal(false)}
+      item={{
+        _id: item._id,
+        title: item.title,
+        type: contentKind,
+        company: item.company,
+        organization: item.organization,
+        author: item.author,
+        description: item.description
+      }}
+      onItemAddedToPlaylist={() => {
+        setPlaylistAddCount((c) => c + 1)
+        void ApiClient.recordFeedPlaylistAdd(contentKind, item._id)
+      }}
+    />
+  )
+
+  if (variant === 'reel') {
+    // Its own stock photo, unless that one is a video or failed; then the feed's pick.
+    const own = stockThumb && item.stockImage?.url ? { url: item.stockImage.url, credit: item.stockImage.credit ?? null } : null
+    const reelPhoto = hideMedia ? null : own ?? (photo && !photoFailed ? photo : null)
+    const actions: ReelAction[] = [
+      // Offline is read-only, as on the card: only sharing still works.
+      ...(readOnly
+        ? []
+        : [
+            { label: 'Like', icon: isLiked ? RiHeartFill : RiHeartLine, count: likeCount, active: isLiked, onClick: handleLike },
+            { label: 'Save', icon: isSaved ? RiBookmarkFill : RiBookmarkLine, count: saveCount, active: isSaved, onClick: handleSave },
+            { label: 'Playlist', icon: RiListOrdered, count: playlistAddCount, active: false, onClick: handleAddToPlaylist },
+          ]),
+      { label: 'Share', icon: justShared ? RiShareFill : RiShareLine, count: shareCount, active: justShared, onClick: handleShare },
+    ]
+    return (
+      <>
+        <ReelCard
+          articleRef={impressionRef}
+          id={item._id}
+          kind={contentKind}
+          title={item.title}
+          description={item.description}
+          provider={getProviderName()}
+          sponsored={isLead ? 'Sponsored · Featured' : item.isPromoted ? 'Sponsored' : null}
+          lead={isLead}
+          flyer={flyer}
+          flyerCredit={flyerSite}
+          onFlyerError={() => setFlyerFailed(true)}
+          photo={reelPhoto ? stockThumbUrl(reelPhoto.url, ...reelPhotoSize()) : null}
+          photoCredit={reelPhoto?.credit ?? null}
+          onPhotoError={() => (own ? setThumbFailed(true) : setPhotoFailed(true))}
+          closing={urgency ? deadlineLabel : null}
+          closingSoon={urgency === 'urgent' || urgency === 'soon'}
+          // Seen has its own place in the column of counts.
+          meta={metaParts.filter((part) => (part as React.ReactElement).key !== 'seen')}
+          href={detailHref}
+          cta={`See the ${kindMeta.label.toLowerCase()}`}
+          onOpen={handleReadMore}
+          seen={seenCount}
+          actions={actions}
+        />
+        {playlistModal}
+      </>
+    )
+  }
+
   const actionRow = (
     <div
       className={cn(
@@ -999,24 +1063,7 @@ export default function FeedCard({ item, onEngage, onPromotionReadMore }: FeedCa
       )}
 
 
-      {/* Add to Playlist Modal */}
-      <AddToPlaylistModal
-        isOpen={showPlaylistModal}
-        onClose={() => setShowPlaylistModal(false)}
-        item={{
-          _id: item._id,
-          title: item.title,
-          type: contentKind,
-          company: item.company,
-          organization: item.organization,
-          author: item.author,
-          description: item.description
-        }}
-        onItemAddedToPlaylist={() => {
-          setPlaylistAddCount((c) => c + 1)
-          void ApiClient.recordFeedPlaylistAdd(contentKind, item._id)
-        }}
-      />
+      {playlistModal}
     </>
   )
 }

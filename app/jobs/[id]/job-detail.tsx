@@ -13,9 +13,12 @@ import GuestApplyButton from '@/components/guest-apply-button'
 import ContentDetailSkeleton from '@/components/skeletons/content-detail-skeleton'
 import ErrorState from '@/components/error-state'
 import AddToPlaylistModal from '@/components/add-to-playlist-modal'
+import { ListingHero } from '@/components/content-detail/listing-hero'
+import { ListingPage } from '@/components/content-detail/listing-page'
 import { ListingPlaylists } from '@/components/content-detail/listing-playlists'
-import { DetailHero } from '@/components/content-detail/detail-hero'
-import { ContentDetailShell } from '@/components/content-detail/detail-shell'
+import { CompanyLogoBadge } from '@/components/content-detail/company-logo-badge'
+import { MoreLikeThis } from '@/components/content-detail/more-like-this'
+import { Recommended } from '@/components/content-detail/recommended'
 import {
   BulletList,
   CheckCard,
@@ -25,7 +28,7 @@ import {
   FactList,
   Fold,
   FoldList,
-  SimilarList,
+  Lead,
   TagRow,
   WhyCard,
 } from '@/components/content-detail/sections'
@@ -36,6 +39,8 @@ import {
   formatShortDate,
   locationLine,
 } from '@/lib/content-detail/format'
+import { jobFacts, placeNeedsMore, readable } from '@/lib/content-detail/facts'
+import { listingReminder } from '@/lib/content-detail/reminder'
 import { useContentRanking, useSimilarContent } from '@/hooks/use-content-detail'
 import { cleanUrl } from '@/lib/url-utils'
 import { useAuth } from '@/lib/auth-context'
@@ -45,7 +50,6 @@ import { formatListingPrice } from '@/lib/currency/listing-price'
 import { useOptionalTracker } from '@/contexts/tracker-context'
 import { markValueMoment } from '@/lib/push-ask'
 import { AddToCalendar } from '@/components/add-to-calendar'
-import { getSiteUrl } from '@/lib/site-url'
 
 type JobPageProps = {
   id: string
@@ -149,7 +153,10 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
   const closing = closingLine(deadline)
   const pay = payLine(job)
 
-  const subtitle = [job.company, place, pay, personalised && match !== null ? `${match}% match` : null]
+  const reminder = listingReminder({ path: `/jobs/${job._id}`, title: job.title, deadline })
+  const gets: string[] = Array.isArray(job.benefits) ? job.benefits : []
+
+  const subtitle = [job.company, personalised && match !== null ? `${match}% match` : null]
     .filter(Boolean)
     .join(' · ')
 
@@ -178,28 +185,15 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
     </Button>
   )
 
-  const similarRows = similar.map((row) => {
-    const rowAny = row as any
-    const closes = rowAny.dates?.applicationDeadline
-    return {
-      _id: row._id,
-      title: String(rowAny.title ?? 'Untitled'),
-      meta: payLine(rowAny),
-      date: closes ? formatShortDate(closes) : null,
-    }
-  })
-
   return (
-    <ContentDetailShell
-      report={{ contentType: "job", contentId: id }}
-      hero={
-        <DetailHero
-          compact
-          title={job.title}
-          flyer={((job as { image?: string | null }).image) ? { url: (job as { image?: string | null }).image as string, site: applyHost(job.url) } : null}
-          subtitle={subtitle}
-        />
-      }
+    <ListingPage
+      kind="job"
+      id={id}
+      hero={<ListingHero item={{ ...job, type: 'job' }} site={host} />}
+      title={job.title}
+      subtitle={subtitle}
+      logo={<CompanyLogoBadge job={{ ...job, type: 'job' }} />}
+      facts={jobFacts(job)}
       action={applyButton}
       showActionBar={Boolean(job.url)}
       playlists={<ListingPlaylists type="job" id={String(job._id)} />}
@@ -212,23 +206,16 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
           likeCount={job.metrics?.likeCount ?? 0}
           metrics={job.metrics}
           onAddToPlaylist={() => setShowPlaylistModal(true)}
-          reminder={
-            closing && deadline ? (
-              <AddToCalendar
-                variant="button"
-                item={{ title: `Deadline: ${job.title}`, url: `${getSiteUrl()}/jobs/${job._id}`, start: deadline, allDay: true }}
-              />
-            ) : null
-          }
+          reminder={reminder ? <AddToCalendar variant="button" item={reminder} /> : null}
         />
       }
-      rail={
-        similarRows.length > 0 ? (
-          <div className="rounded-[1.5rem] border border-border/70 bg-card/60 p-5">
-            <SimilarList items={similarRows} basePath="/jobs" label="Similar, also open" />
-          </div>
-        ) : null
+      next={
+        <>
+          <Recommended kind="job" id={job._id} />
+          <MoreLikeThis kind="job" items={similar} />
+        </>
       }
+      channels={<EngagementActions variant="channels" type="jobs" id={id} />}
       overlays={
         <>
           <AddToPlaylistModal
@@ -249,49 +236,39 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
         </>
       }
     >
-      <CheckCard title="What they ask for" items={asks} />
+      <CheckCard title="Does this fit you?" items={asks} />
+      {asks.length === 0 && job.description && <Lead>{job.description}</Lead>}
 
       <FoldList>
+        {(gets.length > 0 || pay || job.experienceLevel || job.dates?.startDate) && (
+          <Fold label="What you get">
+            <FactList>
+              {pay && <Fact icon={RiMoneyDollarCircleLine} label="Pay">{pay}</Fact>}
+              {job.jobType && <Fact icon={RiBriefcaseLine} label="Type">{readable(job.jobType)}</Fact>}
+              {job.experienceLevel && <Fact icon={RiBriefcaseLine} label="Level">{readable(job.experienceLevel)}</Fact>}
+              {job.dates?.startDate && <Fact icon={RiTimeLine} label="Start">{formatDate(job.dates.startDate)}</Fact>}
+            </FactList>
+            {gets.length > 0 && (
+              <div className="mt-3 first:mt-0">
+                <BulletList items={gets} />
+              </div>
+            )}
+          </Fold>
+        )}
+
         {job.description && (
-          <Fold label="About the role" defaultOpen={asks.length === 0}>
+          <Fold label="About the role">
             <DetailProse>{job.description}</DetailProse>
             {job.tags?.length > 0 && <TagRow tags={job.tags} className="mt-4" />}
           </Fold>
         )}
 
-        {job.benefits?.length > 0 && (
-          <Fold label="What you get">
-            <BulletList items={job.benefits} />
-          </Fold>
-        )}
-
-        {(pay || job.jobType || job.experienceLevel || job.dates?.startDate) && (
-          <Fold label="The offer">
-            <FactList>
-              {pay && <Fact icon={RiMoneyDollarCircleLine} label="Pay">{pay}</Fact>}
-              {job.jobType && (
-                <Fact icon={RiBriefcaseLine} label="Type">
-                  <span className="capitalize">{job.jobType}</span>
-                </Fact>
-              )}
-              {job.experienceLevel && (
-                <Fact icon={RiBriefcaseLine} label="Level">
-                  <span className="capitalize">{job.experienceLevel}</span>
-                </Fact>
-              )}
-              {job.dates?.startDate && (
-                <Fact icon={RiTimeLine} label="Start">{formatDate(job.dates.startDate)}</Fact>
-              )}
-            </FactList>
-          </Fold>
-        )}
-
-        {/* The place is in the header; a street address is the part that is not. */}
-        {job.location?.address && !job.location.isRemote && (
+        {/* The boxes name one place; this is for the others and the street. */}
+        {placeNeedsMore(job.location) && !job.location.isRemote && (
           <Fold label="Location">
             <p className="text-[15px] text-muted-foreground">
               {place}
-              <span className="mt-1 block">{job.location.address}</span>
+              {job.location.address && <span className="mt-1 block">{job.location.address}</span>}
             </p>
           </Fold>
         )}
@@ -302,17 +279,7 @@ function JobPageContent({ id, initialJob }: JobPageProps) {
           </Fold>
         )}
       </FoldList>
-
-      {/* Phones read the related list inline; desktop gets it in the rail. */}
-      <SimilarList
-        items={similarRows}
-        basePath="/jobs"
-        label="Similar, also open"
-        className="lg:hidden"
-      />
-
-      {id && <EngagementActions variant="channels" type="jobs" id={id} />}
-    </ContentDetailShell>
+    </ListingPage>
   )
 }
 

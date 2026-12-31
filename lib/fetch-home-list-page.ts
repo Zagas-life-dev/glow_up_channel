@@ -45,6 +45,8 @@ export type SearchFilters = {
   cat?: string
   /** Raw taxonomy ids, comma separated — "more like this" lookups. */
   tags?: string
+  /** Recommended's "see all": "learn:excel" or "work:data-analyst" (lib/recommended). */
+  career?: string
 }
 
 /** Drops empty values so a blank filter never reaches the query string. */

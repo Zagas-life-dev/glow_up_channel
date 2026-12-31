@@ -14,6 +14,8 @@ import {
 } from "@/lib/fetch-home-list-page"
 import { normalizeFeedListItem } from "@/lib/feed-content-type"
 import { dateFilterExcludesResources } from "@/lib/search-date-filters"
+import { isCareerFilter } from "@/lib/recommended"
+import { viewingCountryName } from "@/lib/geo/viewing-country"
 
 export const SEARCH_CATEGORIES: HomeListType[] = [
   "opportunities",
@@ -55,6 +57,9 @@ export function categoryCanMatch(
   type: HomeListType,
   filters?: SearchFilters,
 ): boolean {
+  // Nothing to learn from is a job, and work is never an event or a resource.
+  if (filters?.career?.startsWith("learn:") && type === "jobs") return false
+  if (filters?.career?.startsWith("work:") && (type === "events" || type === "resources")) return false
   if (type !== "resources") return true
   return !dateFilterExcludesResources(filters ?? {})
 }
@@ -70,6 +75,7 @@ const FILTER_KEYS = [
   "isRemote",
   "isPaid",
   "cat",
+  "career",
 ] as const satisfies readonly (keyof SearchFilters)[]
 
 /** Writes the filters into a query string — for the URL, and as a change key. */
@@ -104,6 +110,9 @@ export function parseSearchFilters(
     if (value) filters[key] = value
   }
 
+  const career = params.get("career")?.trim()
+  if (career && isCareerFilter(career)) filters.career = career
+
   const dateFrom = params.get("dateFrom")?.trim()
   if (dateFrom) filters.dateFrom = dateFrom
   const dateTo = params.get("dateTo")?.trim()
@@ -129,6 +138,14 @@ export function parseSearchFilters(
  */
 export function searchFiltersKey(filters?: SearchFilters): string {
   return searchFiltersToParams(filters).toString()
+}
+
+/**
+ * A career search counts only the reader's country plus Global, as the number on
+ * the suggestion that opened it did. Picking a country in the filters replaces that.
+ */
+function careerCountry(filters?: SearchFilters): string | null {
+  return filters?.career && !filters.country ? viewingCountryName() : null
 }
 
 function tagItems(type: HomeListType, items: HomeListItem[]): HomeListItem[] {
@@ -205,6 +222,7 @@ export async function fetchSearchCategoryPage(params: {
     cursorLastId: params.cursorLastId,
     backendUrl: params.backendUrl,
     query: { search: term, filters: params.filters },
+    viewingCountry: careerCountry(params.filters),
   })
 
   return {
@@ -265,6 +283,7 @@ export async function fetchSearchAllCategoriesPage(params: {
         cursorLastId: params.reset ? null : cursors[type],
         backendUrl: params.backendUrl,
         query: { search: term, filters: params.filters },
+        viewingCountry: careerCountry(params.filters),
       })
 
       cursors[type] = page.lastId

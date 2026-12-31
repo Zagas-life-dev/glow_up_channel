@@ -33,6 +33,12 @@ const PAY: Record<string, string> = {
   unpaid: "payment_failed",
   resume_offered: "payment_resume_offered",
 }
+const REEL: Record<string, string> = {
+  view: "reels_viewed",
+  open: "reel_opened",
+  double: "reel_double_tapped",
+  swipe_back: "reel_swipe_cancelled",
+}
 
 /** The event's name. Must match eventName() in the backend's trafficService. */
 export function eventName(e: Raw): string | null {
@@ -55,6 +61,8 @@ export function eventName(e: Raw): string | null {
       return "returned_from_link"
     case "tap":
       return e.kind === "rage" ? "rage_clicked" : e.kind === "dead" ? "dead_clicked" : "element_tapped"
+    case "reel":
+      return REEL[String(e.action)] ?? null
     case "auth":
       return e.step === "account" ? (e.newUser === true ? "signed_up" : "signed_in") : AUTH[String(e.step)] ?? null
     case "pay":

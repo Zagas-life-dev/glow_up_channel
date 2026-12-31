@@ -22,7 +22,17 @@ async function celebrate() {
  * 11pm panic.
  * A new level since the last look gets confetti and a toast.
  */
-export function WeeklyGoalCard({ className }: { className?: string }) {
+export function WeeklyGoalCard({
+  className,
+  showLevel = true,
+  onProgress,
+}: {
+  className?: string
+  /** Off where the page shows the level itself. */
+  showLevel?: boolean
+  /** The same numbers, for a page that shows them elsewhere too. */
+  onProgress?: (progress: Progress) => void
+}) {
   const { user } = useAuth()
   const [p, setP] = useState<Progress | null>(null)
   const [picking, setPicking] = useState(false)
@@ -52,6 +62,10 @@ export function WeeklyGoalCard({ className }: { className?: string }) {
     }
   }, [user])
 
+  useEffect(() => {
+    if (p) onProgress?.(p)
+  }, [p, onProgress])
+
   if (!user || !p) return null
 
   const done = Math.min(p.thisWeek, p.goal)
@@ -80,7 +94,7 @@ export function WeeklyGoalCard({ className }: { className?: string }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-bold text-foreground">
-            {hit ? "Goal hit this week 🎉" : `This week: apply to ${p.goal}`}
+            {hit ? "Goal hit this week" : `This week: apply to ${p.goal}`}
           </p>
           <p className="text-[12px] text-muted-foreground">
             {hit
@@ -110,11 +124,11 @@ export function WeeklyGoalCard({ className }: { className?: string }) {
         </div>
       )}
 
-      <p className="mt-2.5 flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
+      {showLevel ? <p className="mt-2.5 flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
         <RiMedalLine className="h-4 w-4 text-up-orange" aria-hidden />
         Level {p.level.level} · {p.level.name}
         {p.level.next ? <span className="font-medium text-muted-foreground">· {p.level.next.toGo} more to Level {p.level.next.level}</span> : null}
-      </p>
+      </p> : null}
     </section>
   )
 }

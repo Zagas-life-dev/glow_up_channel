@@ -38,7 +38,7 @@ export type WorkWithUsCopy = { title: string; body: string }
 export const WORK_WITH_US_COPY: WorkWithUsCopy[] = [
   {
     title: "List your event, your job, your opportunity, with us on UP.",
-    body: "Reach 10,000+ ambitious young Africans who are ready to apply, attend and show up.",
+    body: "Reach 19,000+ ambitious young Africans who are ready to apply, attend and show up.",
   },
   {
     title: "List your event, your job, your resource, with us on UP.",
@@ -54,15 +54,15 @@ export const WORK_WITH_US_COPY: WorkWithUsCopy[] = [
   },
   {
     title: "Give access. Get seen on UP.",
-    body: "List your opportunity, event, job or resource where 10,000+ young Africans look every day.",
+    body: "List your opportunity, event, job or resource where 19,000+ young Africans look for what is next.",
   },
   {
     title: "Are you an organization? List it on UP.",
-    body: "Put your opportunity, event, job or resource in front of 10,000+ ambitious young Africans.",
+    body: "Put your opportunity, event, job or resource in front of 19,000+ ambitious young Africans.",
   },
   {
     title: "Got an opportunity, event, job or resource?",
-    body: "List it on UP and put it in front of 10,000+ ambitious young Africans.",
+    body: "List it on UP and put it in front of 19,000+ ambitious young Africans.",
   },
 ]
 

@@ -65,6 +65,11 @@ export function accessTokenFresh(token: string | null, now = Date.now(), marginM
   }
 }
 
+/** Who was signed in on this device last, known before the server answers. */
+export function lastReaderId(): string | null {
+  return readAuthSnapshot()?.user?._id ?? null;
+}
+
 function writeAuthSnapshot(user: User | null, profile: UserProfile | null) {
   try {
     if (user) window.localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({ user, profile, savedAt: Date.now() }));

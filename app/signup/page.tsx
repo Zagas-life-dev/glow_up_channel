@@ -14,7 +14,7 @@ export default function SignupPage() {
 
   return (
     <AuthShell
-      badge="Join 10,000+ members"
+      badge="Join 19,000+ members"
       headline={<>Your glow-up starts <em>here</em></>}
       mobileHeadline={<>Get access. Get <em>UP</em>.</>}
       subtitle="Real opportunities, resources and support for young Africans preparing to lead the future of global work."

@@ -53,7 +53,7 @@ export const WORK_WITH_US_SLIDE: StoryItem = {
   org: "UP",
   place: null,
   image: null,
-  blurb: "List it on UP and put it in front of 10,000+ ambitious young Africans.",
+  blurb: "List it on UP and put it in front of 19,000+ ambitious young Africans.",
   closes: null,
   closesLabel: null,
   url: "/work-with-us",

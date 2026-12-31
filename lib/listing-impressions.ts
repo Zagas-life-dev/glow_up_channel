@@ -50,6 +50,8 @@ let flushTimer: ReturnType<typeof setTimeout> | null = null
  */
 const SENT_PREFIX = "up:seen:"
 const SENT_CAP = 600
+/** Earlier days are kept this long, so For You can put them after what is new. */
+const REMEMBER_DAYS = 3
 let sentDay = ""
 let sent = new Set<string>()
 
@@ -65,15 +67,30 @@ function sentToday(): Set<string> {
   try {
     const raw = localStorage.getItem(SENT_PREFIX + day)
     if (raw) sent = new Set(JSON.parse(raw) as string[])
-    // Drop earlier days' lists.
+    const oldest = new Date(Date.now() - REMEMBER_DAYS * 86_400_000).toISOString().slice(0, 10)
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i)
-      if (key?.startsWith(SENT_PREFIX) && key !== SENT_PREFIX + day) localStorage.removeItem(key)
+      if (key?.startsWith(SENT_PREFIX) && key.slice(SENT_PREFIX.length) < oldest) localStorage.removeItem(key)
     }
   } catch {
     // Storage blocked or corrupt: this page load only.
   }
   return sent
+}
+
+/** Every listing this device has seen in the last few days, as "type:id". */
+export function seenLately(): Set<string> {
+  const all = new Set(sentToday())
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)
+      if (!key?.startsWith(SENT_PREFIX)) continue
+      for (const item of JSON.parse(localStorage.getItem(key) ?? "[]") as string[]) all.add(item)
+    }
+  } catch {
+    // Storage blocked or corrupt: only what this page load knows.
+  }
+  return all
 }
 
 function saveSent() {

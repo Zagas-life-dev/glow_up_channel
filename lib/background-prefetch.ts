@@ -4,8 +4,7 @@
  * Soft-loading the feeds in the background.
  *
  * Every feed already keeps its first page in the session cache and reads it back
- * before touching the network — For You (`for-you-feed`), the home tabs
- * (`fetch-home-list-page`), the public hubs (`fetch-public-hub-page`) and Discover
+ * before touching the network — For You (`for-you-feed`), the public hubs (`fetch-public-hub-page`) and Discover
  * (`playlist-engagement`). But a cache only fills when its page is visited, so the
  * first visit to each feed paid the full ranking round trip.
  *
@@ -30,10 +29,10 @@ import { getBootId } from "@/lib/page-state-session"
 import { getContentCache } from "@/lib/content-cache-session"
 import { getFeedSessionSeed } from "@/lib/feed-session-seed"
 import { fetchForYouPage, hasCachedForYou } from "@/lib/for-you-feed"
-import { fetchHomeListPage, type HomeListType } from "@/lib/fetch-home-list-page"
+import type { HomeListType } from "@/lib/fetch-home-list-page"
 import { fetchPublicHubPage } from "@/lib/fetch-public-hub-page"
 import { viewingCountryName } from "@/lib/geo/viewing-country"
-import { prefetchDiscover } from "@/lib/playlist-engagement"
+import { loadDiscover } from "@/lib/playlist-engagement"
 import type { NormalizedUser } from "@/lib/user"
 
 export type PrefetchReader = {
@@ -118,24 +117,9 @@ export function planPrefetch(reader: PrefetchReader, backendUrl: string): Task[]
   }
 
   // 2. Discover — the other ranked feed.
-  tasks.push({ name: "discover", run: () => prefetchDiscover(reader.userId ?? "anon") })
+  tasks.push({ name: "discover", run: () => loadDiscover(reader.userId ?? "anon") })
 
-  // 3. The home tabs, for signed-in readers (they sit under For You). A tab
-  //    limited to a viewing country bypasses the cache, so warming it would be
-  //    thrown away; only the Anywhere setting reads what lands here.
-  if (signedIn && !viewingCountryName()) {
-    const token = localStorage.getItem("accessToken")
-    const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {}
-    for (const type of LIST_TYPES) {
-      if (getContentCache(type)?.items?.length) continue
-      tasks.push({
-        name: `tab:${type}`,
-        run: () => fetchHomeListPage({ type, cursorLastId: null, backendUrl, headers }),
-      })
-    }
-  }
-
-  // 4. The public hub pages, which everyone can reach from the navigation.
+  // 3. The public hub pages, which everyone can reach from the navigation.
   for (const type of LIST_TYPES) {
     if (getContentCache(HUB_KEY[type])?.items?.length) continue
     tasks.push({

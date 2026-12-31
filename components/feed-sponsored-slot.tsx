@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils"
 import FeedCard from "@/components/feed-card"
+import type { ReelPhoto } from "@/lib/reel-photo"
 
 export type PromotedContentItem = {
   _id: string
@@ -15,6 +16,10 @@ interface FeedSponsoredSlotProps {
   kind: "promoted" | "ad"
   content?: PromotedContentItem | null
   className?: string
+  /** "reel": the full-screen card on For You. */
+  variant?: "card" | "reel"
+  /** Reel only: the picture to use when the listing has none. */
+  photo?: ReelPhoto
 }
 
 /**
@@ -36,6 +41,8 @@ export default function FeedSponsoredSlot({
   kind,
   content,
   className,
+  variant = "card",
+  photo,
 }: FeedSponsoredSlotProps) {
   // Only provider-promoted content renders. Slots the feed builder reserved for
   // ads collapse to nothing.
@@ -44,8 +51,10 @@ export default function FeedSponsoredSlot({
   }
 
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn("w-full", variant === "reel" && "h-full", className)}>
       <FeedCard
+        variant={variant}
+        photo={photo}
         item={{
           ...content,
           // Everything reaching this slot is a paid placement by definition —

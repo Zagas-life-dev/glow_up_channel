@@ -1,5 +1,3 @@
-"use client"
-
 /**
  * Ordering for the public hub pages (/opportunities, /jobs, /events,
  * /resources).

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { RiArrowLeftLine, RiCheckboxCircleFill, RiGift2Fill, RiKey2Fill, RiLockFill } from "react-icons/ri"
 import { ADVENT_ICONS } from "./advent-icons"
+import { useSeason } from "@/components/seasonal/season-context"
 import { PopupSnow } from "./popup-snow"
 import { HolidayFlyby } from "./holiday-flyby"
 import { UpMascot } from "./up-mascot"
@@ -275,42 +276,69 @@ function isTodaysDoor(door: AdventDoor, nowMs: number) {
 }
 
 /** The present, two-thirds hidden past the right edge; it slides out a little on hover. */
+/** Red and gold until Christmas; midnight blue, gold and the new year from 1 January. */
+const BOX_LOOK = {
+  christmas: { glow: "#FFC93C", bow: "#FFC93C", bowShade: "#F0A818", knot: "#FFD966", lid: "#E2312D", box: "#C41A22", ribbon: "#FFC93C", spark: "#FFF6D6", shadow: "drop-shadow-[0_10px_18px_rgba(120,0,10,0.45)]" },
+  newyear: { glow: "#F5C04A", bow: "#F5C04A", bowShade: "#C98F1D", knot: "#FFE39A", lid: "#2A3BA0", box: "#1B2670", ribbon: "#F5C04A", spark: "#FFFFFF", shadow: "drop-shadow-[0_10px_18px_rgba(0,0,0,0.5)]" },
+} as const
+
 function PeekingBox({ waiting, onClick }: { waiting: number; onClick: () => void }) {
+  const { season } = useSeason()
+  const newYear = season === "newyear"
+  const look = newYear ? BOX_LOOK.newyear : BOX_LOOK.christmas
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={waiting > 0 ? `Open your advent calendar, ${waiting} door${waiting === 1 ? "" : "s"} waiting` : "Open your advent calendar"}
       data-testid="advent-gift-box"
-      className="group fixed right-0 top-[56%] z-[44] translate-x-[34%] outline-none transition-transform duration-300 ease-out hover:translate-x-[14%] focus-visible:translate-x-[14%] lg:top-[44%]"
+      className="group fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-[44] -translate-x-[34%] outline-none transition-[transform,top] duration-300 ease-out hover:-translate-x-[14%] focus-visible:-translate-x-[14%] lg:bottom-6 max-lg:[html:has([data-action-bar])_&]:bottom-auto max-lg:[html:has([data-action-bar])_&]:top-[calc(5.5rem+env(safe-area-inset-top,0px))] [html[data-reels]_&]:bottom-auto [html[data-reels]_&]:top-[calc(6rem+env(safe-area-inset-top,0px))] [html[data-reels][data-feed-bar=open]_&]:top-[calc(14rem+env(safe-area-inset-top,0px))]"
+      // On the reels it hangs just under the feed header, clear of every slide's text.
+      // On a listing page it hangs by the picture, off the pinned Apply button.
+      // Left side: the right has a reel's like, save and share, and the Work with us pill.
+      style={{ left: "var(--app-content-left, 0px)" }}
+      data-look={newYear ? "newyear" : "christmas"}
     >
       <span className={cn("block", waiting > 0 ? "animate-[up-box-nudge_4s_ease-in-out_infinite]" : "")}>
-        <svg viewBox="0 0 80 84" className="h-[84px] w-[80px] drop-shadow-[0_10px_18px_rgba(120,0,10,0.45)] lg:h-[100px] lg:w-[96px]" aria-hidden>
+        <svg viewBox="0 0 80 84" className={cn("h-[84px] w-[80px] lg:h-[100px] lg:w-[96px]", look.shadow)} aria-hidden>
           {/* Glow */}
-          <circle cx="40" cy="50" r="34" fill="#FFC93C" opacity="0.28" className="animate-[up-twinkle_2.6s_ease-in-out_infinite]" />
+          <circle cx="40" cy="50" r="34" fill={look.glow} opacity="0.28" className="animate-[up-twinkle_2.6s_ease-in-out_infinite]" />
           {/* Bow */}
-          <path d="M40 24 C28 6 10 12 18 23 C23 29 35 27 40 24 Z" fill="#FFC93C" />
-          <path d="M40 24 C52 6 70 12 62 23 C57 29 45 27 40 24 Z" fill="#F0A818" />
-          <circle cx="40" cy="24" r="5" fill="#FFD966" />
+          <path d="M40 24 C28 6 10 12 18 23 C23 29 35 27 40 24 Z" fill={look.bow} />
+          <path d="M40 24 C52 6 70 12 62 23 C57 29 45 27 40 24 Z" fill={look.bowShade} />
+          <circle cx="40" cy="24" r="5" fill={look.knot} />
           {/* Lid */}
-          <rect x="6" y="26" width="68" height="15" rx="4" fill="#E2312D" />
+          <rect x="6" y="26" width="68" height="15" rx="4" fill={look.lid} />
           <rect x="6" y="26" width="68" height="4" rx="2" fill="rgba(255,255,255,0.25)" />
           {/* Box */}
-          <rect x="10" y="40" width="60" height="38" rx="4" fill="#C41A22" />
+          <rect x="10" y="40" width="60" height="38" rx="4" fill={look.box} />
           {/* Gold ribbon */}
-          <rect x="35" y="26" width="10" height="52" fill="#FFC93C" />
-          <rect x="10" y="52" width="60" height="7" fill="#FFC93C" opacity="0.9" />
+          <rect x="35" y="26" width="10" height="52" fill={look.ribbon} />
+          <rect x="10" y="52" width="60" height="7" fill={look.ribbon} opacity="0.9" />
           {/* Polka dots */}
           <circle cx="20" cy="68" r="2.4" fill="#FFFFFF" opacity="0.5" />
           <circle cx="58" cy="46" r="2.4" fill="#FFFFFF" opacity="0.5" />
           <circle cx="60" cy="70" r="2.4" fill="#FFFFFF" opacity="0.5" />
           {/* Sparkles */}
-          <path d="M70 6 l2 4.4 4.4 2 -4.4 2 -2 4.4 -2 -4.4 -4.4 -2 4.4 -2z" fill="#FFF6D6" className="animate-[up-twinkle_2s_ease-in-out_infinite]" />
-          <path d="M8 12 l1.4 3 3 1.4 -3 1.4 -1.4 3 -1.4 -3 -3 -1.4 3 -1.4z" fill="#FFF6D6" className="animate-[up-twinkle_2.8s_ease-in-out_infinite]" />
+          <path d="M70 6 l2 4.4 4.4 2 -4.4 2 -2 4.4 -2 -4.4 -4.4 -2 4.4 -2z" fill={look.spark} className="animate-[up-twinkle_2s_ease-in-out_infinite]" />
+          <path d="M8 12 l1.4 3 3 1.4 -3 1.4 -1.4 3 -1.4 -3 -3 -1.4 3 -1.4z" fill={look.spark} className="animate-[up-twinkle_2.8s_ease-in-out_infinite]" />
+          {newYear && (
+            <>
+              {/* Fireworks over the bow, and the year on a gold plate (kept to the half that shows) */}
+              <g strokeWidth="1.8" strokeLinecap="round" className="animate-[up-twinkle_2.2s_ease-in-out_infinite]">
+                <path d="M58 1 v4 M50 4 l2.6 2.8 M66 4 l-2.6 2.8 M47 11 h4 M69 11 h-4" stroke="#FF6A00" />
+                <path d="M30 0 v3.4 M24 2.4 l2.2 2.4 M36 2.4 l-2.2 2.4" stroke="#D6FF3F" />
+              </g>
+              <rect x="30" y="58" width="38" height="16" rx="4" fill="#F5C04A" />
+              <text x="49" y="70" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#0A0F2C">
+                {new Date().getFullYear()}
+              </text>
+            </>
+          )}
         </svg>
       </span>
       {waiting > 0 && (
-        <span className="absolute -left-1 top-3 grid h-6 min-w-6 place-items-center rounded-full bg-[#16A34A] px-1.5 text-[12px] font-extrabold text-white ring-2 ring-white">
+        <span className="absolute -right-1 top-3 grid h-6 min-w-6 place-items-center rounded-full bg-[#16A34A] px-1.5 text-[12px] font-extrabold text-white ring-2 ring-white">
           {waiting}
         </span>
       )}

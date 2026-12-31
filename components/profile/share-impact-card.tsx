@@ -42,7 +42,7 @@ export function impactLine(opened: number, signedUp: number): string {
   return parts.join(", ")
 }
 
-export function ShareImpactCard() {
+export function ShareImpactCard({ onOpened }: { /** How many people opened their links, for the card above. */ onOpened?: (opened: number, shares: number) => void }) {
   const [data, setData] = useState<Impact | null>(null)
 
   useEffect(() => {
@@ -50,19 +50,22 @@ export function ShareImpactCard() {
     ApiClient.makeAuthenticatedRequest(`${API_BASE_URL}/api/share-links/mine`)
       .then((r) => r.json())
       .then((json) => {
-        if (live && json?.success) setData(json.data as Impact)
+        if (!live || !json?.success) return
+        const impact = json.data as Impact
+        setData(impact)
+        onOpened?.(impact.totals.opened, impact.totals.shares)
       })
       .catch(() => {})
     return () => {
       live = false
     }
-  }, [])
+  }, [onOpened])
 
   if (!data || data.totals.shares === 0) return null
   const top = data.items.filter((i) => i.opened > 0).slice(0, 3)
 
   return (
-    <section className="mb-5 rounded-up-xl border border-border bg-card px-4 py-4 sm:px-5" aria-labelledby="share-impact-title">
+    <section className="rounded-up-xl border border-border bg-card px-4 py-4 sm:px-5" aria-labelledby="share-impact-title">
       <div className="flex items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-up-orange-tint text-up-orange">
           <RiShareForwardLine className="h-4 w-4" aria-hidden />
@@ -82,7 +85,7 @@ export function ShareImpactCard() {
         <ul className="mt-3 divide-y divide-border">
           {top.map((item) => {
             const path = PATHS[item.contentType]
-            const label = item.title || "Shared item"
+            const label = item.title || (item.contentType === "page" ? "Your profile" : "Shared item")
             return (
               <li key={`${item.contentType}:${item.contentId}`} className="flex items-center gap-3 py-2">
                 {path ? (

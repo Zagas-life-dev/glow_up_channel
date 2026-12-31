@@ -1,511 +1,426 @@
 "use client"
 
-import { useCreatorPreview } from "@/lib/creator-preview"
-import { useState, useEffect, useMemo, useRef, Suspense } from "react"
-import { ConfirmDialog } from "@/components/up/confirm-dialog"
-import { toast } from "sonner"
+/**
+ * Playlists: the same shelves as the feeds, for lists people put together.
+ *
+ *   /playlists              every shelf, with "your lists" on top
+ *   /playlists?cat=remote   one shelf or category, opened
+ *   /playlists?tab=saved    one of the reader's own collections
+ *   /playlists?q=grants     search, open with that typed
+ */
+
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { useSearchParams, useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { usePlaylist, Playlist } from "@/contexts/playlist-context"
-import { useAuth } from "@/lib/auth-context"
-import PlaylistModal from "@/components/playlist-modal"
-import { RiAddLine, RiUserAddLine, RiBookmarkLine, RiGlobalLine, RiPlayList2Fill, RiLoader4Line } from "react-icons/ri"
-import { Sparkles } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { toast } from "sonner"
+import type { IconType } from "react-icons"
+import { RiAddLine, RiArrowLeftLine, RiArrowRightSLine, RiBookmarkFill, RiGroupLine, RiPlayList2Fill, RiUserHeartLine } from "react-icons/ri"
+import { EMPTY_SEARCH, FeedSearchBar, FeedSearchButton, Sentence, isSearching, type FeedSearchState } from "@/components/feed/feed-search"
+import { BLEED } from "@/components/feed/shelf-parts"
 import { PageShell } from "@/components/layout/page-shell"
-import { SubscriptionsTab } from "@/components/playlists/subscriptions-tab"
-import {
-  PlaylistCard,
-  PlaylistCategoryChips,
-  PlaylistHero,
-  PlaylistRail,
-  type HeroTab,
-} from "@/components/playlists/playlist-browse"
-import { trackPlaylistDiscover } from "@/lib/tracking"
-import { useDiscoverPlaylists } from "@/hooks/use-discover-playlists"
-import { queuePlaylistImpression } from "@/lib/playlist-engagement"
-import { useTranslation } from "@/lib/i18n/context"
-import type { TranslationKey } from "@/lib/i18n/translate"
-import { understandQuery } from "@/lib/search/fuzzy"
-import { getCategory } from "@/lib/categories"
-import { pickedForYou, searchShelf, topCategoriesFor } from "@/lib/playlist-search"
-import { rankingProfileFrom } from "@/hooks/use-personalized-ranking"
-import { profileUser } from "@/lib/nlp/profile-text"
+import PlaylistModal from "@/components/playlist-modal"
 import PlaylistInvitations from "@/components/playlists/playlist-invitations"
+import { ListCard, ListCardSkeleton, ListGrid, ListShelves, OpenListShelf, type ListActions } from "@/components/playlists/playlist-shelves"
+import { SubscriptionsTab } from "@/components/playlists/subscriptions-tab"
+import { ConfirmDialog } from "@/components/up/confirm-dialog"
+import { Button } from "@/components/ui/button"
+import { usePlaylist, type Playlist } from "@/contexts/playlist-context"
+import { useClosingSoon } from "@/hooks/use-closing-soon"
+import { rankingProfileFrom } from "@/hooks/use-personalized-ranking"
+import { usePlaylistPool, useServerMatches } from "@/hooks/use-playlist-pool"
+import { useAuth } from "@/lib/auth-context"
+import { useCreatorPreview } from "@/lib/creator-preview"
+import { NO_WORDS, matchWords, pickWord } from "@/lib/feed-shelves"
+import { profileUser } from "@/lib/nlp/profile-text"
+import { searchShelf, topCategoriesFor } from "@/lib/playlist-search"
+import { isListShelf, listHas, listWordLabel, listWordOptions, readyLists } from "@/lib/playlist-shelves"
+import { understandQuery } from "@/lib/search/fuzzy"
+import { trackPlaylistDiscover } from "@/lib/tracking"
+import { cn } from "@/lib/utils"
 
-type TabType = "my" | "shared" | "saved" | "public" | "subscriptions"
+type Collection = "saved" | "my" | "shared" | "subscriptions"
 
-const TAB_CONFIG: {
-  id: TabType
-  label: string
-  /** Label on phones. */
-  short?: string
-  count?: (ctx: { playlists: Playlist[]; sharedPlaylists: Playlist[]; savedPlaylists: Playlist[]; subscriptionCount: number }) => number
-  authOnly?: boolean
-  /** Staff preview only (lib/creator-preview.ts). */
-  staffOnly?: boolean
-}[] = [
-  { id: "public", label: "Discover" },
-  { id: "subscriptions", label: "Subscriptions", short: "Subs", count: (c) => c.subscriptionCount, authOnly: true, staffOnly: true },
-  { id: "saved", label: "Saved", count: (c) => c.savedPlaylists.length, authOnly: true },
-  { id: "my", label: "Mine", count: (c) => c.playlists.length, authOnly: true },
-  { id: "shared", label: "Shared", count: (c) => c.sharedPlaylists.length, authOnly: true },
-]
-
-const EMPTY_COPY: Record<TabType, { title: string; body: string }> = {
+const COLLECTIONS: Record<Collection, { title: string; icon: IconType; tone: string; empty: string; hint: string }> = {
+  saved: {
+    title: "Saved",
+    icon: RiBookmarkFill,
+    tone: "bg-[#0B1233] text-up-orange dark:bg-white/10",
+    empty: "Nothing saved yet",
+    hint: "Save a playlist you like and it will be here.",
+  },
   my: {
-    title: "Start your first playlist",
-    body: "Group jobs, events, and resources so you can revisit them in one tap.",
+    title: "Made by you",
+    icon: RiPlayList2Fill,
+    tone: "bg-up-orange text-[#0B1233]",
+    empty: "Start your first playlist",
+    hint: "Group jobs, events and resources so you can come back to them in one tap.",
   },
   shared: {
-    title: "No shared playlists yet",
-    body: "When someone invites you to collaborate, it will show up here.",
-  },
-  saved: {
-    title: "Nothing saved yet",
-    body: "Save public playlists you love — they will live here for quick access.",
+    title: "Shared",
+    icon: RiGroupLine,
+    tone: "bg-[#D6FF3F] text-[#0B1233]",
+    empty: "No shared playlists yet",
+    hint: "When someone invites you to a list, it will be here.",
   },
   subscriptions: {
-    title: "No subscriptions yet",
-    body: "Subscribe to creators to see their new playlists here.",
-  },
-  public: {
-    title: "Nothing in Discover yet",
-    body: "Public playlists shared by the community will show up here.",
+    title: "Following",
+    icon: RiUserHeartLine,
+    tone: "bg-[#0B1233] text-up-orange dark:bg-white/10",
+    empty: "",
+    hint: "",
   },
 }
+const isCollection = (id: string | null): id is Collection => id !== null && id in COLLECTIONS
 
-const SEARCH_DEBOUNCE_MS = 250
-const GRID = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4"
+const listsWord = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "list" : "lists"}`
+
+function YourLists({ counts, following, onOpen }: { counts: Record<"saved" | "my" | "shared", number>; following: boolean; onOpen: (id: Collection) => void }) {
+  const tiles: [Collection, string][] = [
+    ["saved", listsWord(counts.saved)],
+    ["my", listsWord(counts.my)],
+    ["shared", listsWord(counts.shared)],
+    ...(following ? ([["subscriptions", "Creators you follow"]] as [Collection, string][]) : []),
+  ]
+  return (
+    <section aria-label="Your lists" className={cn("grid grid-cols-2 gap-2 md:gap-3", following ? "md:grid-cols-4" : "md:grid-cols-3")}>
+      {tiles.map(([id, line]) => {
+        const { title, icon: Icon, tone } = COLLECTIONS[id]
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onOpen(id)}
+            className="flex h-14 items-center gap-2.5 overflow-hidden rounded-up-md border border-border bg-card pr-2.5 text-left transition-colors last:odd:col-span-2 hover:border-up-border-hover md:h-16 md:last:odd:col-span-1"
+          >
+            <span className={cn("grid h-full w-[54px] shrink-0 place-items-center", tone)}>
+              <Icon className="h-[21px] w-[21px]" aria-hidden />
+            </span>
+            <span className="min-w-0 text-[13.5px] font-bold leading-tight text-foreground md:text-[15px]">
+              {title}
+              <span className="block truncate text-[12px] font-semibold text-muted-foreground md:text-[13px]">{line}</span>
+            </span>
+          </button>
+        )
+      })}
+    </section>
+  )
+}
+
+function Empty({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  return (
+    <div className="py-14 text-center">
+      <p className="font-display text-[18px] font-bold text-foreground">{title}</p>
+      <p className="mx-auto mt-1 max-w-sm text-[15px] text-muted-foreground">{body}</p>
+      {children}
+    </div>
+  )
+}
 
 function PlaylistsPageInner() {
-  const searchParams = useSearchParams()
+  const params = useSearchParams()
   const router = useRouter()
-  const {
-    playlists,
-    sharedPlaylists,
-    savedPlaylists,
-    isLoading: isLibraryLoading,
-    deletePlaylist,
-    fetchPlaylists,
-    fetchSavedPlaylists,
-    isPlaylistSaved,
-    savePlaylist,
-    unsavePlaylist,
-  } = usePlaylist()
-  const { isAuthenticated, isLoading: isAuthLoading, user, normalizedUser } = useAuth()
+  const { playlists, sharedPlaylists, savedPlaylists, isLoading: libraryLoading, deletePlaylist, fetchPlaylists, fetchSavedPlaylists, isPlaylistSaved, savePlaylist, unsavePlaylist } =
+    usePlaylist()
+  const { isAuthenticated, isLoading: authLoading, user, normalizedUser } = useAuth()
   const { allowed: creatorPreview } = useCreatorPreview()
-  const t = useTranslation()
-  const [activeTab, setActiveTab] = useState<TabType>("public")
-  const [showCreateModal, setShowCreateModal] = useState(false)
-  const [editingPlaylist, setEditingPlaylist] = useState<Playlist | null>(null)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [subscriptionCount, setSubscriptionCount] = useState(0)
 
-  // Two versions of the page: a signed-in reader is greeted and gets lists
-  // from their own fields first; a visitor gets a nudge to sign in.
-  const firstName = isAuthenticated ? (user?.firstName ?? null) : null
-  const myCategories = useMemo(
-    () => (isAuthenticated ? topCategoriesFor(profileUser(rankingProfileFrom(normalizedUser)).tags) : []),
-    [isAuthenticated, normalizedUser],
-  )
-
-  // Discover searches on the server; the reader's own shelves filter in place.
-  const [searchInput, setSearchInput] = useState(() => searchParams.get("q") ?? "")
-  const [activeSearch, setActiveSearch] = useState(searchInput.trim())
+  // Where the page is comes from the address, so the phone's back button works.
+  const tab = params.get("tab")
+  const allowed = isAuthenticated && isCollection(tab) && (tab !== "subscriptions" || creatorPreview)
+  const collection = allowed ? tab : null
+  const cat = params.get("cat")
+  const shelf = !collection && isListShelf(cat) ? cat : null
   useEffect(() => {
-    const timer = setTimeout(() => setActiveSearch(searchInput.trim()), SEARCH_DEBOUNCE_MS)
-    return () => clearTimeout(timer)
-  }, [searchInput])
-  const understood = useMemo(() => understandQuery(activeSearch), [activeSearch])
+    // Wait for sign-in to load, or a shared ?tab= link bounces to all playlists.
+    if (!authLoading && isCollection(tab) && !allowed) router.replace("/playlists")
+  }, [authLoading, tab, allowed, router])
 
-  const [category, setCategory] = useState<string | null>(() => {
-    const id = searchParams.get("cat")
-    return getCategory(id) ? id : null
-  })
-
-  const isDiscover = activeTab === "public"
-  const discover = useDiscoverPlaylists(user?._id ?? "anon", isDiscover, activeSearch, category)
-  const isLoading = isDiscover ? discover.isLoading && discover.playlists.length === 0 : isLibraryLoading
-  const cardsRef = useRef<HTMLDivElement | null>(null)
-  const sentinelRef = useRef<HTMLDivElement | null>(null)
+  const pool = usePlaylistPool(user?._id ?? "anon")
+  const { patch } = pool
+  const closing = useClosingSoon()
+  const mine = useMemo(() => (isAuthenticated ? topCategoriesFor(profileUser(rankingProfileFrom(normalizedUser)).tags) : []), [isAuthenticated, normalizedUser])
+  const context = useMemo(() => ({ closing, mine }), [closing, mine])
 
   useEffect(() => {
-    const tabParam = searchParams.get("tab")
-    if (tabParam === "my" || tabParam === "shared" || tabParam === "saved" || tabParam === "subscriptions") {
-      // Wait for sign-in to load, or a shared ?tab= link bounces to Discover.
-      if (isAuthLoading) return
-      if (isAuthenticated && (tabParam !== "subscriptions" || creatorPreview)) {
-        setActiveTab(tabParam as TabType)
-      } else {
-        setActiveTab("public")
-        router.replace("/playlists")
-      }
-      return
-    }
-    setActiveTab("public")
-    if (tabParam !== null && tabParam !== "public") {
-      router.replace("/playlists")
-    }
-  }, [searchParams, isAuthenticated, isAuthLoading, creatorPreview, router])
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      fetchPlaylists()
-      fetchSavedPlaylists()
-    }
-  }, [fetchPlaylists, fetchSavedPlaylists, isAuthenticated])
-
-  /** Infinite scroll: ask for the next page a screen before the end. */
-  const { loadMore } = discover
-  useEffect(() => {
-    const sentinel = sentinelRef.current
-    if (!isDiscover || !sentinel) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) loadMore()
-      },
-      { rootMargin: "600px 0px" },
-    )
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [isDiscover, loadMore, discover.playlists.length])
-
-  /**
-   * Impressions: a card counts as seen once half of it has been on screen. These are
-   * the denominator of open rate in the ranking, so only Discover reports them — the
-   * reader's own shelves are not somewhere a list competes for attention.
-   */
-  useEffect(() => {
-    const root = cardsRef.current
-    if (!isDiscover || !root) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue
-          const id = (entry.target as HTMLElement).dataset.playlistId
-          if (id) queuePlaylistImpression(id)
-          observer.unobserve(entry.target)
-        }
-      },
-      { threshold: 0.5 },
-    )
-    root.querySelectorAll<HTMLElement>("[data-playlist-id]").forEach((card) => observer.observe(card))
-    return () => observer.disconnect()
-  }, [isDiscover, discover.playlists])
-
+    if (!isAuthenticated) return
+    void fetchPlaylists()
+    void fetchSavedPlaylists()
+  }, [isAuthenticated, fetchPlaylists, fetchSavedPlaylists])
   /** Browsing Discover. trackPlaylistDiscover throttles itself. */
   useEffect(() => {
-    if (activeTab === "public") trackPlaylistDiscover()
-  }, [activeTab])
+    if (!collection) trackPlaylistDiscover()
+  }, [collection])
 
-  const [confirmingDelete, setConfirmingDelete] = useState<Playlist | null>(null)
+  // ---- Search: null while closed.
+  const [search, setSearch] = useState<FeedSearchState | null>(() => {
+    const q = params.get("q")?.trim()
+    return q ? { text: q, words: NO_WORDS } : null
+  })
+  const text = search?.text.trim() ?? ""
+  // What was typed rides in the address, so back from a list returns to it.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if ((url.searchParams.get("q") ?? "") === text) return
+    if (text) url.searchParams.set("q", text)
+    else url.searchParams.delete("q")
+    window.history.replaceState(window.history.state, "", url)
+  }, [text])
+  const openSearch = () => {
+    setSearch(EMPTY_SEARCH)
+    window.scrollTo(0, 0)
+  }
 
-  const performDelete = async (playlist: Playlist) => {
-    setDeletingId(playlist._id)
+  const serverIds = useServerMatches(collection ? "" : text)
+  const lists = pool.lists
+  const found = useMemo(() => {
+    if (!lists || !isSearching(search)) return null
+    const inWords = matchWords(lists, search.words, listHas)
+    if (!text) return inWords
+    // The page's own matches first, then lists that only match by what is inside them.
+    const own = searchShelf(inWords, text)
+    const have = new Set(own.map((list) => list._id))
+    const byId = new Map(inWords.map((list) => [list._id, list]))
+    return [...own, ...serverIds.flatMap((id) => (have.has(id) ? [] : (byId.get(id) ?? [])))]
+  }, [lists, search, text, serverIds])
+  const corrected = text ? understandQuery(text).corrected : null
+
+  const go = useCallback((query: string) => router.push(query ? `/playlists?${query}` : "/playlists"), [router])
+  const open = (id: string) => {
+    setSearch(null)
+    go(`cat=${encodeURIComponent(id)}`)
+  }
+
+  // ---- Making, editing, saving
+  const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<Playlist | null>(null)
+  const [deleting, setDeleting] = useState<Playlist | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const create = () => (isAuthenticated ? setCreating(true) : router.push("/login?callbackUrl=%2Fplaylists"))
+
+  const remove = async (list: Playlist) => {
+    setBusyId(list._id)
     try {
-      await deletePlaylist(playlist._id)
+      await deletePlaylist(list._id)
       toast.success("Playlist deleted")
-    } catch (err) {
-      console.error("Error deleting playlist:", err)
+    } catch (error) {
+      console.error("Error deleting playlist:", error)
       toast.error("Failed to delete playlist")
     } finally {
-      setDeletingId(null)
-      setConfirmingDelete(null)
+      setBusyId(null)
+      setDeleting(null)
     }
   }
-
-  const currentPlaylists = useMemo((): Playlist[] => {
-    switch (activeTab) {
-      case "my":
-        return searchShelf(playlists, understood)
-      case "shared":
-        return searchShelf(sharedPlaylists, understood)
-      case "saved":
-        return searchShelf(savedPlaylists, understood)
-      case "public":
-        return discover.playlists
-      default:
-        return []
-    }
-  }, [activeTab, playlists, sharedPlaylists, savedPlaylists, discover.playlists, understood])
-
-  // Tab, term and category ride in the URL, so back from a list returns here.
-  const playlistsUrl = (tab: TabType, term: string, cat: string | null) => {
-    const params = new URLSearchParams()
-    if (tab !== "public") params.set("tab", tab)
-    if (term) params.set("q", term)
-    if (cat && tab === "public") params.set("cat", cat)
-    const qs = params.toString()
-    return qs ? `/playlists?${qs}` : "/playlists"
-  }
-
-  const setTab = (tab: TabType) => {
-    setActiveTab(tab)
-    router.replace(playlistsUrl(tab, activeSearch, category))
-  }
-
-  const pickCategory = (id: string | null) => {
-    setCategory(id)
-    if (activeTab !== "public") setActiveTab("public")
-    router.replace(playlistsUrl("public", activeSearch, id), { scroll: false })
-  }
-
-  useEffect(() => {
-    if ((searchParams.get("q") ?? "") === activeSearch) return
-    router.replace(playlistsUrl(activeTab, activeSearch, category), { scroll: false })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the debounced term changes
-  }, [activeSearch])
-
-  const isOwner = (playlist: Playlist) => {
-    if (!user || !playlist.createdBy) return false
-    return user._id === playlist.createdBy._id || user.email === playlist.createdBy.email
-  }
-
-  const toggleSave = async (playlist: Playlist) => {
-    const saved = isPlaylistSaved(playlist._id)
+  const toggleSave = async (list: Playlist) => {
+    const saved = isPlaylistSaved(list._id)
     try {
-      if (saved) await unsavePlaylist(playlist._id)
-      else await savePlaylist(playlist._id)
-      // Keep the card's count in step without refetching the feed.
-      discover.patch(playlist._id, (p) => ({
-        ...p,
-        saveCount: Math.max(0, (p.saveCount ?? 0) + (saved ? -1 : 1)),
-      }))
-    } catch (err) {
-      console.error(err)
+      if (saved) await unsavePlaylist(list._id)
+      else await savePlaylist(list._id)
+      patch(list._id, (was) => ({ ...was, saveCount: Math.max(0, (was.saveCount ?? 0) + (saved ? -1 : 1)) }))
+    } catch (error) {
+      console.error(error)
     }
   }
+  const actions: ListActions = { isSaved: (list) => isPlaylistSaved(list._id), onSave: isAuthenticated ? toggleSave : undefined }
+  const owns = (list: Playlist) => Boolean(user && list.createdBy && (user._id === list.createdBy._id || user.email === list.createdBy.email))
+  const actionsIn = (list: Playlist): ListActions =>
+    collection === "my" && owns(list)
+      ? { isSaved: actions.isSaved, onEdit: setEditing, onDelete: setDeleting }
+      : { isSaved: actions.isSaved, onSave: collection === "saved" ? toggleSave : undefined }
 
-  const countCtx = { playlists, sharedPlaylists, savedPlaylists, subscriptionCount }
-  const heroTabs: HeroTab[] = TAB_CONFIG.filter(
-    (tab) => !(tab.authOnly && !isAuthenticated) && !(tab.staffOnly && !creatorPreview),
-  ).map((tab) => ({ id: tab.id, label: tab.label, short: tab.short, count: tab.count?.(countCtx) }))
+  const mineNow = collection === "my" ? playlists : collection === "shared" ? sharedPlaylists : collection === "saved" ? savedPlaylists : []
+  const shownMine = text ? searchShelf(mineNow, text) : mineNow
 
-  const narrowed = Boolean(activeSearch) || (isDiscover && Boolean(category))
-  const landing = isDiscover && !narrowed
-  const picks = useMemo(
-    () => (landing ? pickedForYou(discover.playlists, myCategories) : []),
-    [landing, discover.playlists, myCategories],
-  )
-  const activeCategory = getCategory(category)
-
-  const empty = activeSearch
-    ? { title: `No playlists match “${activeSearch}”`, body: "Try a different word, another category, or another tab." }
-    : isDiscover && activeCategory
-      ? { title: `No ${activeCategory.label} playlists yet`, body: "Pick another category, or make the first one." }
-      : EMPTY_COPY[activeTab]
-
-  const renderCard = (playlist: Playlist, index: number, className?: string) => {
-    const canManage = activeTab === "my" && isOwner(playlist)
-    const showSave = !canManage && isAuthenticated && activeTab !== "shared"
-    return (
-      <PlaylistCard
-        key={playlist._id}
-        playlist={playlist}
-        index={index}
-        className={className}
-        trackImpression={isDiscover}
-        byline={
-          activeTab !== "my" && playlist.createdBy
-            ? playlist.createdBy.firstName || playlist.createdBy.email?.split("@")[0] || null
-            : null
-        }
-        reason={isDiscover && playlist.reason ? t(`reasons.${playlist.reason}` as TranslationKey) : null}
-        saved={isPlaylistSaved(playlist._id)}
-        onToggleSave={showSave ? () => toggleSave(playlist) : undefined}
-        onEdit={canManage ? () => setEditingPlaylist(playlist) : undefined}
-        onDelete={canManage ? () => setConfirmingDelete(playlist) : undefined}
-        deleting={deletingId === playlist._id}
-        onPickCategory={pickCategory}
-      />
-    )
-  }
-
-  const resultCount = `${currentPlaylists.length}${isDiscover && discover.hasMore ? "+" : ""}`
+  const title = collection ? COLLECTIONS[collection].title : "Playlists"
+  const skeletons = (n: number) => Array.from({ length: n }, (_, i) => <ListCardSkeleton key={i} fill />)
 
   return (
-    <PageShell fullWidth className="relative font-sans">
-      <div className="mx-auto max-w-5xl pb-10">
-        <PlaylistHero
-          value={searchInput}
-          onChange={setSearchInput}
-          tabs={heroTabs}
-          tab={activeTab}
-          onTab={(id) => setTab(id as TabType)}
-          firstName={firstName}
-          categoryCounts={discover.categoryCounts}
-          onPickCategory={(id) => pickCategory(id)}
-          onCreate={isAuthenticated ? () => setShowCreateModal(true) : undefined}
-          compact={Boolean(activeSearch)}
-          placeholder={
-            activeTab === "subscriptions"
-              ? "Search your creators…"
-              : activeTab === "public"
-                ? undefined
-                : `Search ${activeTab === "my" ? "your" : activeTab} playlists…`
-          }
-        />
-
-        <div ref={cardsRef}>
-          {/* Discover landing, signed in: lists from the reader's own fields. */}
-          {landing && picks.length > 0 ? (
-            <PlaylistRail kicker="From your fields" title={`Picked for you${firstName ? `, ${firstName}` : ""}`}>
-              {picks.map((playlist, i) => renderCard(playlist, i, "w-[42vw] max-w-[200px] shrink-0 snap-start sm:w-48"))}
-            </PlaylistRail>
-          ) : null}
-
-          {/* Discover landing, signed out: what signing in changes. */}
-          {landing && !isAuthLoading && !isAuthenticated ? (
-            <div className="mt-5 flex flex-col gap-3 rounded-up-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-up-orange-tint">
-                <Sparkles className="h-5 w-5 text-up-orange-ink" aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-bold text-foreground">Get playlists picked for you</p>
-                <p className="text-sm text-muted-foreground">
-                  Sign in to save lists, make your own, and see the ones from your fields first.
-                </p>
-              </div>
-              <Link
-                href="/login?callbackUrl=%2Fplaylists"
-                className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-up-solid px-5 text-sm font-bold text-up-on-solid"
-              >
-                Sign in
-              </Link>
-            </div>
-          ) : null}
-
-          {isDiscover ? (
-            <div className="mt-5">
-              <PlaylistCategoryChips counts={discover.categoryCounts} value={category} onChange={pickCategory} />
-            </div>
-          ) : null}
-
-          <main className="pt-4">
-            {isAuthenticated ? <PlaylistInvitations highlight={searchParams.get("invite")} /> : null}
-            {activeTab !== "subscriptions" && !isLoading ? (
-              narrowed ? (
-                <div className="mb-4">
-                  <h2 className="font-display text-xl font-bold text-foreground">
-                    {resultCount} {currentPlaylists.length === 1 ? "playlist" : "playlists"}
-                    {activeSearch ? <> for “{activeSearch}”</> : null}
-                    {isDiscover && activeCategory ? <> in {activeCategory.label}</> : null}
-                  </h2>
-                  {understood.corrected ? (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Including results for{" "}
-                      <button
-                        type="button"
-                        onClick={() => setSearchInput(understood.corrected ?? "")}
-                        className="font-semibold text-up-orange-ink underline-offset-2 hover:underline"
-                      >
-                        {understood.corrected}
-                      </button>
-                    </p>
-                  ) : null}
-                </div>
-              ) : landing && currentPlaylists.length > 0 ? (
-                <h2 className="mb-4 font-display text-xl font-bold text-foreground">Trending on UP</h2>
-              ) : null
-            ) : null}
-
-            {activeTab === "subscriptions" ? (
-              <SubscriptionsTab search={activeSearch} onCount={setSubscriptionCount} />
-            ) : isLoading ? (
-              <div className={GRID} aria-busy="true">
-                {[...Array(8)].map((_, i) => (
-                  <div key={i} className="animate-pulse">
-                    <div className="aspect-square w-full rounded-up-xl bg-up-fill" />
-                    <div className="mt-2.5 h-4 w-4/5 rounded-full bg-up-fill" />
-                    <div className="mt-2 h-3 w-1/2 rounded-full bg-up-hairline" />
-                  </div>
-                ))}
-              </div>
-            ) : currentPlaylists.length === 0 ? (
-              <div className="mx-auto mt-6 max-w-sm animate-fade-in-up rounded-up-xl border border-dashed border-border bg-card px-6 py-14 text-center">
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-up-md bg-up-fill">
-                  {activeTab === "shared" ? (
-                    <RiUserAddLine className="h-5 w-5 text-muted-foreground" />
-                  ) : activeTab === "saved" ? (
-                    <RiBookmarkLine className="h-5 w-5 text-muted-foreground" />
-                  ) : activeTab === "public" ? (
-                    <RiGlobalLine className="h-5 w-5 text-muted-foreground" />
-                  ) : (
-                    <RiPlayList2Fill className="h-5 w-5 text-muted-foreground" />
-                  )}
-                </div>
-                <h2 className="font-display text-lg font-bold text-foreground">{empty.title}</h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{empty.body}</p>
-                {narrowed ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchInput("")
-                      pickCategory(null)
-                    }}
-                    className="mt-5 min-h-11 rounded-full px-5 text-sm font-bold text-up-orange-ink hover:bg-up-orange-tint"
-                  >
-                    Clear search
-                  </button>
-                ) : isAuthenticated && (activeTab === "my" || activeTab === "public") ? (
-                  <Button type="button" onClick={() => setShowCreateModal(true)} className="mt-6 h-11 px-6">
-                    <RiAddLine className="mr-2 h-4 w-4" />
-                    Create playlist
-                  </Button>
-                ) : null}
-              </div>
-            ) : (
-              <>
-                <div className={GRID}>{currentPlaylists.map((playlist, index) => renderCard(playlist, index))}</div>
-
-                {isDiscover ? (
-                  <div ref={sentinelRef} className="flex min-h-16 items-center justify-center py-6" aria-live="polite">
-                    {discover.isLoadingMore ? (
-                      <RiLoader4Line className="h-5 w-5 animate-spin text-muted-foreground" aria-label="Loading more playlists" />
-                    ) : discover.error ? (
-                      <button
-                        type="button"
-                        onClick={discover.reload}
-                        className="min-h-11 rounded-full px-4 text-sm font-bold text-up-orange-ink hover:bg-up-orange-tint"
-                      >
-                        Try again
-                      </button>
-                    ) : !discover.hasMore && currentPlaylists.length > 20 ? (
-                      <p className="text-[13px] text-muted-foreground">You&apos;ve reached the end — refresh for a new mix.</p>
-                    ) : null}
-                  </div>
-                ) : null}
-              </>
-            )}
-          </main>
-        </div>
+    <PageShell fullWidth className="font-sans">
+      <div className={cn(BLEED, "sticky top-0 z-30 flex h-16 items-center gap-2 bg-up-bar pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl [box-sizing:content-box]")}>
+        {collection && !search ? (
+          <button
+            type="button"
+            onClick={() => go("")}
+            aria-label="Back to all playlists"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-up-fill text-foreground hover:bg-up-orange-tint"
+          >
+            <RiArrowLeftLine className="h-[21px] w-[21px]" aria-hidden />
+          </button>
+        ) : null}
+        <h1 className={cn("min-w-0 flex-1 truncate font-display text-[21px] font-bold text-foreground md:text-[26px]", search && "sr-only")}>{title}</h1>
+        {search ? (
+          <FeedSearchBar
+            feed={collection === "subscriptions" ? "creators" : collection ? "these lists" : "playlists"}
+            text={search.text}
+            onText={(next) => setSearch({ ...search, text: next })}
+            onClose={() => setSearch(null)}
+          />
+        ) : (
+          <>
+            <FeedSearchButton feed="playlists" onOpen={openSearch} />
+            <button
+              type="button"
+              onClick={create}
+              aria-label="New playlist"
+              className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-up-orange text-[14.5px] font-bold text-[#0B1233] transition-transform active:scale-95 md:px-5"
+            >
+              <RiAddLine className="h-[21px] w-[21px]" aria-hidden />
+              <span className="hidden md:inline">New playlist</span>
+            </button>
+          </>
+        )}
       </div>
 
+      {collection ? (
+        <main className="pt-2">
+          {collection === "subscriptions" ? (
+            <SubscriptionsTab search={text} />
+          ) : libraryLoading && mineNow.length === 0 ? (
+            <ListGrid>{skeletons(6)}</ListGrid>
+          ) : shownMine.length > 0 ? (
+            <ListGrid>
+              {shownMine.map((list) => (
+                <ListCard key={list._id} list={list} actions={actionsIn(list)} fill busy={busyId === list._id} />
+              ))}
+            </ListGrid>
+          ) : text ? (
+            <Empty title={`Nothing here matches “${text}”`} body="Try another word." />
+          ) : (
+            <Empty title={COLLECTIONS[collection].empty} body={COLLECTIONS[collection].hint}>
+              <Button type="button" onClick={collection === "my" ? create : () => go("")} className="mt-5 h-11 px-6">
+                {collection === "my" ? "Create playlist" : "Browse playlists"}
+              </Button>
+            </Empty>
+          )}
+        </main>
+      ) : !lists ? (
+        pool.failed ? (
+          <Empty title="Couldn't load playlists" body="Check your connection and try again.">
+            <Button type="button" onClick={pool.retry} className="mt-5 h-11 px-6">
+              Try again
+            </Button>
+          </Empty>
+        ) : (
+          <main className="pt-2" aria-busy="true" aria-label="Loading playlists">
+            <ListGrid>{skeletons(12)}</ListGrid>
+          </main>
+        )
+      ) : (
+        <main>
+          {/* Drops down and pushes everything under it. */}
+          <div
+            inert={!search}
+            className={cn("grid transition-[grid-template-rows,opacity] duration-300 ease-out", search ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}
+          >
+            <div className={cn("min-h-0 overflow-hidden", BLEED)}>
+              <div className="pt-1">
+                <PlaylistSentence lists={lists} search={search ?? EMPTY_SEARCH} onSearch={setSearch} count={(found ?? lists).length} />
+              </div>
+            </div>
+          </div>
+
+          {found ? (
+            found.length > 0 ? (
+              <>
+                {corrected ? (
+                  <p className="mb-3 text-[14px] text-muted-foreground">
+                    Showing results for <b className="text-foreground">{corrected}</b>
+                  </p>
+                ) : null}
+                <ListGrid>
+                  {found.map((list) => (
+                    <ListCard key={list._id} list={list} actions={actions} fill counted />
+                  ))}
+                </ListGrid>
+              </>
+            ) : (
+              <Empty title="No playlist like that yet" body="Change one word above, or make it yourself.">
+                <button type="button" onClick={() => setSearch(EMPTY_SEARCH)} className="mt-3 min-h-11 px-4 text-[15px] font-bold text-up-orange-ink underline underline-offset-[3px]">
+                  Start over
+                </button>
+              </Empty>
+            )
+          ) : shelf ? (
+            <OpenListShelf key={shelf} id={shelf} lists={lists} context={context} actions={actions} onBack={() => go("")} />
+          ) : (
+            <ListShelves
+              lists={lists}
+              context={context}
+              actions={actions}
+              onOpen={open}
+              onCreate={create}
+              chips={!search}
+              beforeShelves={
+                <>
+                  {isAuthenticated ? <PlaylistInvitations highlight={params.get("invite")} /> : null}
+                  {isAuthenticated ? (
+                    <YourLists
+                      counts={{ saved: savedPlaylists.length, my: playlists.length, shared: sharedPlaylists.length }}
+                      following={creatorPreview}
+                      onOpen={(id) => {
+                        setSearch(null)
+                        go(`tab=${id}`)
+                      }}
+                    />
+                  ) : authLoading ? null : (
+                    <Link
+                      href="/login?callbackUrl=%2Fplaylists"
+                      className="flex min-h-14 items-center gap-3 rounded-up-md border border-border bg-card px-4 py-2.5 text-[14px] font-bold leading-snug text-foreground transition-colors hover:border-up-border-hover md:text-[15px]"
+                    >
+                      <RiBookmarkFill className="h-5 w-5 shrink-0 text-up-orange-ink" aria-hidden />
+                      Sign in to save lists and make your own
+                      <RiArrowRightSLine className="ml-auto h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                    </Link>
+                  )}
+                </>
+              }
+            />
+          )}
+        </main>
+      )}
+
       <ConfirmDialog
-        open={Boolean(confirmingDelete)}
-        onOpenChange={(open) => !open && setConfirmingDelete(null)}
+        open={Boolean(deleting)}
+        onOpenChange={(isOpen) => !isOpen && setDeleting(null)}
         title="Delete this playlist?"
         description={
-          confirmingDelete
-            ? `"${confirmingDelete.name}" and its ${confirmingDelete.itemCount || 0} ${confirmingDelete.itemCount === 1 ? "item" : "items"} will be removed${confirmingDelete.collaborators?.length ? ` for you and ${confirmingDelete.collaborators.length} ${confirmingDelete.collaborators.length === 1 ? "collaborator" : "collaborators"}` : ""}. This can't be undone.`
+          deleting
+            ? `"${deleting.name}" and its ${deleting.itemCount || 0} ${deleting.itemCount === 1 ? "item" : "items"} will be removed${deleting.collaborators?.length ? ` for you and ${deleting.collaborators.length} ${deleting.collaborators.length === 1 ? "collaborator" : "collaborators"}` : ""}. This can't be undone.`
             : undefined
         }
         confirmLabel="Delete playlist"
         busyLabel="Deleting…"
-        busy={Boolean(confirmingDelete && deletingId === confirmingDelete._id)}
-        onConfirm={() => (confirmingDelete ? performDelete(confirmingDelete) : undefined)}
+        busy={Boolean(deleting && busyId === deleting._id)}
+        onConfirm={() => (deleting ? remove(deleting) : undefined)}
       />
-
       <PlaylistModal
-        isOpen={showCreateModal || editingPlaylist !== null}
+        isOpen={creating || editing !== null}
         onClose={() => {
-          setShowCreateModal(false)
-          setEditingPlaylist(null)
+          setCreating(false)
+          setEditing(null)
         }}
-        editPlaylist={editingPlaylist || undefined}
+        editPlaylist={editing || undefined}
       />
     </PageShell>
+  )
+}
+
+function PlaylistSentence({ lists, search, onSearch, count }: { lists: Playlist[]; search: FeedSearchState; onSearch: (search: FeedSearchState) => void; count: number }) {
+  const { words } = search
+  const ready = useMemo(() => readyLists(lists), [lists])
+  return (
+    <Sentence
+      words={words}
+      label={(i) => listWordLabel(i, words[i])}
+      options={(i) => listWordOptions(lists, words, i)}
+      onPick={(i, id) => onSearch({ ...search, words: pickWord(lists, words, i, id, listHas) })}
+      count={count}
+      countLabel={count === 1 ? "playlist" : "playlists"}
+      onReset={isSearching(search) ? () => onSearch(EMPTY_SEARCH) : null}
+      ready={ready.map((row) => {
+        const on = row.words.every((id, i) => id === words[i])
+        return { key: row.words.join(), label: row.label, count: row.count, on, onPick: () => onSearch({ ...search, words: on ? NO_WORDS : row.words }) }
+      })}
+    />
   )
 }
 
