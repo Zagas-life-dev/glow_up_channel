@@ -257,7 +257,8 @@ export function PromoteContentModal({
       // half-applied hero, and the start call needs the hosted URL.
       let heroImageUrl: string | null = null
       let heroImageFullUrl: string | null = null
-      if (heroFile) {
+      // Only Extreme carries its own photo; one picked before switching back to Standard stays behind.
+      if (heroFile && isExtreme) {
         try {
           const uploaded = await ApiClient.uploadPromotionHeroImage({
             file: heroFile,
@@ -445,7 +446,11 @@ export function PromoteContentModal({
               reads, but no posting form ever set it, so promoted listings
               rendered without one. It is offered here rather than on the
               posting forms because it is part of what the promotion buys: it
-              goes on when the campaign starts and comes off when it ends. */}
+              goes on when the campaign starts and comes off when it ends.
+
+              Extreme only: a standard promotion shows a generic photo
+              (backend services/promotionPictures). */}
+          {isExtreme ? (
           <div className="space-y-2">
             <Label className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
               Hero image <span className="normal-case tracking-normal">(optional)</span>
@@ -503,6 +508,11 @@ export function PromoteContentModal({
               the promotion ends.
             </p>
           </div>
+          ) : (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Your listing shows a photo picked by UP while this runs. Only Extreme shows your own image.
+            </p>
+          )}
         </div>
 
         {/* No price, budget or wallet anywhere: the footer says so plainly. */}

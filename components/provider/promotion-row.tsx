@@ -334,7 +334,8 @@ export function PromotionRow({
       {/* Management panel. */}
       {managing && !finished && (
         <div className="mt-3 space-y-3 rounded-lg border border-border bg-up-fill p-3">
-          {/* Photo: change or remove the hero this promotion shows, mid-run. */}
+          {/* Photo: change or remove the hero this promotion shows, mid-run. Extreme only: a regular one shows a generic photo. */}
+          {extreme && (
           <div className="space-y-2 border-b border-border pb-3">
             <p className="text-xs font-medium text-foreground">Photo</p>
             <div className="flex items-center gap-3">
@@ -409,6 +410,7 @@ export function PromotionRow({
             </div>
             <p className="text-[11px] text-muted-foreground">Comes off the listing when the promotion ends.</p>
           </div>
+          )}
 
           <div className="space-y-2">
             <p className="text-xs font-medium text-foreground">

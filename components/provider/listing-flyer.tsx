@@ -119,7 +119,7 @@ export function FlyerNudge({ kind, id, className, onAdded }: { kind: FlyerKind; 
             const url = await uploadFlyer(kind, id, f)
             setState("done")
             onAdded?.(url)
-            toast.success("Flyer added. It shows on your listing now.")
+            toast.success("Flyer added. During a standard promotion, it shows once the promotion ends.")
           } catch (err) {
             setState("idle")
             toast.error(err instanceof Error ? err.message : "Could not upload the flyer")
