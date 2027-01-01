@@ -8,7 +8,7 @@
  * playlist scrolled to this listing, which pulses briefly. The add-to-playlist
  * button stays at the top, so adding it to another list is one tap away.
  *
- * Mounted twice by the shell (desktop rail, phone body); the fetch is shared.
+ * PC only on listing pages (the rail). Gifts mount it twice; the fetch is shared.
  */
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"

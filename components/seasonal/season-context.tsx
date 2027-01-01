@@ -64,16 +64,31 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
   const [reducedMotion, setReducedMotion] = useState(false)
 
   useEffect(() => {
-    const now = new Date()
-    const s = resolveSeason(now, readOverride())
-    setSeason(s)
-    setKey(s ? seasonKey(s, now) : null)
+    // Settled again at each midnight and whenever the app is brought back, so an
+    // installed app left open does not keep a theme that has ended.
+    let midnight: ReturnType<typeof setTimeout> | undefined
+    const settle = () => {
+      const now = new Date()
+      const s = resolveSeason(now, readOverride())
+      setSeason(s)
+      setKey(s ? seasonKey(s, now) : null)
+      clearTimeout(midnight)
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      midnight = setTimeout(settle, next.getTime() - now.getTime() + 500)
+    }
+    const onVisible = () => document.visibilityState === "visible" && settle()
+    settle()
+    document.addEventListener("visibilitychange", onVisible)
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
     setReducedMotion(mq.matches)
     const onChange = () => setReducedMotion(mq.matches)
     mq.addEventListener("change", onChange)
-    return () => mq.removeEventListener("change", onChange)
+    return () => {
+      clearTimeout(midnight)
+      document.removeEventListener("visibilitychange", onVisible)
+      mq.removeEventListener("change", onChange)
+    }
   }, [])
 
   useEffect(() => {

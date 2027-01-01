@@ -86,7 +86,7 @@ function Ring({ story, onOpen, compact }: { story: Story; onOpen: () => void; co
  * All the stories as one small ring, for when the bar above the feed has shrunk
  * (components/feed/feed-header.tsx). It shows the next story to watch.
  */
-export function StoriesBubble({ shown, onOpen }: { shown: boolean; onOpen: () => void }) {
+export function StoriesBubble({ shown, onOpen, className }: { shown: boolean; onOpen: () => void; className?: string }) {
   const { data } = useStories(useStoriesKey())
   const next = useMemo(() => {
     const stories = orderStories(data?.stories ?? [])
@@ -96,10 +96,9 @@ export function StoriesBubble({ shown, onOpen }: { shown: boolean; onOpen: () =>
   return (
     <div
       inert={!shown}
-      className={cn(
-        "shrink-0 transition-[width,opacity,transform] duration-300 ease-out motion-reduce:transition-none",
-        shown ? "w-11 scale-100 opacity-100" : "w-0 scale-50 opacity-0",
-      )}
+      className={cn("shrink-0", className)}
+      // Grows as the bar shrinks (`--shrink` is set on the header).
+      style={{ width: "calc(2.75rem * var(--shrink, 0))", opacity: "var(--shrink, 0)", transform: "scale(calc(0.5 + 0.5 * var(--shrink, 0)))" }}
     >
       <button
         type="button"

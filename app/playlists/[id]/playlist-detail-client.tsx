@@ -646,7 +646,7 @@ export default function PlaylistDetailClient({ initialPlaylist = null }: { initi
     <div className="relative min-h-screen bg-page pb-24 font-sans lg:pb-12">
 
       {/* Top bar: back at rest, title + primary action once the header scrolls away. */}
-      <header className="sticky top-0 z-40 border-b border-border bg-up-bar backdrop-blur-xl">
+      <header data-no-season-corner="" className="sticky top-0 z-40 border-b border-border bg-up-bar backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4 sm:px-6 lg:h-16">
           <Link
             href="/playlists"

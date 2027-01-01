@@ -46,7 +46,7 @@ const INFO: Record<Season, SeasonInfo> = {
   newyear: {
     name: "New Year",
     swatch: ["#F5C04A", "#D7DCE6", "#0A0F2C"],
-    window: (y) => `1 – 31 Jan ${y}`,
+    window: (y) => `1 – 3 Jan ${y}`,
     looks: [
       "Gold + silver accents, midnight-navy headers",
       "Fireworks bursting with gold glitter, party hat on the logo",

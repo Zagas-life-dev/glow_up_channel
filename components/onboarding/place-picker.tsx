@@ -76,7 +76,7 @@ export function PlacePicker({
             <label className="flex h-11 shrink-0 items-center gap-2 rounded-up-md bg-up-fill px-3.5">
               <RiSearchLine className="h-4 w-4 text-muted-foreground" aria-hidden />
               <input
-                autoFocus
+                data-autofocus=""
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={searchPlaceholder}

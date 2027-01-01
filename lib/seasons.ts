@@ -6,8 +6,8 @@
  * bigger celebration wins when two overlap:
  *   - Christmas: 1 - 31 December.
  *   - Halloween: all of October.
- *   - New Year: 1 - 31 January (after Eid, which wins on the rare years it
- *     falls in January).
+ *   - New Year: 1 - 3 January, ending at midnight as the 4th starts (after
+ *     Eid, which wins on the rare years it falls in those days).
  *   - Eid al-Fitr: the week of celebration that ends Ramadan — the day before
  *     1 Shawwal through 6 Shawwal. The date moves ~11 days earlier every year
  *     and is read from the Umm al-Qura Islamic calendar built into the
@@ -58,6 +58,8 @@ export const EID_DAYS_BEFORE = 1
 export const EID_DAYS_AFTER = 6
 /** Valentine's and Workers' Day run this many days either side of the day. */
 export const SHORT_EVENT_PAD = 2
+/** The New Year theme's last day in January. */
+export const NEW_YEAR_LAST_DAY = 3
 
 function startOfDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate())
@@ -121,7 +123,7 @@ export function seasonForDate(date: Date): Season | null {
     if (d >= -EID_DAYS_BEFORE && d <= EID_DAYS_AFTER) return "eid"
   }
 
-  if (month === 0) return "newyear"
+  if (month === 0 && date.getDate() <= NEW_YEAR_LAST_DAY) return "newyear"
 
   if (Math.abs(daysBetween(date, new Date(year, 1, 14))) <= SHORT_EVENT_PAD) return "valentines"
   if (Math.abs(daysBetween(date, new Date(year, 4, 1))) <= SHORT_EVENT_PAD) return "workers"

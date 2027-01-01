@@ -17,13 +17,14 @@ describe("easterSunday", () => {
 })
 
 describe("seasonForDate", () => {
-  it("Christmas runs 1-31 Dec, New Year 1-31 Jan", () => {
+  it("Christmas runs 1-31 Dec, New Year 1-3 Jan", () => {
     expect(seasonForDate(d(2026, 11, 30))).toBeNull()
     expect(seasonForDate(d(2026, 12, 1))).toBe("christmas")
     expect(seasonForDate(d(2026, 12, 31))).toBe("christmas")
     expect(seasonForDate(d(2027, 1, 1))).toBe("newyear")
-    expect(seasonForDate(d(2027, 1, 31))).toBe("newyear")
-    expect(seasonForDate(d(2027, 2, 1))).toBeNull()
+    expect(seasonForDate(new Date(2027, 0, 3, 23, 59, 59))).toBe("newyear")
+    expect(seasonForDate(new Date(2027, 0, 4, 0, 0, 0))).toBeNull()
+    expect(seasonForDate(d(2027, 1, 31))).toBeNull()
   })
 
   it("Eid wins over New Year when it falls in January (2031)", () => {

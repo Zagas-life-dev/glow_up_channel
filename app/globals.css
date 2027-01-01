@@ -509,7 +509,8 @@
   }
 }
 
-/* Pages that dress their own header opt out of the mobile corner ornament. */
+/* Pages that dress their own header, or keep buttons in that corner, opt out of the
+   mobile corner ornament. */
 body:has([data-no-season-corner]) [data-testid="seasonal-corner"] {
   display: none;
 }
@@ -700,6 +701,17 @@ input[type="number"] {
    the page behind them has nothing to scroll to. */
 html[data-reels] {
   overflow: hidden;
+}
+/* iPhones slide everything fixed up the screen for the keyboard, and can leave it there
+   once the keyboard is gone. components/keyboard-guard.tsx measures how far; this puts
+   the bars and the phone sheets back. `translate` adds to a transform they already have. */
+html[data-kb-shift] .stays-put {
+  translate: 0 var(--kb-shift);
+}
+@media (max-width: 639px) {
+  html[data-kb-shift] :is([role="dialog"], [role="alertdialog"])[data-state="open"] {
+    translate: 0 var(--kb-shift);
+  }
 }
 /* Reels (components/feed/reel-card.tsx). `--u` is one pixel at the size of a phone; it
    scales with the reel, by whichever of its width or height is tighter. */

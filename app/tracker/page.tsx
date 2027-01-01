@@ -237,7 +237,7 @@ function TrackerContent() {
   const corrected = text ? understandQuery(text).corrected : null
 
   const header = (
-    <div className={cn(BLEED, "sticky top-0 z-30 flex h-16 items-center gap-2 bg-up-bar pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl [box-sizing:content-box]")}>
+    <div data-no-season-corner="" className={cn(BLEED, "sticky top-0 z-30 flex h-16 items-center gap-2 bg-up-bar pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl [box-sizing:content-box]")}>
       <h1 className={cn("min-w-0 flex-1 truncate font-display text-[21px] font-bold text-foreground md:text-[26px]", (calendar || search !== null) && "sr-only")}>
         {calendar ? "Tracker calendar" : "Tracker"}
       </h1>

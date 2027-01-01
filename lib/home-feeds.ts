@@ -18,16 +18,17 @@ export function otherFeeds(active: FeedId): { id: FeedId; label: string }[] {
   return FEEDS.filter((feed) => feed.id !== active)
 }
 
-/** How far the feed scrolls before the stories shrink into the bubble. */
-export const STORIES_CLOSE_AT = 24
-/** After the bubble is tapped mid-feed, how far to scroll before they shrink again. */
-export const STORIES_REOPEN_SLACK = 60
+/** With no stories to shrink, how far the feed scrolls before the bar counts as small. */
+const SMALL_AT = 24
 
 /**
- * Whether the stories bar is open at this scroll depth.
- * `openedAt` is the depth the bubble was tapped at, or null.
+ * How far the stories have shrunk, from 0 (open) to 1 (only the bubble), at this scroll
+ * depth. They lose exactly as many pixels as the feed has moved, so the feed's top edge
+ * stays against the bar at any speed, both ways.
+ * `height` is the open stories' height; `openedAt` the depth the bubble was tapped at, or null.
  */
-export function storiesOpenAt(y: number, openedAt: number | null): boolean {
-  if (y <= STORIES_CLOSE_AT) return true
-  return openedAt !== null && Math.abs(y - openedAt) < STORIES_REOPEN_SLACK
+export function storiesShrink(y: number, height: number, openedAt: number | null): number {
+  const moved = openedAt === null ? y : Math.min(y, Math.abs(y - openedAt))
+  if (height <= 0) return moved > SMALL_AT ? 1 : 0
+  return Math.min(1, Math.max(0, moved / height))
 }

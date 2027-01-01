@@ -284,7 +284,9 @@ const BOX_LOOK = {
 
 function PeekingBox({ waiting, onClick }: { waiting: number; onClick: () => void }) {
   const { season } = useSeason()
-  const newYear = season === "newyear"
+  // By the month, not the theme: the theme ends on 3 January, the gifts on the 31st,
+  // and the box must not go back to Christmas red in between.
+  const newYear = season === "newyear" || new Date().getMonth() === 0
   const look = newYear ? BOX_LOOK.newyear : BOX_LOOK.christmas
   return (
     <button
@@ -292,7 +294,7 @@ function PeekingBox({ waiting, onClick }: { waiting: number; onClick: () => void
       onClick={onClick}
       aria-label={waiting > 0 ? `Open your advent calendar, ${waiting} door${waiting === 1 ? "" : "s"} waiting` : "Open your advent calendar"}
       data-testid="advent-gift-box"
-      className="group fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-[44] -translate-x-[34%] outline-none transition-[transform,top] duration-300 ease-out hover:-translate-x-[14%] focus-visible:-translate-x-[14%] lg:bottom-6 max-lg:[html:has([data-action-bar])_&]:bottom-auto max-lg:[html:has([data-action-bar])_&]:top-[calc(5.5rem+env(safe-area-inset-top,0px))] [html[data-reels]_&]:bottom-auto [html[data-reels]_&]:top-[calc(6rem+env(safe-area-inset-top,0px))] [html[data-reels][data-feed-bar=open]_&]:top-[calc(14rem+env(safe-area-inset-top,0px))]"
+      className="stays-put group fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-[44] -translate-x-[34%] outline-none transition-[transform,top] duration-300 ease-out hover:-translate-x-[14%] focus-visible:-translate-x-[14%] lg:bottom-6 max-lg:[html:has([data-action-bar])_&]:bottom-auto max-lg:[html:has([data-action-bar])_&]:top-[calc(5.5rem+env(safe-area-inset-top,0px))] [html[data-reels]_&]:bottom-auto [html[data-reels]_&]:top-[calc(6rem+env(safe-area-inset-top,0px))] [html[data-reels][data-feed-bar=open]_&]:top-[calc(14rem+env(safe-area-inset-top,0px))]"
       // On the reels it hangs just under the feed header, clear of every slide's text.
       // On a listing page it hangs by the picture, off the pinned Apply button.
       // Left side: the right has a reel's like, save and share, and the Work with us pill.

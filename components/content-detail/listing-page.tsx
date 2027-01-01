@@ -36,6 +36,25 @@ export function FactBoxes({ facts }: { facts: FactBox[] }) {
   )
 }
 
+/** In the page, and on PC again under the playlists in the rail. */
+function WorkWithUsBox({ kind }: { kind: ListingKind }) {
+  return (
+    <Link
+      href="/work-with-us"
+      className="group flex min-h-[72px] shrink-0 items-center gap-3.5 rounded-up-xl bg-up-orange p-4 text-[#0B1233] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
+    >
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0B1233] text-up-orange">
+        <RiShakeHandsLine className="h-5 w-5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-[15.5px] font-bold leading-tight">Your {kind} could be here</span>
+        <span className="mt-0.5 block text-[13.5px] font-bold">Work with us</span>
+      </span>
+      <RiArrowRightLine className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+    </Link>
+  )
+}
+
 export interface ListingPageProps {
   kind: ListingKind
   id: string
@@ -57,7 +76,7 @@ export interface ListingPageProps {
   actionNote?: ReactNode
   /** Set false when `action` is only a sentence ("No application link yet"): it is then shown in the page. */
   showActionBar?: boolean
-  /** The playlists it is in: `<ListingPlaylists />`. */
+  /** The playlists it is in: `<ListingPlaylists />`. PC only. */
   playlists?: ReactNode
   /** "Can you apply?" and the drawers. */
   children: ReactNode
@@ -115,21 +134,7 @@ export function ListingPage({
               {children}
               {next}
 
-              {playlists ? <div className="rounded-up-xl border border-border bg-card p-4 empty:hidden lg:hidden">{playlists}</div> : null}
-
-              <Link
-                href="/work-with-us"
-                className="group flex min-h-[72px] items-center gap-3.5 rounded-up-xl bg-up-orange p-4 text-[#0B1233] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground"
-              >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#0B1233] text-up-orange">
-                  <RiShakeHandsLine className="h-5 w-5" aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-[15.5px] font-bold leading-tight">Your {kind} could be here</span>
-                  <span className="mt-0.5 block text-[13.5px] font-bold">Work with us</span>
-                </span>
-                <RiArrowRightLine className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
-              </Link>
+              <WorkWithUsBox kind={kind} />
 
               <div className="border-t border-border pt-4">
                 {channels}
@@ -146,11 +151,16 @@ export function ListingPage({
           </main>
         </div>
 
-        <aside className="hidden lg:block">
-          <div className="sticky top-8 space-y-3 rounded-up-xl border border-border bg-card p-5">
-            {action}
-            {actionNote ? <p className="pt-1 text-center text-[13px] text-muted-foreground">{actionNote}</p> : null}
-            {playlists}
+        {/* As tall as the page (self-stretch), or the card has no room to stick and the
+            button scrolls away. A long list of playlists scrolls inside the card. */}
+        <aside className="hidden self-stretch lg:block">
+          <div className="sticky top-8 flex max-h-[calc(100dvh-4rem)] flex-col gap-3">
+            <div className="flex min-h-0 flex-col gap-3 rounded-up-xl border border-border bg-card p-5">
+              <div className="shrink-0">{action}</div>
+              {actionNote ? <p className="shrink-0 pt-1 text-center text-[13px] text-muted-foreground">{actionNote}</p> : null}
+              {playlists ? <div className="min-h-0 overflow-y-auto overflow-x-hidden empty:hidden">{playlists}</div> : null}
+            </div>
+            <WorkWithUsBox kind={kind} />
           </div>
         </aside>
       </div>
@@ -161,7 +171,7 @@ export function ListingPage({
           data-testid="listing-action-bar"
           // The gift box moves out of its way (components/seasonal/advent-calendar.tsx).
           data-action-bar
-          className="fixed inset-x-0 bottom-[calc(3.5rem+1px+max(0.25rem,env(safe-area-inset-bottom)))] z-40 border-t border-border bg-up-bar backdrop-blur-md lg:hidden"
+          className="stays-put fixed inset-x-0 bottom-[calc(3.5rem+1px+max(0.25rem,env(safe-area-inset-bottom)))] z-40 border-t border-border bg-up-bar backdrop-blur-md lg:hidden"
         >
           <div className="mx-auto max-w-[680px] px-4 py-2">{action}</div>
         </div>

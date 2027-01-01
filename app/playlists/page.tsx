@@ -235,7 +235,7 @@ function PlaylistsPageInner() {
 
   return (
     <PageShell fullWidth className="font-sans">
-      <div className={cn(BLEED, "sticky top-0 z-30 flex h-16 items-center gap-2 bg-up-bar pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl [box-sizing:content-box]")}>
+      <div data-no-season-corner="" className={cn(BLEED, "sticky top-0 z-30 flex h-16 items-center gap-2 bg-up-bar pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl [box-sizing:content-box]")}>
         {collection && !search ? (
           <button
             type="button"

@@ -367,7 +367,7 @@ export default function PlaylistModal({ isOpen, onClose, editPlaylist, onSuccess
                   onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))}
                   placeholder="e.g. Tech internships for summer"
                   maxLength={NAME_MAX}
-                  autoFocus={!editPlaylist}
+                  data-autofocus={editPlaylist ? undefined : ""}
                   required
                   className="h-[46px]"
                 />

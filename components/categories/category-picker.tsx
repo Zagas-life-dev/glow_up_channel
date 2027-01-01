@@ -208,11 +208,6 @@ export function CategoryPicker({
         <SheetContent
           side="bottom"
           className="mx-auto max-w-2xl px-4 pt-5 sm:px-6"
-          onOpenAutoFocus={(event) => {
-            // Focus the box, not the close button, so typing starts at once.
-            event.preventDefault()
-            inputRef.current?.focus()
-          }}
         >
           <SheetHeader className="text-left">
             <SheetTitle>Browse by category</SheetTitle>
@@ -225,6 +220,8 @@ export function CategoryPicker({
             <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <input
               ref={inputRef}
+              // With a real keyboard, typing starts at once. On a phone the box waits for a tap.
+              data-autofocus=""
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {

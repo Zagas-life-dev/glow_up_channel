@@ -29,6 +29,7 @@ import { RiCheckLine, RiCloseLine, RiLockLine } from "react-icons/ri"
 import { useTracker, type TrackerAnswerOptions } from "@/contexts/tracker-context"
 import { cn } from "@/lib/utils"
 import { scheduleBodyLockRelease } from "@/lib/dom/body-lock-guard"
+import { isTouchScreen } from "@/lib/dom/touch-focus"
 import { KindChip, toUpKind } from "@/components/up/kind"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -279,7 +280,7 @@ function SheetBody({ entry, onAnswer, onDismiss }: SheetBodyProps) {
                   </label>
                   <Textarea
                     id="issue-note"
-                    autoFocus
+                    autoFocus={!isTouchScreen()}
                     rows={3}
                     maxLength={ISSUE_NOTE_MAX_LENGTH}
                     value={issueNote}

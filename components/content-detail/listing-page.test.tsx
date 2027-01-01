@@ -17,7 +17,17 @@ describe("ListingPage", () => {
   it("pins the action on phones and keeps Work with us on the page", () => {
     page()
     expect(screen.getByTestId("listing-action-bar").textContent).toBe("Apply")
-    expect(screen.getByRole("link", { name: /Work with us/ }).getAttribute("href")).toBe("/work-with-us")
+    for (const link of screen.getAllByRole("link", { name: /Work with us/ })) expect(link.getAttribute("href")).toBe("/work-with-us")
+  })
+
+  it("keeps playlists, and a second Work with us under them, to the PC rail", () => {
+    page({ playlists: <p>In playlists</p> })
+    const rail = screen.getByRole("complementary")
+    expect(screen.getAllByText("In playlists")).toHaveLength(1)
+    expect(rail.contains(screen.getByText("In playlists"))).toBe(true)
+    expect(screen.getAllByRole("link", { name: /Work with us/ })).toHaveLength(2)
+    // Stretched to the page's height: without it the Apply button scrolls away.
+    expect(rail.className).toContain("self-stretch")
   })
 
   it("shows no bar for a listing with no link, and says so on the page", () => {

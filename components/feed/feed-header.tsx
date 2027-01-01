@@ -10,13 +10,14 @@
  * The row lists only the feeds you are NOT on: going from For You to Events takes
  * Events out of it and puts For You in. The line under it names the current one.
  *
- * Once the feed scrolls, the stories shrink into one small bubble at the left of
- * the row (`open` false). Tapping the bubble brings the whole bar back above it.
- * The parent decides when, because For You scrolls its own container and the
- * other feeds scroll the page.
+ * As the feed scrolls, the stories shrink with it into one small bubble at the left of
+ * the row, and grow back as it returns to the top. Tapping the bubble brings the whole
+ * bar back above it. The parent says how far (`FeedHeaderHandle.shrink`), because For
+ * You scrolls its own container and the other feeds scroll the page. It is a CSS
+ * variable, not state: it changes on every frame of a scroll.
  */
 
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react"
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode, type Ref } from "react"
 import { StoriesBubble, StoriesRail } from "@/components/stories/stories-rail"
 import { FEEDS, otherFeeds, type FeedId } from "@/lib/home-feeds"
 import { cn } from "@/lib/utils"
@@ -35,7 +36,16 @@ export type FeedHeaderSize = {
   stories: number
 }
 
+export type FeedHeaderHandle = {
+  /** 0 is open, 1 is only the bubble. `ease` for a tap; a scroll is its own animation. */
+  shrink: (amount: number, ease?: boolean) => void
+}
+
+/** Eased only while `data-ease` is on the header. */
+const EASE = "group-data-[ease]/feedbar:transition-all group-data-[ease]/feedbar:duration-300 group-data-[ease]/feedbar:ease-out motion-reduce:!transition-none"
+
 export function FeedHeader({
+  handle,
   active,
   overReels = false,
   onChange,
@@ -45,11 +55,12 @@ export function FeedHeader({
   aside,
   search,
 }: {
+  handle: Ref<FeedHeaderHandle>
   active: FeedId
   /** Lying over the dark full-screen feed rather than the page. */
   overReels?: boolean
   onChange: (id: FeedId) => void
-  /** Whether the stories bar is showing in full. */
+  /** Whether any of the stories bar is showing. */
   open: boolean
   /** The bubble was tapped. */
   onOpen: () => void
@@ -63,6 +74,24 @@ export function FeedHeader({
   const stories = useRef<HTMLDivElement>(null)
   const storiesInner = useRef<HTMLDivElement>(null)
 
+  const easing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useImperativeHandle(
+    handle,
+    () => ({
+      shrink(amount, ease = false) {
+        const el = header.current
+        if (!el) return
+        if (ease) {
+          el.dataset.ease = ""
+          clearTimeout(easing.current)
+          easing.current = setTimeout(() => delete el.dataset.ease, 320)
+        }
+        el.style.setProperty("--shrink", String(amount))
+      },
+    }),
+    [],
+  )
+
   // On a short phone small rings leave the first listing, often a promotion, its room.
   const short = useSyncExternalStore(watchShort, () => window.matchMedia(SHORT).matches, () => false)
 
@@ -72,9 +101,12 @@ export function FeedHeader({
   useLayoutEffect(() => {
     const measure = () => {
       if (!header.current || !stories.current || !storiesInner.current) return
+      const full = storiesInner.current.offsetHeight
+      header.current.style.setProperty("--stories-h", `${full}px`)
       onSize({
-        bar: Math.round(header.current.offsetHeight - stories.current.offsetHeight),
-        stories: storiesInner.current.offsetHeight,
+        // Fractions of a pixel, or rounding each half would make the sum wobble mid-scroll.
+        bar: Math.round(header.current.getBoundingClientRect().height - stories.current.getBoundingClientRect().height),
+        stories: full,
       })
     }
     measure()
@@ -97,7 +129,7 @@ export function FeedHeader({
     <header
       ref={header}
       className={cn(
-        "fixed right-0 top-0 z-40 pt-[env(safe-area-inset-top,0px)] transition-[left] duration-300 ease-in-out",
+        "stays-put group/feedbar fixed right-0 top-0 z-40 pt-[env(safe-area-inset-top,0px)] transition-[left] duration-300 ease-in-out",
         overReels
           ? "dark bg-[linear-gradient(to_bottom,rgba(11,18,51,0.96),rgba(11,18,51,0.88)_70%,rgba(11,18,51,0.55))] text-foreground"
           : "border-b border-border bg-up-bar backdrop-blur-xl",
@@ -108,26 +140,17 @@ export function FeedHeader({
         <div
           ref={stories}
           inert={!open}
-          className={cn(
-            "grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none",
-            open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-          )}
+          className={cn("overflow-hidden", EASE)}
+          // Not measured yet (the first HTML): no --stories-h, so the height is auto.
+          style={{ height: "calc(var(--stories-h) * (1 - var(--shrink, 0)))", opacity: "calc(1 - var(--shrink, 0))" }}
         >
-          <div className="min-h-0">
-            <div
-              ref={storiesInner}
-              className={cn(
-                "origin-top-left transition-transform duration-300 ease-out motion-reduce:transition-none",
-                open ? "scale-100" : "scale-[0.45]",
-              )}
-            >
-              <StoriesRail compact={short} className="pb-2 pt-3" />
-            </div>
+          <div ref={storiesInner} className={cn("origin-top-left", EASE)} style={{ transform: "scale(calc(1 - 0.55 * var(--shrink, 0)))" }}>
+            <StoriesRail compact={short} className="pb-2 pt-3" />
           </div>
         </div>
 
         <div className="flex h-[52px] items-center">
-          <StoriesBubble shown={!open} onOpen={onOpen} />
+          <StoriesBubble shown={!open} onOpen={onOpen} className={EASE} />
           <nav
             aria-label="Feeds"
             // Fills the line, less the bubble. The names share the room evenly and grow with it.

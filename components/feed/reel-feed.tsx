@@ -51,7 +51,7 @@ export function ReelFrame({
   useHoldReelsMode()
   return (
     <div
-      className="dark fixed bottom-[--reel-bottom] right-0 top-0 z-30 flex flex-col bg-[#0B1233] text-foreground transition-[left] duration-300 ease-in-out lg:bottom-0"
+      className="stays-put dark fixed bottom-[--reel-bottom] right-0 top-0 z-30 flex flex-col bg-[#0B1233] text-foreground transition-[left] duration-300 ease-in-out lg:bottom-0"
       style={{
         left: "var(--app-content-left, 0px)",
         ["--reel-bottom" as string]: ABOVE_TABS,

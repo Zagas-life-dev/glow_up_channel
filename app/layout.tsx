@@ -38,6 +38,7 @@ import { getMetadataBase } from "@/lib/site-url"
 import { JsonLd } from "@/components/seo/json-ld"
 import { buildSiteJsonLd } from "@/lib/seo/structured-data"
 import { APPLE_SPLASH_SCREENS } from "@/lib/pwa/apple-splash.generated"
+import KeyboardGuard from "@/components/keyboard-guard"
 import ThemeColorSync from "@/components/theme-color-sync"
 import { SeasonProvider } from "@/components/seasonal/season-context"
 import SeasonalEffects from "@/components/seasonal/seasonal-effects"
@@ -196,6 +197,7 @@ export default function RootLayout({
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <ThemeColorSync />
+          <KeyboardGuard />
           {/* Christmas / Halloween / Easter dress-up, switched on by the calendar (lib/seasons.ts). */}
           <SeasonProvider>
           <LocaleProvider>

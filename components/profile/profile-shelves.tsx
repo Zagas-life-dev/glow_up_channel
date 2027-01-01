@@ -119,7 +119,7 @@ export function GiftShelf({ onOpen, className }: { onOpen: () => void; className
 /** The top of one opened shelf. */
 export function OpenedHead({ title, line, onBack, children }: { title: string; line?: string; onBack: () => void; children?: ReactNode }) {
   return (
-    <div className={cn(BLEED, "sticky top-0 z-30 mb-3 flex min-h-16 items-center gap-3 bg-up-bar py-2 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] backdrop-blur-xl")}>
+    <div data-no-season-corner="" className={cn(BLEED, "sticky top-0 z-30 mb-3 flex min-h-16 items-center gap-3 bg-up-bar py-2 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] backdrop-blur-xl")}>
       <button type="button" onClick={onBack} aria-label="Back to your profile" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-up-fill text-foreground hover:bg-up-orange-tint">
         <RiArrowLeftLine className="h-[21px] w-[21px]" aria-hidden />
       </button>

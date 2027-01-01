@@ -246,7 +246,7 @@ function Yours({ profile, onProfile }: { profile: ProfileData; onProfile: (next:
 
   return (
     <PageShell fullWidth className="font-sans">
-      <div className={cn(BLEED, BAR)}>
+      <div data-no-season-corner="" className={cn(BLEED, BAR)}>
         <h1 className="min-w-0 flex-1 truncate font-display text-[21px] font-bold text-foreground md:text-[26px]">Profile</h1>
         <Link href="/notifications" aria-label={unread > 0 ? `Notifications, ${badgeLabel(unread)} unread` : "Notifications"} title="Notifications" className={ROUND}>
           <RiNotification3Line className="h-[21px] w-[21px]" aria-hidden />
@@ -373,7 +373,7 @@ function Theirs({ profile }: { profile: ProfileData }) {
 
   return (
     <PageShell fullWidth className="font-sans">
-      <div className={cn(BLEED, BAR)}>
+      <div data-no-season-corner="" className={cn(BLEED, BAR)}>
         <button type="button" onClick={goBack} aria-label="Go back" className={ROUND}>
           <RiArrowLeftLine className="h-[21px] w-[21px]" aria-hidden />
         </button>

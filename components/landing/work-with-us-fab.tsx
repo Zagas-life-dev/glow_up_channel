@@ -122,7 +122,7 @@ export default function WorkWithUsFab({ placement = "landing" }: { placement?: "
       style={BRAND}
       aria-label={`${line.label}: ${line.sub}`}
       className={cn(
-        "group fixed right-4 z-[45] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-[var(--wwu-accent)] py-1.5 pl-1.5 text-[var(--wwu-ink)] shadow-[0_10px_30px_-8px_rgba(11,18,51,0.45)] ring-2 ring-[var(--wwu-ink)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-8px_rgba(11,18,51,0.55)] focus-visible:outline-none focus-visible:ring-4 motion-reduce:transition-none sm:gap-2.5 sm:py-2 sm:pl-2 lg:bottom-6 lg:right-6 lg:gap-3.5 lg:py-3 lg:pl-3",
+        "stays-put group fixed right-4 z-[45] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full bg-[var(--wwu-accent)] py-1.5 pl-1.5 text-[var(--wwu-ink)] shadow-[0_10px_30px_-8px_rgba(11,18,51,0.45)] ring-2 ring-[var(--wwu-ink)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-8px_rgba(11,18,51,0.55)] focus-visible:outline-none focus-visible:ring-4 motion-reduce:transition-none sm:gap-2.5 sm:py-2 sm:pl-2 lg:bottom-6 lg:right-6 lg:gap-3.5 lg:py-3 lg:pl-3",
         // Above the bottom tab bar on mobile in the app; it is hidden from lg up.
         placement === "app"
           ? "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]"

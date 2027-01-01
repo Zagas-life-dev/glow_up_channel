@@ -116,7 +116,7 @@ export default function AppBottomNav() {
 
   return (
     <nav
-      className={cn("fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card font-sans text-foreground lg:hidden", reels && "dark")}
+      className={cn("stays-put fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card font-sans text-foreground lg:hidden", reels && "dark")}
       aria-label="Main navigation"
     >
       {/* Christmas lights / Easter eggs along the top edge (components/seasonal/). */}

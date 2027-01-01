@@ -30,12 +30,12 @@ import {
   usePersonalizedRanking,
 } from "@/hooks/use-personalized-ranking"
 import { PageShell } from "@/components/layout/page-shell"
-import { FeedHeader, type FeedHeaderSize } from "@/components/feed/feed-header"
+import { FeedHeader, type FeedHeaderHandle, type FeedHeaderSize } from "@/components/feed/feed-header"
 import { EMPTY_SEARCH, FeedSearchBar, FeedSearchButton, type FeedSearchState } from "@/components/feed/feed-search"
 import { ShelfFeed } from "@/components/feed/shelf-feed"
 import { REEL_ASIDE, placeOf, ReelFeed, ReelFrame, ReelSkeleton, type Reel } from "@/components/feed/reel-feed"
 import type { Listing } from "@/lib/feed-shelves"
-import { storiesOpenAt, type FeedId } from "@/lib/home-feeds"
+import { storiesShrink, type FeedId } from "@/lib/home-feeds"
 import { createReelPhotoPicker } from "@/lib/reel-photo"
 import { useFeedSeen } from "@/hooks/use-feed-seen"
 import { useViewingCountry, viewingCountryName, withViewingCountryParam } from "@/lib/geo/viewing-country"
@@ -459,25 +459,42 @@ export default function Home() {
   // The header is fixed. Pages under it reserve its full height, stories and all, so
   // shrinking the stories never moves the feed.
   const [headerSize, setHeaderSize] = useState<FeedHeaderSize>({ bar: 0, stories: 0 })
-  const onHeaderSize = useCallback((next: FeedHeaderSize) => {
-    setHeaderSize((prev) => (prev.bar === next.bar && prev.stories === next.stories ? prev : next))
-  }, [])
 
-  // Stories: open at the top of a feed, one small bubble once it scrolls, and open
-  // again when the bubble is tapped, until the reader scrolls on.
+  // Stories: open at the top of a feed, shrinking into one small bubble as it scrolls, and
+  // open again when the bubble is tapped, until the reader scrolls on. Search needs the
+  // room: the stories step aside until it closes.
+  const searching = activeTab !== 'all' && search !== null
+  const headerRef = useRef<FeedHeaderHandle>(null)
   const [storiesOpen, setStoriesOpen] = useState(true)
   const scrollYRef = useRef(0)
+  const storiesHeightRef = useRef(0)
   const storiesOpenedAtRef = useRef<number | null>(null)
+  const searchingRef = useRef(searching)
+  const placeStories = useCallback((ease = false) => {
+    const amount = storiesShrink(scrollYRef.current, storiesHeightRef.current, storiesOpenedAtRef.current)
+    if (amount === 1) storiesOpenedAtRef.current = null
+    headerRef.current?.shrink(searchingRef.current ? 1 : amount, ease)
+    setStoriesOpen(amount < 1)
+  }, [])
+  const onHeaderSize = useCallback((next: FeedHeaderSize) => {
+    setHeaderSize((prev) => (prev.bar === next.bar && prev.stories === next.stories ? prev : next))
+    if (storiesHeightRef.current === next.stories) return
+    storiesHeightRef.current = next.stories
+    placeStories()
+  }, [placeStories])
   const onFeedScroll = useCallback((y: number) => {
     scrollYRef.current = y
-    const open = storiesOpenAt(y, storiesOpenedAtRef.current)
-    if (!open) storiesOpenedAtRef.current = null
-    setStoriesOpen(open)
-  }, [])
+    placeStories()
+  }, [placeStories])
   const reopenStories = useCallback(() => {
     storiesOpenedAtRef.current = scrollYRef.current
-    setStoriesOpen(true)
-  }, [])
+    placeStories(true)
+  }, [placeStories])
+  useLayoutEffect(() => {
+    if (searchingRef.current === searching) return
+    searchingRef.current = searching
+    placeStories(true)
+  }, [searching, placeStories])
   useEffect(() => {
     // For You scrolls inside its reels and reports from there.
     if (activeTab === 'all') return
@@ -494,10 +511,11 @@ export default function Home() {
       setStartReel(placeOf(reelsRef.current, reelKeyRef.current))
       setSearch(null)
       setRestoreY(null)
-      onFeedScroll(0)
+      scrollYRef.current = 0
+      placeStories(true)
       setActiveTab(id)
     },
-    [onFeedScroll],
+    [placeStories],
   )
 
   // The sentence drops down at the top of the feed, so that is where opening search goes.
@@ -505,8 +523,6 @@ export default function Home() {
     window.scrollTo({ top: 0 })
     setSearch(EMPTY_SEARCH)
   }, [])
-
-  const searching = activeTab !== 'all' && search !== null
 
   // Feed cards actually seen, for the stories-vs-feed comparison (hooks/use-feed-seen).
   const feedRef = useRef<HTMLDivElement>(null)
@@ -521,10 +537,10 @@ export default function Home() {
       className="relative font-sans"
     >
       <FeedHeader
+        handle={headerRef}
         active={activeTab}
         overReels={showReels}
         onChange={changeTab}
-        // Search needs the room: the stories step aside until it closes.
         open={storiesOpen && !searching}
         onOpen={() => {
           setSearch(null)
